@@ -7,6 +7,16 @@
 // ============================================================
 const PATCHNOTES = [
   {
+    v: '2.a3.37', name: 'Correctif : réductions de prix visibles', date: '2026-11-28',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🛠️ Correctif', items: [
+        '**Réductions de prix visibles** : quand tes sorts baissent le prix d’un bâtiment (Charme-Personne, Portail Mineur, Mot de Pouvoir…), l’ancien prix apparaît barré avec un badge vert « −N % ». Les réductions fonctionnaient déjà, elles se voient maintenant.',
+        '**Rappel** : Charme-Personne et Portail Mineur s’activent **10 minutes** après avoir été équipés (5 min dans leur école de spécialité). Charme-Personne agit sur les bâtiments du Grimoire, pas sur le prix des cours.'
+      ] }
+    ]
+  },
+  {
     v: '2.a3.36', name: 'Le PTU fait peau neuve', date: '2026-11-28',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
