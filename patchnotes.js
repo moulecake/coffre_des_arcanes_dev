@@ -1,13 +1,13 @@
 // ============================================================
 // PATCHNOTES — à compléter à chaque nouvelle version (la plus récente EN PREMIER).
-// Format : { v: 'X.Y.Z', name: 'Titre', date: 'AAAA-MM-JJ', gift: 'texte du cadeau (facultatif)',
+// Format : { v: 'X.Y.Z', fold: true (facultatif : entrée repliée par défaut), name: 'Titre', date: 'AAAA-MM-JJ', gift: 'texte du cadeau (facultatif)',
 //            sections: [ { t: 'Titre de section', items: ['**Mot clé** : texte', ...] } ] }
 // `**gras**` est pris en charge. Le patchnote de PATCHNOTES[0] s'affiche une fois à chaque joueur (après connexion), puis reste consultable via Menu › Patchnote.
 // Changer PATCHNOTES[0].v suffit à le réafficher à tout le monde (penser à aligner CURRENT_VERSION de script.js et CACHE_NAME de sw.js).
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.37', name: 'Correctif : réductions de prix visibles', date: '2026-11-28',
+    v: '2.a3.37', fold: true, name: 'Correctif : réductions de prix visibles', date: '2026-11-28',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🛠️ Correctif', items: [
