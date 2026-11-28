@@ -311,6 +311,7 @@ Fait : lien (bouton ⚡ GRIMOIRE) et cache SW. Reste : équilibrage global, popo
   - Textes d'enc1 et con1 précisés dans `spells.js`, avec la mention des 10 min.
   - Vérifié en local sur mobile.
 - **Patch Live** : préparé dans `../coffre_des_arcanes-live-push` (6 fichiers : clicker/passives.js, spells.js, style.css, script.js 2.3.1, sw.js v2.3.1, patchnotes.js). Ces fichiers clicker étaient identiques entre dev et Live avant le patch. **POUSSÉ sur le Live le 2026-11-28** (`main` `63bf3d0..8d4f790`) ; vérifié en ligne : sw.js v2.3.1, script.js 2.3.1, passives.js avec le badge.
+- Puis (même jour, sans incrémenter) : option `fold: true` des patchnotes (entrée repliée par défaut, la 1re non repliée s'ouvre) ; 2.3.1 repliée, 2.3.0 visible ; cache renommé `v2.3.1b` pour que les joueurs déjà en 2.3.1 la reçoivent. Live `8d4f790..ae492fe`, vérifié en ligne.
 - Les versions Live suivent maintenant `2.3.x` (patchs) ; le PTU reste en `2.a3.x`.
 
 ### 2026-11-28 — Après le Live : mesure du passif de clés + 2 PROJETS FUTURS (aucun code du jeu modifié)
