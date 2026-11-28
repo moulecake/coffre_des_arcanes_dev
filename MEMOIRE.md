@@ -1,13 +1,14 @@
 # MEMOIRE — Le Coffre des Arcanes (ex-Arcane Vault) + Clicker
 
 > Handoff pour le Claude qui continue le dev. À lire en premier, à mettre à jour à la fin de chaque étape.
-> Dernière mise à jour : 2026-11-28. **Version : v2.a3.36** (code à jour = dossier de travail, pas le zip de handoff). Langue de travail : français. Utilisateur : MJ de JDR D&D, non-dev, colle les blocs à la main.
+> Dernière mise à jour : 2026-11-28. **Version : v2.a3.37** (code à jour = dossier de travail, pas le zip de handoff). Langue de travail : français. Utilisateur : MJ de JDR D&D, non-dev, colle les blocs à la main.
 
 ## 🔒 PTU FERMÉ depuis le 2026-11-28 (v2.a3.36) — À FAIRE À LA RÉOUVERTURE
 - **État** : en ligne, `channel.js` redirige toute page PTU (Coffre et Clicker) vers `ferme.html`. C'est une page sans base de données : pas de clé, pas de coffre, un message et un lien Discord. En local (localhost), le jeu reste utilisable pour développer. Le Live n'est jamais touché (condition `ptu`).
 - **Base PTU** : vidée le 2026-11-28 (`ptu_players`, `ptu_leaderboard`, `ptu_promo_codes`), après une sauvegarde complète `../SAUVEGARDES-FIREBASE/backup-players-2026-11-28.json`. `push` est partagée avec le Live : jamais touchée.
 - **Données locales des testeurs** : `PTU_EPOCH = 2` (channel.js) efface une seule fois les clés `ptu-*` de chaque appareil, pour que l'ancienne sauvegarde ne revienne pas dans la base neuve. Pour une future remise à zéro du PTU : vider la base ET augmenter `PTU_EPOCH`.
 - **Réouverture**, dans l'ordre :
+  0. Re-vider `ptu_players` et `ptu_leaderboard` juste avant de rouvrir. Les tests en local (localhost n'est pas fermé) recréent des profils : moulecake et Elieta recréés le 2026-11-28.
   1. `PTU_FERME = false` dans channel.js. `ferme.html` peut rester, elle n'est plus jamais affichée.
   2. Incrémenter la version (routine habituelle) et réécrire le patchnote de réouverture (l'entrée 2.a3.36 annonce déjà la nouvelle saison de test).
   3. Vérifier que `manifest.json` = PTU (« PTU Coffre des Arcanes ») dans le dépôt de test. `manifest_LIVE.json` ne sert qu'au push Live ; c'est déjà en place depuis v2.a3.35.
@@ -297,6 +298,20 @@ Fait : lien (bouton ⚡ GRIMOIRE) et cache SW. Reste : équilibrage global, popo
 - **§16** : `Fx.loadDelay(agoMs)` (★ 0–3 min → 60 min · 3–5 → 20 · 5–10 → 8 · 10–15 → 3 · ≥15 → 0), `Fx.awaySlices(total, loads, slice)` (somme par tranches : un sort est exclu tant que le temps écoulé < son délai ; plafonné par l'absence, pas de dette), `Fx.awayRaw` (tranche sans plafond). `S.sp.chg[id]` = horodatage du dernier équipement ; `Spells.loadsAt(depart)` ne retient que les sorts `OFFL` équipés avec un `chg` (les sorts équipés AVANT cette version n'ont pas de délai). `core.js away()` calcule PAR TRANCHES avec `Spells.modFor(exclus)` + `Passives.calcWith(MM)` (calc0 est paramétrable) ; le bilan liste « Sorts en cours de chargement : X (−N min) ». Toast à l'équipement d'un sort hors ligne : « Chargement des sorts hors ligne : 60 min si tu pars maintenant ». **Changement de comportement** : le hors ligne n'inclut plus les effets TEMPORAIRES encore actifs (onglet endormi < 60 s) — négligeable.
 - **§17** : `Fx.activ(id, f)` (enc1, con1 : 10 min, 5 min en spé) ; `S.sp.act[id]` = fin de l'activation (horodatage absolu, persiste hors ligne) ; tant qu'elle n'est pas écoulée, le sort est exclu de `rebuild()` (effet inactif) ; retiré puis remis = repart de zéro ; toast « est maintenant actif » ; compte à rebours sur l'emplacement (`Hud` : badge `10′`, emplacement grisé) et dans l'infobulle. La Taxe s'applique en plus.
 - Tests : effects.test.js passe à 168 vérifications (délais, tranches, activation, cohérence avec `Fx.away`). Vérifié en navigateur : enc1 inactif puis actif, tra4 retardé (ratio 0,933 sur 3 h = 1 h sans le ×1,25).
+
+### v2.a3.37 / patch LIVE 2.3.1 — Réductions de prix visibles (2026-11-28)
+- **Retour joueur Live** : « Charme-Personne n'impacte plus le coût en Sagesse », « Portail Mineur ne baisse plus le coût des bâtiments ».
+- **Diagnostic** : pas de bug de calcul (enc1 sgCost ×0,9, con1 ×0,95 → ×0,855 ; le prix affiché était déjà réduit). Trois causes de confusion :
+  - aucun repère visuel de la réduction ;
+  - activation de 10 min après l'équipement (§17) ;
+  - texte d'enc1 ambigu (il ne touche pas le prix des cours).
+- **Correctif** :
+  - `passives.js` `update()` : ancien prix barré `.pxo` + badge vert `.pxc` « −N % ». L'ancienne ligne est gardée en commentaire pour un éventuel retour arrière.
+  - CSS dans `clicker/style.css`.
+  - Textes d'enc1 et con1 précisés dans `spells.js`, avec la mention des 10 min.
+  - Vérifié en local sur mobile.
+- **Patch Live** : préparé dans `../coffre_des_arcanes-live-push` (6 fichiers : clicker/passives.js, spells.js, style.css, script.js 2.3.1, sw.js v2.3.1, patchnotes.js). Ces fichiers clicker étaient identiques entre dev et Live avant le patch. Pousser `main` seulement avec l'accord de l'utilisateur.
+- Les versions Live suivent maintenant `2.3.x` (patchs) ; le PTU reste en `2.a3.x`.
 
 ### 2026-11-28 — Après le Live : mesure du passif de clés + 2 PROJETS FUTURS (aucun code du jeu modifié)
 - **Mesure (lecture seule du compte principal Live de l'utilisateur + simulation `scripts/simulations/passif-cles.js`)**
