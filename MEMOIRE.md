@@ -334,6 +334,39 @@ Fait : lien (bouton ⚡ GRIMOIRE) et cache SW. Reste : équilibrage global, popo
 - Puis (même jour, sans incrémenter) : option `fold: true` des patchnotes (entrée repliée par défaut, la 1re non repliée s'ouvre) ; 2.3.1 repliée, 2.3.0 visible ; cache renommé `v2.3.1b` pour que les joueurs déjà en 2.3.1 la reçoivent. Live `8d4f790..ae492fe`, vérifié en ligne.
 - Les versions Live suivent maintenant `2.3.x` (patchs) ; le PTU reste en `2.a3.x`.
 
+### 2026-11-29 — PROJET C : QUÊTES avec les objets magiques (idées validées, AUCUN code)
+Ce projet vient d'une demande de joueur : que les objets loot servent à réaliser des quêtes. Il démarre APRÈS la nouvelle base d'objets MCC (`data/`), qui fournit l'identifiant stable, la rareté, et les champs `type` / `effets` / `elements` / `tags` / `harmonisation`.
+- **VALIDÉ — Fiche de Mage**
+  - 7 emplacements : main, armure, 2 anneaux, amulette, cape, ceinture.
+  - Les stats viennent UNIQUEMENT des objets équipés : pas de niveau ni d'XP.
+  - Stats proposées (à valider dans le document de conception) : PV base 10, ATQ +0 au d20, DEF 10 (seuil), JdS +0, JdS d'école +0.
+  - Bonus des objets selon la rareté : +1 (C) … +5 (A).
+  - Le JdS d'école monte aussi avec le RANG de l'Académie du Clicker, ce qui relie les deux jeux.
+  - Les traits tirés des tags (feu, lumière, vol, déverrouillage, détection…) donnent l'AVANTAGE (2d20).
+- **VALIDÉ — Donjon à jets de d20** (évolution du « Visual Novel » de l'utilisateur)
+  - Salles = scènes à choix, résolues par d20 + stat.
+  - Ressources : PV, et charges d'objets (un objet utilisé est bloqué 24 h).
+  - Combats courts en 2-3 tours.
+  - Mode quotidien (salles limitées) et mode infini.
+  - Avant de partir, le type de donjon est annoncé, donc le choix d'équipement compte.
+  - **Saisons thématiques**, la 1re à **Port Libré**.
+- **VALIDÉ — Boss** (les deux gardés)
+  - Boss de la semaine INDIRECT : les dégâts des donjons s'additionnent dans un compteur commun Firestore.
+  - Boss en équipe ASYNCHRONE : on emprunte la fiche de Mage d'autres joueurs comme compagnons pilotés par le jeu ; le prêteur gagne une petite récompense. Aucun temps réel, tout reste gratuit.
+- **ÉCARTÉ / MIS DE CÔTÉ**
+  - Donjon à cartes : refusé, les objets ne s'y prêtent pas. À garder pour une future collection de monstres ou PNJ.
+  - Mini-Zelda 1986 : trop coûteux, éventuel évènement plus tard. Rester dans le genre, sans copier l'original.
+  - Expéditions : peu fun seules, à faire seulement en bonus de fin (temps d'absence).
+  - Énigmes du MJ : simples mais trop peu de gameplay, éventuellement en complément.
+  - Boss en équipe en TEMPS RÉEL : trop lourd en gratuit, remplacé par l'asynchrone.
+- **Ordre prévu** : 1. fiche de Mage et stats ; 2. donjon quotidien ; 3. boss de la semaine ; 4. compagnons empruntés ; 5. expéditions en bonus.
+- **Contraintes**
+  - Récompenses compatibles avec le rationnement des clés (≈ 2,8 clés/jour au maximum) : fragments plafonnés, cosmétiques, évènements, plutôt que de nouvelles clés.
+  - Triche tolérée parce que les récompenses sont plafonnées.
+  - Tout en Firebase gratuit.
+- **Lore** : le wiki d'Ashnard https://moulecake.github.io/ashnard/ (ex. `#lieu_porto_libre`) est la base. Il contient des éléments SECRETS (origine des elfes, autres lunes habitées…) qui ne doivent JAMAIS apparaître en jeu. N'utiliser que le public validé ; l'utilisateur relit chaque scène.
+- **Prochaine étape demandée** : un document de conception `CONCEPTION_QUETES.md` (local, ignoré par git comme CONCEPTION_SORTS.md) avec les stats, la résolution des jets, la structure d'une scène, les récompenses, et un donjon de test à Port Libré. Le tout validé avant tout code.
+
 ### 2026-11-28 — Après le Live : mesure du passif de clés + 2 PROJETS FUTURS (aucun code du jeu modifié)
 - **Mesure (lecture seule du compte principal Live de l'utilisateur + simulation `scripts/simulations/passif-cles.js`)**
   - Les paliers de bâtiments s'arrêtent à 100 (`T=[10,25,50,100]`, passives.js) et le coût monte de ×1,15 par achat. L'Éther/s plafonne donc vers ~0,4 mL/s.
