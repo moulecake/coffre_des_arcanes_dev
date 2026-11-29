@@ -7,6 +7,17 @@
 // ============================================================
 const PATCHNOTES = [
   {
+    v: '2.a3.38', name: 'Les Objets d’Ashnard', date: '2026-11-29',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '✨ Nouveautés', items: [
+        '**464 objets réinventés** : chaque objet magique du Coffre a été entièrement réécrit pour l’univers d’Ashnard, avec un nouveau nom, une nouvelle histoire et de nouveaux pouvoirs. La rareté et l’esprit de chaque objet restent les mêmes.',
+        '**Une carte pour chaque objet** : touche un objet de ton inventaire (ou « Voir la carte » à l’ouverture d’un coffre) pour afficher sa carte, avec son dessin, ses charges, ses éléments et sa description.',
+        '**Ta collection est intacte** : chaque objet que tu possédais a été remplacé par sa nouvelle version, avec exactement les mêmes quantités. Ne t’étonne pas si les noms ont changé : ce sont bien les tiens.'
+      ] }
+    ]
+  },
+  {
     v: '2.a3.37', fold: true, name: 'Correctif : réductions de prix visibles', date: '2026-11-28',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [

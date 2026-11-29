@@ -2,7 +2,7 @@
 // le Cache Storage est PARTAGÉ par toute l'origine, chaque version ne doit donc jamais supprimer le cache de l'autre.
 const IS_PTU = !(self.location.hostname === 'moulecake.github.io' && /^[/]coffre_des_arcanes[/]/.test(self.location.pathname));
 const CACHE_PREFIX = IS_PTU ? 'ptu-arcane-vault-cache-' : 'arcane-vault-cache-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.a3.37b';
+const CACHE_NAME = CACHE_PREFIX + 'v2.a3.38';
 // Chemin de base DÉDUIT de l'emplacement du Service Worker (scope) : aucun préfixe de dépôt écrit en dur
 // → fonctionne à l'identique sur /coffre_des_arcanes/ (officiel) et /coffre_des_arcanes_dev/ (test) sans rien changer.
 const BASE = self.registration.scope;                     // ex. https://moulecake.github.io/coffre_des_arcanes/
@@ -12,7 +12,8 @@ const FILES_TO_CACHE = [
   BASE + 'index.html',
   BASE + 'style.css',
   BASE + 'script.js',
-  BASE + 'data.js',
+  BASE + 'data/objets.js',          // v2.a3.38 : catalogue Objets MCC (remplace data.js)
+  BASE + 'carte-objet.js',
   BASE + 'patchnotes.js',
   BASE + 'nav.js',
   BASE + 'channel.js',
@@ -67,7 +68,10 @@ self.addEventListener('fetch', event => {
   if (IS_LOCAL || event.request.method !== 'GET') return;
   event.respondWith(
     caches.match(event.request).then(cached => {
-      return cached || fetch(event.request).catch(() => {
+      if (cached) return cached;
+      // v2.a3.38 : dessins d'objets (data/svg/obj-NNNN.svg) mis en cache au fil de l'eau, à la 1re ouverture de leur carte
+      if (event.request.url.startsWith(BASE + 'data/svg/')) return fetch(event.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE_NAME).then(ca => ca.put(event.request, c)); } return r; });
+      return fetch(event.request).catch(() => {
         if (event.request.mode === 'navigate') return caches.match(BASE + 'index.html');
       });
     })

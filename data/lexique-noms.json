@@ -1,0 +1,255 @@
+{
+  "_doc": "Lexique des noms propres du catalogue Ashnard - © MCC. Un nom = un personnage/lieu unique, réutilisé partout où il revient. Les correspondances avec d'anciens noms ne sont PAS ici (fichier privé).",
+  "noms": [
+    {
+      "nom": "Caspel",
+      "role": "ménestrel légendaire",
+      "voir": [
+        "obj-0286"
+      ]
+    },
+    {
+      "nom": "Mère Ondrée",
+      "role": "diseuse des routes, peintre de cartes d'os",
+      "voir": [
+        "obj-0437"
+      ]
+    },
+    {
+      "nom": "Maître Pévrel",
+      "role": "cuisinier des caravanes",
+      "voir": [
+        "obj-0138",
+        "obj-0287"
+      ]
+    },
+    {
+      "nom": "Skaldheim",
+      "role": "halle des guerriers tombés",
+      "voir": [
+        "obj-0196",
+        "obj-0063",
+        "obj-0228"
+      ]
+    },
+    {
+      "nom": "Rouage Éternel",
+      "role": "plan / confrérie d'horlogers de l'ordre parfait",
+      "voir": [
+        "obj-0011",
+        "obj-0072"
+      ]
+    },
+    {
+      "nom": "Sélvane",
+      "role": "déesse du savoir et des choses oubliées",
+      "voir": [
+        "obj-0366",
+        "obj-0183",
+        "obj-0452"
+      ]
+    },
+    {
+      "nom": "Dame Hessaline",
+      "role": "guérisseuse des routes du sud",
+      "voir": [
+        "obj-0117",
+        "obj-0392"
+      ]
+    },
+    {
+      "nom": "Ysmeralde",
+      "role": "dame des forêts profondes, déesse des chasseurs",
+      "voir": [
+        "obj-0164"
+      ]
+    },
+    {
+      "nom": "Bois-Rêvant",
+      "role": "pays de brumes où dansent les esprits des fleurs",
+      "voir": [
+        "obj-0259",
+        "obj-0069"
+      ]
+    },
+    {
+      "nom": "Orvane",
+      "role": "bâtisseuse des marches de l'Est",
+      "voir": [
+        "obj-0253"
+      ]
+    },
+    {
+      "nom": "Val-Cendré",
+      "role": "reflet triste du monde, couleur de braises éteintes",
+      "voir": [
+        "obj-0260",
+        "obj-0443",
+        "obj-0289"
+      ]
+    },
+    {
+      "nom": "Outre-Ciel",
+      "role": "lieu au-delà des étoiles, aux voix étranges",
+      "voir": [
+        "obj-0261",
+        "obj-0132",
+        "obj-0403"
+      ]
+    },
+    {
+      "nom": "Ferlan",
+      "role": "chasseur de primes",
+      "voir": [
+        "obj-0314",
+        "obj-0042"
+      ]
+    },
+    {
+      "nom": "Orsolde",
+      "role": "colporteuse de plumes enchantées",
+      "voir": [
+        "obj-0373"
+      ]
+    },
+    {
+      "nom": "Mère Sorgue",
+      "role": "herboriste des Basses-Rives",
+      "voir": [
+        "obj-0222",
+        "obj-0180"
+      ]
+    },
+    {
+      "nom": "Forge-Monts",
+      "role": "montagnes des mineurs",
+      "voir": [
+        "obj-0173",
+        "obj-0285",
+        "obj-0331",
+        "obj-0364",
+        "obj-0210",
+        "obj-0213",
+        "obj-0141",
+        "obj-0281"
+      ]
+    },
+    {
+      "nom": "Sept Rivières",
+      "role": "pays des passeurs et bateliers",
+      "voir": [
+        "obj-0098",
+        "obj-0255"
+      ]
+    },
+    {
+      "nom": "Tessaline",
+      "role": "peintre errante dont les couleurs deviennent réelles",
+      "voir": [
+        "obj-0370"
+      ]
+    },
+    {
+      "nom": "Nyrkhalé",
+      "role": "reine-dragon aux écailles de toutes les couleurs",
+      "voir": [
+        "obj-0247",
+        "obj-0351"
+      ]
+    },
+    {
+      "nom": "Sthérine",
+      "role": "gardienne aux cheveux de serpent, qui changeait les envahisseurs en statues",
+      "voir": [
+        "obj-0220"
+      ]
+    },
+    {
+      "nom": "Ombrak",
+      "role": "géant de pierre millénaire",
+      "voir": [
+        "obj-0350"
+      ]
+    },
+    {
+      "nom": "Maître Brizolet",
+      "role": "inventeur un peu fou, explorateur des fonds marins",
+      "voir": [
+        "obj-0431"
+      ]
+    },
+    {
+      "nom": "Morvagh",
+      "role": "prince-démon de la non-vie",
+      "voir": [
+        "obj-0077"
+      ]
+    },
+    {
+      "nom": "Halvorin",
+      "role": "archimage des Forge-Monts, maître des mains de force",
+      "voir": [
+        "obj-0141"
+      ]
+    },
+    {
+      "nom": "Solenn",
+      "role": "dieu de la paix et de la parole",
+      "voir": [
+        "obj-0206",
+        "obj-0313"
+      ]
+    },
+    {
+      "nom": "Vharelle",
+      "role": "mère des sorcières, geôlière de démons",
+      "voir": [
+        "obj-0214"
+      ]
+    },
+    {
+      "nom": "Kaldhur",
+      "role": "prêtre-roi voleur de secrets",
+      "voir": [
+        "obj-0215"
+      ]
+    },
+    {
+      "nom": "Sérak",
+      "role": "lieutenant parjure, ennemi d'Ulthaar",
+      "voir": [
+        "obj-0229"
+      ]
+    },
+    {
+      "nom": "Tharmen",
+      "role": "seigneur de guerre des géants",
+      "voir": [
+        "obj-0275"
+      ]
+    },
+    {
+      "nom": "Ghorvald",
+      "role": "père de tous les géants",
+      "voir": [
+        "obj-0290",
+        "obj-0295"
+      ]
+    },
+    {
+      "nom": "Grand-Mère Krevna",
+      "role": "sorcière des forêts noires",
+      "voir": [
+        "obj-0341"
+      ]
+    },
+    {
+      "nom": "Ulthaar",
+      "role": "liche gardienne de tous les secrets",
+      "voir": [
+        "obj-0348",
+        "obj-0229"
+      ]
+    }
+  ]
+}
