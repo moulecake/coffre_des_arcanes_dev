@@ -9,7 +9,7 @@
 // ============================================================
 // Adresse propre : on masque « index.html » dans la barre d'adresse (affichage seulement).
 if (/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
-const CURRENT_VERSION = "2.a3.37";
+const CURRENT_VERSION = "2.a3.38";
 document.querySelectorAll('[id="app-version"]').forEach(e => { e.textContent = CURRENT_VERSION; });   // 2 pieds de page (accueil + app)
 
 // DROP RATES — C:40 | PC:25 | R:20 | TR:8 | L:5 | A:2
@@ -151,9 +151,22 @@ let state = {
 // À l'enregistrement, chaque clé est remplacée par un identifiant court = paramètre « vf= » du lien (ex. amulette-de-cicatrisation).
 // À la lecture, identifiants ET anciennes clés longues sont acceptés → migration automatique, sans perte.
 // Sécurités : un identifiant absent ou en double dans data.js n'est PAS compacté (clé longue conservée) ; si data.js n'est pas chargé, rien n'est converti.
+// BASCULE OBJETS MCC (v2.a3.38) : le catalogue vient de data/objets.js (OBJETS, ids stables obj-NNNN). data.js n'est plus chargé.
+//  • En mémoire, la clé reste « Nom|#obj-NNNN|Type|Rareté » (même forme qu'avant : le reste du code est inchangé).
+//  • Enregistré : obj-NNNN. Relu : obj-NNNN, ancien slug aidedd (table OBJETS_ALIAS via objetDeSlug), ancienne clé longue (slug du lien vf=),
+//    repère « x|#|Objet inconnu|C » (créé par une ancienne version de l'appli). Un identifiant inconnu est GARDÉ tel quel, jamais supprimé.
+// Contrôle sur les vraies données avant toute bascule : node scripts/check-migration-objets.js <sauvegarde>
 // ============================================================
+const TYPE_LABEL = { arme: 'Arme', armure: 'Armure', anneau: 'Anneau', potion: 'Potion', parchemin: 'Parchemin', baguette: 'Baguette', baton: 'Bâton', sceptre: 'Sceptre', merveilleux: 'Objet merveilleux' };
+const loots = (typeof OBJETS !== 'undefined' && OBJETS.length) ? OBJETS.map(o => o.nom + '|#' + o.id + '|' + (TYPE_LABEL[o.type] || 'Objet merveilleux') + '|' + o.rarete) : [];
 const LOOT_ID = {}, LOOT_BY_ID = {};
-const slugOfLine = l => { try { return new URL(l.split('|')[1]).searchParams.get('vf') || ''; } catch (e) { return ''; } };
+const slugOfLine = l => { const p = String(l).split('|')[1] || ''; if (/^#obj-\d{4}$/.test(p)) return p.slice(1); try { return new URL(p).searchParams.get('vf') || ''; } catch (e) { return ''; } };
+// identifiant stable d'une clé quelconque (courte ou longue) ; '' si inconnu
+const objIdOf = k => {
+  if (!k.includes('|')) return LOOT_BY_ID[k] ? k : ((typeof objetDeSlug === 'function' && objetDeSlug(k)) || '');
+  const ph = k.match(/^([a-z0-9-]+)\|#\|Objet inconnu\|C$/i); if (ph) return objIdOf(ph[1]);
+  const s = slugOfLine(k); return s ? objIdOf(s) : '';
+};
 (function buildLootIds(){
   if (typeof loots === 'undefined' || !loots.length) return;
   const count = {}; loots.forEach(l => { const id = slugOfLine(l); if (id) count[id] = (count[id] || 0) + 1; });
@@ -168,22 +181,21 @@ function packInventory(inv) {
   }
   return out;
 }
-// ⚠ TEMPORAIRE — À SUPPRIMER APRÈS LE 2026-11-24 (rappel : MEMOIRE.md « RAPPELS » + mémoire Claude).
-// Correctif « raretés » : data.js a été corrigé (les « peu commun » étaient tagués |C, ils sont maintenant |PC). Les inventaires déjà enregistrés
-// contiennent encore l'ancienne ligne (…|C). Toute clé longue NON canonique dont l'identifiant `vf=` correspond à un objet actuel de data.js
-// est donc RAMENÉE sur la ligne actuelle (…|PC) et ses quantités sont AJOUTÉES (jamais écrasées, jamais perdues). L'ancienne clé disparaît ensuite
-// à l'enregistrement suivant (le champ `state` est remplacé en entier). Pour désactiver : passer TEMP_RARITY_FIX à false puis supprimer ce bloc.
+// ⛔ PERMANENT DEPUIS v2.a3.38 — NE PAS SUPPRIMER. La branche « clé longue ancienne » d'unpackInventory (ci-dessous) ramène sur la ligne actuelle
+// du catalogue, en ADDITIONNANT les copies : les anciennes clés longues (lien aidedd, ancienne rareté |C/|ART) et les repères « x|#|Objet inconnu|C »
+// laissés par une ancienne version de l'appli. Un joueur absent des semaines (ou un téléphone resté sur une vieille version) en a besoin.
+// Seule la constante TEMP_RARITY_FIX (plus utilisée nulle part) pourra être retirée un jour.
 const TEMP_RARITY_FIX = true;
 function unpackInventory(inv) {
   const out = {}, legacy = [], ok = Object.keys(LOOT_BY_ID).length > 0;
   for (const k in (inv || {})) {
     const c = inv[k]; if (!(c > 0)) continue;
-    if (!k.includes('|')) {                              // identifiant court → ligne actuelle de data.js (ou repère si l'objet a disparu)
-      const full = (ok && LOOT_BY_ID[k]) || (k + '|#|Objet inconnu|C');
-      out[full] = Math.max(out[full] || 0, c); continue;   // doublon id / clé longue identique : on garde le max
+    if (!k.includes('|')) {                              // identifiant court (obj-NNNN ou ancien slug) → ligne actuelle du catalogue (ou repère si inconnu)
+      const full = (ok && LOOT_BY_ID[objIdOf(k)]) || (k + '|#|Objet inconnu|C');
+      out[full] = Math.max(out[full] || 0, c); continue;   // même objet sous deux formes (slug et obj-NNNN) : on garde le max
     }
-    if (TEMP_RARITY_FIX && ok && !LOOT_ID[k]) {          // clé longue qui n'est plus une ligne actuelle de data.js
-      const canon = LOOT_BY_ID[slugOfLine(k)];
+    if (ok && !LOOT_ID[k]) {                             // clé longue ancienne (lien aidedd, vieille rareté) ou repère « Objet inconnu » d'une ancienne version : ramenée sur la ligne actuelle, copies ADDITIONNÉES
+      const canon = LOOT_BY_ID[objIdOf(k)];
       if (canon && canon !== k) { legacy.push([canon, c, k]); continue; }
     }
     out[k] = Math.max(out[k] || 0, c);
@@ -205,7 +217,7 @@ function unpackInventory(inv) {
 const SCHEMA = 2, BASE_KEY = CHANNEL.lsk('arcane-base'), LOCALBK_KEY = CHANNEL.lsk('arcane-localbackup');
 let _cloudLoaded = false, _syncing = false, _syncAgain = false, _dirty = false, _syncT = 0, _mut = 0, _base = null, _lastSync = null;
 // Vrai si l'inventaire contient des clés longues convertibles (ancien format / ancienne rareté).
-const needsRepack = inv => Object.keys(LOOT_BY_ID).length > 0 && Object.keys(inv || {}).some(k => k.includes('|') && (LOOT_ID[k] || (TEMP_RARITY_FIX && LOOT_BY_ID[slugOfLine(k)])));
+const needsRepack = inv => Object.keys(LOOT_BY_ID).length > 0 && Object.keys(inv || {}).some(k => k.includes('|') ? !!(LOOT_ID[k] || LOOT_BY_ID[objIdOf(k)]) : (!LOOT_BY_ID[k] && !!objIdOf(k)));   // v2.a3.38 : un ancien slug aidedd compte aussi (→ copie preMigration)
 const dataOk = () => Object.keys(LOOT_BY_ID).length > 0;
 const copyInv = inv => Object.assign({}, inv);
 const serializeStateOf = st => Object.assign({}, st, { inventory: packInventory(st.inventory) });
@@ -478,7 +490,7 @@ async function syncLeaderboardDoc() {
 // Fusion cloud (mergeStates) : max par clé (deux appareils en parallèle ne s'additionnent pas, comme le clicker), jalon = le plus ancien.
 // Écriture : en mémoire (accumulateur), versée dans state à chaque saveState() — aucune synchro supplémentaire.
 // ============================================================
-const CST_RET = 120, CST_DAY = new Set(['sess', 'vis', 'open', 'rec', 'regen', 'promo', 'clk', 'mimic']);
+const CST_RET = 120, CST_DAY = new Set(['sess', 'vis', 'open', 'rec', 'regen', 'promo', 'clk', 'mimic', 'ov']);   // ov = cartes d'objets ouvertes (v2.a3.38)
 const _cst = {};
 const cstDay = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 function cst(k, v) { _cst[k] = (_cst[k] || 0) + (v == null ? 1 : v); }            // compteur (« open.L » = sous-compteur)
@@ -882,7 +894,12 @@ function buildCard(name,link,type,rarity){
   const icon=typeIcon(type);
   const nameClass=rarity==='A'?'artefact-glow':rarity==='L'?'legendary-glow':'';
 
-  const linkHTML = (link && link !== '#')
+  const oid = /^#obj-\d{4}$/.test(link || '') ? link.slice(1) : '';   // v2.a3.38 : objet du catalogue MCC → sa carte en modale
+  const linkHTML = oid
+    ? '<button type="button" class="card-link" onclick="ouvrirCarteObjet(\'' + oid + '\')">'
+      + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>'
+      + 'Voir la carte</button>'
+    : (link && link !== '#')
     ? '<a class="card-link" href="' + link + '" target="_blank" rel="noopener">'
       + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>'
       + 'Voir la fiche</a>'
@@ -1049,7 +1066,8 @@ function renderInventory(){
         ? '<span class="inv-count rc-' + rar + '">×' + cnt + '</span>'
           + (rar === 'A' ? '<button class="recycle-btn rb-a" onclick="recycleByIndex(' + idx + ',event)" title="Recycler un doublon : coffre de l\'Artefact + sa clé">♻ Coffre</button>' : '<button class="recycle-btn" onclick="recycleByIndex(' + idx + ',event)" title="Recycler un doublon : +' + recycleGain(k) + ' fragment(s)">♻ +' + recycleGain(k) + '</button>')
         : '';
-      return '<div class="inv-item" onclick="window.open(\'' + lnk.replace(/'/g,"\\'") + '\',\'_blank\')">'
+      const oid = objIdOf(k);                    // v2.a3.38 : clic → carte de l'objet en modale (plus de lien externe)
+      return '<div class="inv-item"' + (oid ? ' onclick="ouvrirCarteObjet(\'' + oid + '\')"' : '') + '>'
         + '<div class="inv-dot" style="background:' + (RARITY_DOTS[rar]||'#666') + '"></div>'
         + '<span class="inv-name">' + n + '</span>'
         + extraHTML
@@ -1065,6 +1083,14 @@ function renderInventory(){
 }
 
 function setTab(t){ activeTab=t; renderInventory(); }
+
+// v2.a3.38 : carte d'un objet du catalogue MCC en modale (carte-objet.js, SVG chargés à la demande depuis data/svg/). Compteurs cst « ov » / « ov.<id> ».
+let _carteInit = false;
+function ouvrirCarteObjet(id) {
+  if (typeof CarteObjet === 'undefined' || typeof OBJETS === 'undefined') return;
+  if (!_carteInit) { _carteInit = true; CarteObjet.init({ objets: OBJETS, meta: (typeof OBJETS_META !== 'undefined' ? OBJETS_META : null), base: 'data/svg/', onOuvrir: oid => { cst('ov'); cst('ov.' + oid); } }); }
+  CarteObjet.ouvrir(id);
+}
 
 // v2.a3.33 : l'ancien mode Maître du Jeu (code secret, panneau, forcer Artefact, ajout d'objet) est SUPPRIMÉ partout (passoire à triche).
 document.querySelector('.inv-btn').addEventListener('click', function(e){
@@ -1232,6 +1258,7 @@ if (typeof window.onAuthStateChanged === 'function') {
     const pseudoContainer = document.getElementById("pseudo-modal-container");
 
     if (user) {
+      try { CHANNEL.verifTesteur(user.uid); } catch (e) {}   // v2.a3.38 : PTU fermé sauf testeurs autorisés (channel.js)
       console.log("Joueur de l'Académie connecté :", user.email || user.uid);
       if (loginBtn) loginBtn.style.display = "none"; // Masquer le bouton de login car connecté
       if (userDisplay) {

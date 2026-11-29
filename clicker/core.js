@@ -634,7 +634,7 @@ addEventListener("DOMContentLoaded", () => {
     Nav.add("gate", { open: () => !$("gate").hidden, close: () => { $("gate").hidden = true; } });
   }
   setInterval(tick, 100); setInterval(save, 5000); setInterval(() => !document.hidden && cloudSave(), 6e4);
-  if (window.auth && window.onAuthStateChanged) window.onAuthStateChanged(window.auth, u => u && cloudLoad(u));
+  if (window.auth && window.onAuthStateChanged) window.onAuthStateChanged(window.auth, u => { if (!u) return; try { CHANNEL.verifTesteur(u.uid); } catch (e) {} cloudLoad(u); });   // v2.a3.38 : PTU fermé sauf testeurs
   addEventListener("pagehide", () => { save(); cloudSave(true); }); document.addEventListener("visibilitychange", () => { if (document.hidden) { save(); cloudSave(true); } });
   window.Clicker = { state: () => S, calc: Passives.calc, save, fE, fN };   // API pour spells / cloud (étapes suivantes)
 });

@@ -855,3 +855,45 @@ html[data-spc] .chest-glow{background:radial-gradient(circle,rgba(225,29,72,.35)
 
 /* v2.a3.34 : ligne d'alerte du patchnote (« !!…!! ») */
 .pn-alert{color:#fca5a5;font-weight:600;padding:6px 8px;border-radius:8px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);list-style-position:inside}.pn-alert strong{color:#f87171}
+
+/* ============================================================
+   CARTE OBJET EN MODALE (chantier Objets MCC, carte-objet.js) — gabarit unique, format fixe 5:7, contour généré par rareté.
+   --rc = « r,g,b » de la rareté (posé par le JS). Halo en CSS (drop-shadow), jamais dans le dessin.
+   ============================================================ */
+.co-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,5,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.co-ov[hidden]{display:none}
+.co-wrap{position:relative;width:min(343px,calc(100vw - 32px),calc((100dvh - 40px) * .714))}
+.co-x{position:absolute;top:-12px;right:-8px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(11,15,26,.92);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:transform var(--t),border-color var(--t)}
+.co-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.co-x:hover,.co-x:focus-visible{transform:rotate(90deg);border-color:rgba(255,255,255,.35);outline:none}
+.co-card{position:relative;aspect-ratio:5/7;width:100%;border-radius:16px;background:radial-gradient(120% 70% at 50% 18%,rgba(var(--rc),.10),transparent 60%),linear-gradient(180deg,#0c1120,#070a13);box-shadow:0 0 0 1px rgba(var(--rc),.12),0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(var(--rc),.12);overflow:hidden;color:var(--text)}
+.co-card.r-L{box-shadow:0 0 0 1px rgba(var(--rc),.2),0 20px 60px rgba(0,0,0,.6),0 0 60px rgba(var(--rc),.22)}
+.co-card.r-A{box-shadow:0 0 0 1px rgba(var(--rc),.28),0 20px 60px rgba(0,0,0,.6),0 0 80px rgba(var(--rc),.3)}
+.co-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.co-card.r-L .co-body,.co-card.r-A .co-body{padding:10% 11% 11%}
+.co-body{position:absolute;inset:0;padding:8.5% 9% 6.5%;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:1}
+.co-art{width:46%;aspect-ratio:1;flex:none;display:grid;place-items:center;filter:drop-shadow(0 0 10px rgba(var(--rc),.45))}
+.co-art svg{width:100%;height:100%;display:block}
+.co-art-wait{width:40%;aspect-ratio:1;border-radius:50%;border:1px dashed rgba(var(--rc),.4);animation:coSpin 3s linear infinite}
+.co-art-ko{font-size:38px;color:rgba(var(--rc),.6)}
+.co-nom{font-family:'Cinzel',serif;font-weight:600;font-size:clamp(15px,4.6vw,18px);line-height:1.15;text-align:center;letter-spacing:.3px;color:#f1f5f9;text-shadow:0 0 18px rgba(var(--rc),.35);margin-top:2px}
+.co-sous{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);text-align:center}
+.co-rar{color:rgb(var(--rc));font-weight:600}
+.co-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.co-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 6px;border-radius:999px;border:1px solid rgba(var(--rc),.28);background:rgba(var(--rc),.07);font-size:10px;color:#cbd5e1;white-space:nowrap}
+.co-chip svg{width:11px;height:11px;fill:none;stroke:rgb(var(--rc));stroke-width:1.3;stroke-linejoin:round}
+.co-el{text-transform:capitalize}
+.co-resume{width:100%;font-size:11.5px;line-height:1.4;text-align:center;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(var(--rc),.18);color:#e2e8f0}
+.co-desc{width:100%;flex:1;min-height:0;overflow-y:auto;font-size:12px;line-height:1.5;color:#94a3b8;font-style:italic;padding:0 2px;scrollbar-width:thin;scrollbar-color:rgba(var(--rc),.35) transparent;-webkit-mask-image:linear-gradient(180deg,#000 85%,transparent);mask-image:linear-gradient(180deg,#000 85%,transparent);padding-bottom:10px}
+.co-desc:focus-visible{outline:1px solid rgba(var(--rc),.5);outline-offset:2px;border-radius:4px}
+.co-foot{width:100%;display:flex;justify-content:space-between;font-size:8.5px;letter-spacing:.4px;color:rgba(148,163,184,.42)}
+.co-in .co-wrap{animation:coIn .38s cubic-bezier(.2,.9,.3,1.2)}
+.co-rn{animation:coRn 4s ease-in-out infinite}
+.co-run{animation:coRun 14s linear infinite}
+.co-g1{animation:coSpin 12s linear infinite}.co-g2{animation:coSpin 12s linear infinite reverse}
+.co-s1{animation:coSpin 30s linear infinite}.co-s2{animation:coSpin 30s linear infinite reverse}
+@keyframes coIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes coRn{50%{opacity:.4}}
+@keyframes coRun{to{stroke-dashoffset:-144}}
+@keyframes coSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.co-in .co-wrap,.co-rn,.co-run,.co-g1,.co-g2,.co-s1,.co-s2,.co-art-wait{animation:none}}
