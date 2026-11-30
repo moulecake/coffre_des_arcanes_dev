@@ -1,7 +1,7 @@
 # MEMOIRE — Le Coffre des Arcanes (ex-Arcane Vault) + Clicker
 
 > Handoff pour le Claude qui continue le dev. À lire en premier, à mettre à jour à la fin de chaque étape.
-> Dernière mise à jour : 2026-11-29. **Version : v2.a3.38** (code à jour = dossier de travail, pas le zip de handoff). Langue de travail : français. Utilisateur : MJ de JDR D&D, non-dev, colle les blocs à la main.
+> Dernière mise à jour : 2026-12-01. **Version : v2.a3.39** (code à jour = dossier de travail, pas le zip de handoff). Langue de travail : français. Utilisateur : MJ de JDR D&D, non-dev, colle les blocs à la main.
 
 ## 🔒 PTU FERMÉ depuis le 2026-11-28 (v2.a3.36) — À FAIRE À LA RÉOUVERTURE
 - **État** : en ligne, `channel.js` redirige toute page PTU (Coffre et Clicker) vers `ferme.html`. C'est une page sans base de données : pas de clé, pas de coffre, un message et un lien Discord. En local (localhost), le jeu reste utilisable pour développer. Le Live n'est jamais touché (condition `ptu`).
@@ -19,6 +19,12 @@
 - **À TESTER EN MOBILE (375 px, navigateur MCP) À LA FIN DU LOT 5** (consigne utilisateur 2026-11-26) : grille et fiche de l'Amphithéâtre, tuiles d'examens, fenêtre d'examen + bulle de triche + mini-jeu, diplôme/plume, Mes decks (cartes, éditeur, palette, filtres), sélecteur de sorts + filtres, barre d'effets et badges d'emplacements, bilan hors ligne, Taxe, bulle des nombres complets, écran de spécialité (1 et 2).
 - **Nettoyage bêta-testeurs : FAIT (v2.a3.24)** — Démo, durées de test, `TAXE_LOG` retirés ; bouton « Réinitialiser mon apprentissage (dernier recours) » retiré (le choix d'école est définitif). Code Démo : mémoire Claude `aide-demo-clicker.md`.
 - **À partir du 2026-12-01** (repoussé d'une semaine par l'utilisateur le 2026-11-24, tous les alphatesteurs n'ont pas encore rechargé) : ~~supprimer le correctif des raretés~~ **ANNULÉ (v2.a3.38)** : la branche « clé longue ancienne » d'`unpackInventory` sert désormais à la bascule Objets MCC et est PERMANENTE (ne jamais la supprimer ; seule la constante `TEMP_RARITY_FIX`, inutilisée, peut partir). Idem `objIdOf`, `OBJETS_ALIAS`/`objetDeSlug` : à garder pour toujours. Rappeler aussi : supprimer le bloc `#sync-modal` commenté dans `index.html` et décider du repli `players` du classement (à retirer une fois les règles Firestore resserrées).
+
+## ⚡ PERF (v2.a3.39, 2026-12-01) — nuit étoilée allégée + Mode optimisé
+- **`ciel.js`** (nouveau, partagé, chargé juste après `channel.js` dans les deux pages, en cache dans `sw.js`) : 80 étoiles dessinées une fois dans 5 calques `<canvas>` qui scintillent en opacité seule (compositeur) ; couleur PTU/Bêta suivie par MutationObserver ; `Ciel.watch(".pane")` pose `.ciel-hors` sur les sections hors écran (Clicker). `initStars()` (script.js, core.js) appelle `Ciel.init()`.
+- **Mode optimisé** : préférence `perf` de `coffre-prefs` → `html.perf-lite` (étoiles figées, aucun `backdrop-filter`, animations décoratives coupées, Voile à 20 i/s). Toggle `#opt-perf` (Options du Coffre) et bouton `#perf` (lune, Clicker). Proposition auto une seule fois (`perfAsk`) si < 30 i/s sur 2 mesures de 3 s.
+- **Firefox** (`@supports (-moz-appearance:none)`) : plus aucun `backdrop-filter` (7 i/s mesurées sur le Clicker sinon). Sidebar du Coffre : flou retiré (fond opaque à 97 %). Clicker : textes du tick et des bâtiments écrits seulement s'ils changent (`tx()`), étoiles du Voile en 4 groupes `.vsg`.
+- Mesures (Chrome headless, fil principal occupé sur 5 s à l'arrêt, mobile = 375 px CPU ×4) : Coffre mobile 2,4 s → 1,1 s (optimisé 0,44 s) ; Clicker mobile 5,0 s → 2,3 s (optimisé 2,1 s). Firefox Clicker : 7 → 27 i/s (60 en optimisé). Bancs : scratchpad de la session (bench.mjs CDP, ffbench.mjs BiDi).
 
 ## 🧭 CHANTIER « OBJETS MCC » (démarré 2026-11-28) — recréer les 464 objets hors OGL
 Plan validé : `C:\Users\moule\.claude\plans\nouveau-chantier-recr-er-warm-axolotl-of-1af5fae4-02e0-4e3f-9f52-fc67373e9ef1.md`. **data.js, script.js, sw.js, index.html NON touchés** jusqu'à la bascule (étape séparée, sur accord).

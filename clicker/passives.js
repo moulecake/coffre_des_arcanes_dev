@@ -36,7 +36,7 @@ const Passives = (() => {
     const d = document.getElementById("b_" + b.id), n = own(b.id), c = cost(b), nx = T.find(t => t > n);
     d.hidden = !(!b.p || own(b.p) > 0 || n > 0);                       // teasing N+1
     d.classList.toggle("can", S[b.s === "G" ? "sg" : "eth"] >= c);
-    d.querySelector("em").textContent = "×" + n + (nx ? " · palier " + nx : " · max");
+    { const em = d.querySelector("em"), t = "×" + n + (nx ? " · palier " + nx : " · max"); if (em.textContent !== t) em.textContent = t; }   // v2.a3.39 PERF : n'écrit que si le texte change (évitait 60 recalculs de mise en page/s)
     // v2.3.1 : réduction de prix VISIBLE (Charme-Personne, Portail Mineur, Mot de Pouvoir…) : ancien prix barré + badge « −N % ». Avant : seul le prix réduit, sans aucun repère.
     // Ancienne ligne (rollback) : { const px = d.querySelector(".px"), t = b.s === "G" ? fN(c) + " Sg" : fEh(c); if (px.dataset.h !== t) { px.dataset.h = t; px.innerHTML = t; } }
     { const px = d.querySelector(".px"), f = v => b.s === "G" ? fN(v) + " Sg" : fEh(v), raw = Math.ceil(b.base * 1.15 ** n), cut = Math.round((1 - M(b.s === "G" ? "sgCost" : "ethCost", 1)) * 100);

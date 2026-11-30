@@ -1,6 +1,6 @@
 # Directives — Le Coffre des Arcanes (ex-Arcane Vault)
 
-Version actuelle : **v2.a3.38** (série alpha « a3 » : 2.a3.0, 2.a3.1 … 2.a3.35…, prépare la v3 Aventures ; `cmpVer` lit « aN » comme 1000+N, donc 2.2.0 < 2.a3.0). Lis `MEMOIRE.md` avant toute action ; mets-le à jour en fin d'étape. Réponds en français, ultra concis.
+Version actuelle : **v2.a3.39** (série alpha « a3 » : 2.a3.0, 2.a3.1 … 2.a3.35…, prépare la v3 Aventures ; `cmpVer` lit « aN » comme 1000+N, donc 2.2.0 < 2.a3.0). Lis `MEMOIRE.md` avant toute action ; mets-le à jour en fin d'étape. Réponds en français, ultra concis.
 
 ## Posture
 UI/UX Engineer & Frontend expert / Web Designer vibe 2026 : sombre, bento, glassmorphism, micro-interactions fluides, typé JDR.
@@ -16,7 +16,7 @@ Tout nouveau visuel (icône, bouton, jauge, SVG, animation) doit égaler AU MINI
 - Information clé manquante → pose une seule question courte avant de coder.
 
 ## Architecture (fichiers séparés, jamais fusionnés)
-`index.html`, `style.css`, `script.js`, `data.js`, `nav.js` (retour natif ◁, partagé avec le clicker), `manifest.json` + `sw.js`. Clicker dans `clicker/` (URL propre `/coffre_des_arcanes/clicker/`) : `index.html`, `style.css`, `core.js`, `passives.js`, `spells.js`. Adresses sans `.html` : liens vers `./` et `clicker/`.
+`index.html`, `style.css`, `script.js`, `data.js`, `nav.js` (retour natif ◁, partagé avec le clicker), `ciel.js` (nuit étoilée en calques canvas + Mode optimisé `html.perf-lite`, partagé avec le clicker), `manifest.json` + `sw.js`. Clicker dans `clicker/` (URL propre `/coffre_des_arcanes/clicker/`) : `index.html`, `style.css`, `core.js`, `passives.js`, `spells.js`. Adresses sans `.html` : liens vers `./` et `clicker/`.
 
 ## Règles métier
 - Raretés en MAJUSCULES : `C PC R TR L A` ; taux C40 PC25 R20 TR8 L5 A2.
