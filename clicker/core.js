@@ -112,7 +112,7 @@ function fragUI(f, c, dt) {
   const lq = Math.floor(f.micro), lv = Math.round(f.micro * 2);
   if (lv !== lastLiq) { lastLiq = lv; $("fvL").style.transform = "translateY(" + (f.micro < .5 ? 47 : 47 - 29 * f.micro / 100) + "px)"; }
   const kd = Math.min(25, keysPerDay(c.ethPS) * M("frag", 1));
-  $("frm").textContent = f.pday >= FR_PCAP ? "Plafond passif atteint" : "Passif ≈ " + (kd < 10 ? kd.toFixed(1) : Math.round(kd)) + " clé/j · " + lq + "/100";
+  tx("frm", f.pday >= FR_PCAP ? "Plafond passif atteint" : "Passif ≈ " + (kd < 10 ? kd.toFixed(1) : Math.round(kd)) + " clé/j · " + lq + "/100");
   grain(c, dt);
 }
 // Clé d'or verticale brisée en 5 éclats (zigzags fixes = cassures, graine constante) ; éclat 0 = anneau + joyau rouge, 4 = panneton.
@@ -136,13 +136,8 @@ function initKey() {
   Z.forEach((z, i) => { h += "<path class='kcr' data-i='" + i + "' d='" + P(z) + "'/><path class='kcr hl' data-i='" + i + "' transform='translate(0 1)' d='" + P(z) + "'/>"; });
   $("fkey").innerHTML = h + "</g>";
 }
-function initStars() {                                 // même ciel que le Coffre : 80 étoiles qui scintillent
-  const c = $("stars");
-  for (let i = 0; i < 80; i++) {
-    const s = document.createElement("div"), z = Math.random() * 2 + 1; s.className = "star";
-    s.style.cssText = "width:" + z + "px;height:" + z + "px;top:" + Math.random() * 100 + "%;left:" + Math.random() * 100 + "%;--d:" + (2 + Math.random() * 4) + "s;--delay:" + -Math.random() * 4 + "s;opacity:" + Math.random() * .5;
-    c.appendChild(s);
-  }
+function initStars() {                                 // même ciel que le Coffre — v2.a3.39 : 5 calques canvas (ciel.js) au lieu de 80 <div> animées
+  if (window.Ciel) { Ciel.init(); Ciel.watch(".pane"); }   // sections hors écran : .ciel-hors met leurs animations décoratives en pause
 }
 function fragTick(dt, c) {
   const f = getFr();
@@ -154,8 +149,8 @@ function fragTick(dt, c) {
     }
   }
   const r = Math.ceil(FR_SEC - f.eff);
-  $("fr").textContent = f.today + " / " + FR_DAY;
-  $("frs").textContent = f.today >= FR_DAY ? "Quota du jour atteint" : "Prochain : " + Math.floor(r / 60) + ":" + String(r % 60).padStart(2, "0") + " d'effort";
+  tx("fr", f.today + " / " + FR_DAY);
+  tx("frs", f.today >= FR_DAY ? "Quota du jour atteint" : "Prochain : " + Math.floor(r / 60) + ":" + String(r % 60).padStart(2, "0") + " d'effort");
   const np = microAdd(fragRate(c.ethPS) * dt);          // flux passif (silencieux : aucun son hors geste utilisateur)
   if (np) { Stats.add("frP", np); save(); cloudSave(true); toast("✦ Micro-fragments : +" + np + " fragment(s) passif(s) — envoyé au Coffre (" + f.pday + "/" + FR_PCAP + " aujourd'hui)"); }
   fragUI(f, c, dt);
@@ -291,6 +286,7 @@ const sfx = (t, m = 1) => { if (!SOUND) return; try {
   o.connect(g); g.connect(ac.destination); o.start(n); o.stop(n + d);
 } catch (e) {} };
 
+const tx = (id, v) => { const e = $(id); v = String(v); if (e.textContent !== v) e.textContent = v; };   // v2.a3.39 PERF : n'écrit un texte que s'il change (tick 10×/s → plus de recalcul de mise en page inutile)
 const toast = m => { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 3500); };
 const ptIn = (e, p) => {                               // point d'un clic dans le panneau p ; au clavier (Espace/Entrée : pas de coordonnées) → centre de l'élément activé
   const r = p.getBoundingClientRect();
@@ -357,16 +353,18 @@ function ripple(e, s = 1) {                            // impact en coordonnées
 }
 function initVeil() {
   const net = $("vNet"), kn = $("vKnots"), st = $("vStars"), mk = (par, tag) => { const e = document.createElementNS(NS, tag); par.append(e); return e; };
-  for (let k = 0; k < 44; k++) { const c = mk(st, "circle"); c.setAttribute("cx", Math.random() * 320); c.setAttribute("cy", Math.random() * 240); c.setAttribute("r", .4 + Math.random() * .8); c.setAttribute("class", "vs"); c.style.animationDelay = -Math.random() * 3 + "s"; }
+  // v2.a3.39 PERF : 44 étoiles réparties en 4 groupes <g class="vsg"> qui scintillent (4 animations au lieu de 44)
+  const VG = [0, 1, 2, 3].map(g => { const e = mk(st, "g"); e.setAttribute("class", "vsg"); e.style.animationDelay = -g * .75 + "s"; return e; });
+  for (let k = 0; k < 44; k++) { const c = mk(VG[k % 4], "circle"); c.setAttribute("cx", Math.random() * 320); c.setAttribute("cy", Math.random() * 240); c.setAttribute("r", .4 + Math.random() * .8); c.setAttribute("class", "vs"); }
   for (let j = 0; j < VR; j++) for (let i = 0; i < VC; i++) VP.push({ i, j, x: 14 + i * 292 / (VC - 1), y: 22 + j * 188 / (VR - 1) });
   const H = Array.from({ length: VR }, () => mk(net, "path")), V = Array.from({ length: VC }, () => mk(net, "path"));
   const K = VP.filter(p => p.i % 2 === 0 && p.j % 2 === 0 && p.j > 0).map(p => { const c = mk(kn, "circle"); c.setAttribute("r", 1.8); return [p, c]; });
   const f1 = n => n.toFixed(1), sm = a => { let d = "M" + f1(a[0][0]) + " " + f1(a[0][1]); for (let k = 1; k < a.length - 1; k++) d += "Q" + f1(a[k][0]) + " " + f1(a[k][1]) + " " + f1((a[k][0] + a[k + 1][0]) / 2) + " " + f1((a[k][1] + a[k + 1][1]) / 2); const z = a[a.length - 1]; return d + "L" + f1(z[0]) + " " + f1(z[1]); };
   // PERF : pas d'animation si le Voile est hors écran ; 30 images/s au tactile (150 nœuds + 25 tracés SVG recalculés à chaque image)
-  let seen = true, lastT = 0; const COARSE = matchMedia("(pointer:coarse)").matches, STEP = COARSE ? 33 : 0;
+  let seen = true, lastT = 0; const LITE = () => document.documentElement.classList.contains("perf-lite"), COARSE = matchMedia("(pointer:coarse)").matches, STEP = COARSE ? 33 : 0;
   if ("IntersectionObserver" in window) new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }).observe($("veilSvg"));
   const frame = t => {
-    requestAnimationFrame(frame); if (document.hidden || !seen || t - lastT < STEP) return; lastT = t;
+    requestAnimationFrame(frame); if (document.hidden || !seen || t - lastT < (LITE() ? 50 : STEP)) return; lastT = t;   // Mode optimisé : 20 images/s
     while (RP.length && t - RP[0].t > 3500) RP.shift();
     const w = VP.map(p => pos(p, t));
     H.forEach((e, j) => e.setAttribute("d", sm(w.slice(j * VC, j * VC + VC))));
@@ -527,23 +525,23 @@ function tick() {
   if (n < hot) heat = (hot - n) / hotMs * capV; else { if (hot) { hot = 0; heat = 0; } heat = Math.max(0, heat - M("cps", CPS_PALIERS[0]) * 10 * dt); }
 
   { const eh = fEh(S.eth); if (eh !== lastEh) { lastEh = eh; $("eth").innerHTML = eh; $("eth2").innerHTML = eh; } }
-  $("sg").textContent = fN(S.sg);
-  if (stkOn) $("sg2").textContent = $("sg").textContent;
-  $("ethps").textContent = "+" + fE(c.ethPS) + "/s"; $("sgps").textContent = "+" + fN(c.sgPS) + " Sg/s";
+  tx("sg", fN(S.sg));
+  if (stkOn) tx("sg2", $("sg").textContent);
+  tx("ethps", "+" + fE(c.ethPS) + "/s"); tx("sgps", "+" + fN(c.sgPS) + " Sg/s");
   $("heat").style.width = Math.min(100, heat / capV * 100) + "%"; $("heatBox").classList.toggle("hot", n < hot); $("orb").classList.toggle("hot", n < hot); document.body.classList.toggle("hot", n < hot);
   const warmV = n >= hot && heat / capV >= .7;                                            // pastille d'avertissement à 70 % (comme le Grimoire)
-  $("heatTxt").textContent = n < hot ? "Surchauffe — canalisation en pause " + Math.ceil((hot - n) / 1e3) + " s" : warmV ? "Canalisation instable…" : "Canalisation stable"; $("heatTxt").classList.toggle("red", n < hot || warmV);
-  $("heatLim").textContent = "Limite : " + M("cps", CPS_PALIERS[0]) + " clics/s avant surchauffe";
+  tx("heatTxt", n < hot ? "Surchauffe — canalisation en pause " + Math.ceil((hot - n) / 1e3) + " s" : warmV ? "Canalisation instable…" : "Canalisation stable"); $("heatTxt").classList.toggle("red", n < hot || warmV);
+  tx("heatLim", "Limite : " + M("cps", CPS_PALIERS[0]) + " clics/s avant surchauffe");
   const G = S.g, pt = G.t;
-  $("buff").textContent = "Page " + (G.n + 1) + (pt === "norm" ? "" : " · " + PG[pt].n + " ×" + px(pt));
+  tx("buff", "Page " + (G.n + 1) + (pt === "norm" ? "" : " · " + PG[pt].n + " ×" + px(pt)));
   $("buff").className = "buff" + (pt === "norm" ? "" : " " + pt);
-  if (n < hotG) { $("buff").textContent = "Le Grimoire se débat — " + Math.ceil((hotG - n) / 1e3) + " s"; $("buff").className = "buff red"; }
-  else if (heatG / capG >= .7) { $("buff").textContent = "Encre instable…"; $("buff").className = "buff red"; }
+  if (n < hotG) { tx("buff", "Le Grimoire se débat — " + Math.ceil((hotG - n) / 1e3) + " s"); $("buff").className = "buff red"; }
+  else if (heatG / capG >= .7) { tx("buff", "Encre instable…"); $("buff").className = "buff red"; }
   $("pgFill").style.width = Math.min(100, G.got / G.need * 100) + "%"; $("pgbar").className = "pgbar " + pt;
-  $("pgTxt").textContent = fN(G.got) + " / " + fN(G.need) + " Runes décryptées";
+  tx("pgTxt", fN(G.got) + " / " + fN(G.need) + " Runes décryptées");
   const tm = $("tome"); tm.classList.toggle("red", pt === "red"); tm.classList.toggle("gold", pt === "gold"); reveal(Math.min(1, G.got / G.need));
   Spells.tick(dt, n);
-  { const na = Spells.augure(), nm = (r, i) => ({ gold: "Dorée", red: "Nécrotique" }[Spells.forced() >= i + 1 ? (r < .2 ? "gold" : "red") : typ(r, c)] || "commune"); $("hintG").textContent = na ? "Augure : " + (na > 1 ? "prochaines pages " + nm(nx, 0) + " · " + nm(nx2, 1) : "prochaine page " + nm(nx, 0)) : ""; }
+  { const na = Spells.augure(), nm = (r, i) => ({ gold: "Dorée", red: "Nécrotique" }[Spells.forced() >= i + 1 ? (r < .2 ? "gold" : "red") : typ(r, c)] || "commune"); tx("hintG", na ? "Augure : " + (na > 1 ? "prochaines pages " + nm(nx, 0) + " · " + nm(nx2, 1) : "prochaine page " + nm(nx, 0)) : ""); }
   Passives.update();
 }
 
@@ -616,6 +614,8 @@ addEventListener("DOMContentLoaded", () => {
   S.g = S.g || { n: 0, t: "norm", need: 0, got: 0 }; if (!(S.g.need > 0)) nextPage(false);
   $("orb").onclick = clickV; $("tome").onclick = clickG; initVeil(); initCursor(); initBook(); initKey(); initStars(); initTent(); initSticky(); initNumTip(); initLex();
   const snd = $("snd"), updSnd = () => { snd.classList.toggle("off", !SOUND); snd.title = "Sons : " + (SOUND ? "activés" : "coupés"); snd.setAttribute("aria-pressed", String(SOUND)); };
+  const pf = $("perf"), updPf = () => { if (!pf || !window.Ciel) return; const on = Ciel.lite(); pf.classList.toggle("on", on); pf.title = "Mode optimisé : " + (on ? "activé (ciel figé, sans flou)" : "désactivé"); pf.setAttribute("aria-pressed", String(on)); };   // v2.a3.39
+  if (pf && window.Ciel) { updPf(); Ciel.onLite(updPf); pf.onclick = () => { Ciel.setLite(!Ciel.lite()); toast(Ciel.lite() ? "Mode optimisé activé : ciel figé, sans flou" : "Mode optimisé coupé : ciel animé"); }; }
   updSnd(); snd.onclick = () => { const p = readPrefs(); p.sound = !SOUND; try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {} SOUND = p.sound; updSnd(); if (SOUND) sfx("chime"); };
   addEventListener("storage", ev => { if (ev.key === PREFS_KEY) { SOUND = readPrefs().sound !== false; updSnd(); } });
   // Fenêtre d'accueil : s'affiche tant que « Ne plus afficher » n'est pas coché (S.introSeen, synchronisé avec le compte) ; bouton « ? » pour la relire

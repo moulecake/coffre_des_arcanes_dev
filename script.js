@@ -9,7 +9,7 @@
 // ============================================================
 // Adresse propre : on masque « index.html » dans la barre d'adresse (affichage seulement).
 if (/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
-const CURRENT_VERSION = "2.a3.38";
+const CURRENT_VERSION = "2.a3.39";
 document.querySelectorAll('[id="app-version"]').forEach(e => { e.textContent = CURRENT_VERSION; });   // 2 pieds de page (accueil + app)
 
 // DROP RATES — C:40 | PC:25 | R:20 | TR:8 | L:5 | A:2
@@ -33,6 +33,7 @@ const soundOn = () => getPrefs().sound !== false;
 function openOptionsModal(){
   const p=getPrefs(); document.getElementById('opt-sound').checked=p.sound!==false; document.getElementById('opt-vibe').checked=p.vibe!==false;
   document.getElementById('opt-push').checked=p.push!==false && ('Notification' in window) && Notification.permission==='granted';
+  const op=document.getElementById('opt-perf'); if(op) op.checked=!!(window.Ciel&&Ciel.lite());   // v2.a3.39 : Mode optimisé (ciel.js)
   document.getElementById('options-modal').style.display='flex';
 }
 function closeOptionsModal(){ document.getElementById('options-modal').style.display='none'; }
@@ -652,16 +653,8 @@ function updateTimer(){
 // ============================================================
 // STARS
 // ============================================================
-function initStars(){
-  const c=document.getElementById('stars');
-  for(let i=0;i<80;i++){
-    const s=document.createElement('div');
-    s.className='star';
-    const sz=Math.random()*2+1;
-    s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*4}s;--delay:${-Math.random()*4}s;opacity:${Math.random()*.5}`;
-    c.appendChild(s);
-  }
-}
+// v2.a3.39 : les 80 <div class="star"> animées une à une sont remplacées par 5 calques canvas (ciel.js, partagé avec le Clicker)
+function initStars(){ if (window.Ciel) Ciel.init(); }
 
 // ============================================================
 // RARITY TABLES

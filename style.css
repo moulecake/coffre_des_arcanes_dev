@@ -196,7 +196,7 @@ header{display:flex;align-items:center;justify-content:space-between;width:100%;
 #sidebar{
   position:fixed;top:0;right:-420px;width:380px;height:100vh;
   background:rgba(6,8,16,.97);border-left:1px solid var(--border);
-  backdrop-filter:blur(40px);z-index:200;transition:right .4s cubic-bezier(.4,0,.2,1);
+  z-index:200;transition:right .4s cubic-bezier(.4,0,.2,1);
   display:flex;flex-direction:column;
   overflow-y:auto;          /* ← AJOUT */
   scroll-behavior:smooth;   /* ← AJOUT */
@@ -897,3 +897,16 @@ html[data-spc] .chest-glow{background:radial-gradient(circle,rgba(225,29,72,.35)
 @keyframes coRun{to{stroke-dashoffset:-144}}
 @keyframes coSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.co-in .co-wrap,.co-rn,.co-run,.co-g1,.co-g2,.co-s1,.co-s2,.co-art-wait{animation:none}}
+
+/* ============================================================
+   v2.a3.39 PERF — ciel.js (nuit étoilée en calques canvas) + Mode optimisé (html.perf-lite)
+   - #sidebar : son flou blur(40px) a été retiré (fond opaque à 97 % : le flou était invisible mais recalculé à chaque image).
+   ============================================================ */
+#welcome-screen.hidden *{animation-play-state:paused}
+#toast:not(.show){backdrop-filter:none;-webkit-backdrop-filter:none}
+html.perf-lite *,html.perf-lite *::before,html.perf-lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.perf-lite .keys-panel,html.perf-lite .loot-card,html.perf-lite #toast{background-color:rgba(13,17,28,.92)}
+html.perf-lite .chest-glow,html.perf-lite .welcome-rune,html.perf-lite .leaderboard-btn.pulsing{animation:none}
+/* v2.a3.39 PERF Firefox : le flou d'arrière-plan y est recalculé à chaque image (ciel et Voile animés derrière) → 7 i/s mesurées.
+   Sur Firefox seulement : aucun flou d'arrière-plan (les voiles des modales sont déjà sombres à 70 %+), panneaux un peu plus opaques : rendu quasi identique sur le fond nuit. */
+@supports (-moz-appearance:none){*,*::before,*::after{backdrop-filter:none!important}.keys-panel,.loot-card{background-color:rgba(13,17,28,.86)}}

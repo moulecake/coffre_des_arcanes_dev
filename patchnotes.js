@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.38', name: 'Les Objets d’Ashnard', date: '2026-11-29',
+    v: '2.a3.39', name: 'Un ciel plus léger', date: '2026-12-01',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚡ Fluidité', items: [
+        '**Nuit étoilée allégée** : le ciel du Coffre et du Grimoire scintille toujours, mais demande beaucoup moins d’effort à ton appareil. Le Coffre et le Grimoire sont nettement plus fluides sur smartphone.',
+        '**Mode optimisé** : nouvelle option dans Menu › Options (et bouton lune dans le Grimoire). Le ciel se fige, les flous disparaissent et les animations décoratives s’arrêtent. Si ton appareil peine, l’appli te le proposera d’elle-même une fois.',
+        '**Firefox** : les effets de flou y sont désactivés, car ils ralentissaient fortement le Grimoire. Le reste du décor est inchangé.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.38', fold: true, name: 'Les Objets d’Ashnard', date: '2026-11-29',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '✨ Nouveautés', items: [

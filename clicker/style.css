@@ -132,7 +132,7 @@ h2{font:900 15px Cinzel,serif;letter-spacing:2px;text-align:center}
   box-shadow:0 0 40px rgba(139,92,246,.2),inset 0 0 40px rgba(0,0,0,.55);transition:border-color .3s,box-shadow .3s}
 .veil.hot{--v1:#e11d48;--v2:#fb7185;border-color:rgba(225,29,72,.55);box-shadow:0 0 40px rgba(225,29,72,.28),inset 0 0 40px rgba(0,0,0,.55)}
 .veil svg{display:block;width:100%;height:100%}
-.vs{fill:#e0e7ff;animation:tw 3s ease-in-out infinite}@keyframes tw{50%{opacity:.12}}
+.vs{fill:#e0e7ff}.vsg{animation:tw 3s ease-in-out infinite}@keyframes tw{50%{opacity:.12}}   /* v2.a3.39 : animation portée par 4 groupes (core.js initVeil) */
 #orbCur{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:30;opacity:0;transition:opacity .15s}
 #orbCur.on{opacity:1}
 #orbCur::before{content:"";position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;
@@ -675,3 +675,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* v2.a3.30 : « Recommencer à zéro » sous les écoles, aligné sur le bas de l'encart « Spécialisation scellée » */
 @media(min-width:701px){#acSpeB2{grid-template-rows:auto 1fr}#acSpeB2>.ac-cards{grid-column:1;grid-row:1}#acSpeB2>.ac-sdet{grid-column:2;grid-row:1/3}#acSpeB2>.ac-rstz{grid-column:1;grid-row:2;align-self:end;margin-top:0}#acSpeB2.sealed>.ac-sdet{min-height:0}}
+
+/* v2.a3.39 PERF — curseurs masqués et sections hors écran en pause (.ciel-hors posé par ciel.js) ; Mode optimisé (html.perf-lite) */
+#orbCur:not(.on)::before,#quillCur:not(.on) svg{animation-play-state:paused}
+.ciel-hors .vsg,.ciel-hors .ac-ringrot,.ciel-hors .acad-halo,.ciel-hors .acad-eye{animation-play-state:paused}
+html.perf-lite *,html.perf-lite *::before,html.perf-lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.perf-lite .chip,html.perf-lite .pane,html.perf-lite .pbox,html.perf-lite #toast{background-color:rgba(13,17,28,.92)}
+html.perf-lite .vsg,html.perf-lite .ac-ringrot,html.perf-lite .acad-halo,html.perf-lite .acad-eye,html.perf-lite #orbCur::before,html.perf-lite #quillCur svg{animation:none}
+@media(prefers-reduced-motion:reduce){.vsg{animation:none}}
+#perf .pf-b{opacity:0;transform:scale(.5);transform-origin:23px 23px;transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.3,1.4)}#perf.on .pf-b{opacity:1;transform:none}
+#perf .pf-s{animation:tw 2.6s ease-in-out infinite}#perf .pf-s2{animation-delay:-1.3s}#perf.on .pf-s{animation:none;opacity:.45}
+@media(prefers-reduced-motion:reduce){#perf .pf-s{animation:none}}
+/* v2.a3.39 PERF Firefox : le flou d'arrière-plan y est recalculé à chaque image (ciel et Voile animés derrière) → 7 i/s mesurées.
+   Sur Firefox seulement : aucun flou d'arrière-plan (les voiles des modales sont déjà sombres à 70 %+), panneaux un peu plus opaques : rendu quasi identique sur le fond nuit. */
+@supports (-moz-appearance:none){*,*::before,*::after{backdrop-filter:none!important}.chip,.pane{background-color:rgba(13,17,28,.88)}}
