@@ -2,7 +2,7 @@
 // le Cache Storage est PARTAGÉ par toute l'origine, chaque version ne doit donc jamais supprimer le cache de l'autre.
 const IS_PTU = !(self.location.hostname === 'moulecake.github.io' && /^[/]coffre_des_arcanes[/]/.test(self.location.pathname));
 const CACHE_PREFIX = IS_PTU ? 'ptu-arcane-vault-cache-' : 'arcane-vault-cache-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.a3.42';
+const CACHE_NAME = CACHE_PREFIX + 'v2.a3.43';
 // Chemin de base DÉDUIT de l'emplacement du Service Worker (scope) : aucun préfixe de dépôt écrit en dur
 // → fonctionne à l'identique sur /coffre_des_arcanes/ (officiel) et /coffre_des_arcanes_dev/ (test) sans rien changer.
 const BASE = self.registration.scope;                     // ex. https://moulecake.github.io/coffre_des_arcanes/
@@ -79,7 +79,14 @@ self.addEventListener('fetch', event => {
   if (IS_LOCAL || event.request.method !== 'GET') return;
   event.respondWith(
     caches.match(event.request).then(cached => {
-      if (cached) return cached;
+      // v2.a3.43 : « cache puis mise à jour en arrière-plan » pour les fichiers de l'appli (même origine) : réponse immédiate depuis le cache,
+      // puis copie fraîche rangée pour la prochaine ouverture. Sans ça, un fichier encore ancien sur le CDN de GitHub Pages au moment de
+      // l'installation (ex. app.js de la 2.a3.42) restait figé jusqu'à la version suivante.
+      if (cached) {
+        if (event.request.url.startsWith(BASE) && !event.request.url.startsWith(BASE + 'data/svg/'))
+          event.waitUntil(fetch(event.request, { cache: 'no-cache' }).then(r => { if (r && r.ok && r.type === 'basic') return caches.open(CACHE_NAME).then(ca => ca.put(event.request, r)); }).catch(() => {}));
+        return cached;
+      }
       // v2.a3.38 : dessins d'objets (data/svg/obj-NNNN.svg) mis en cache au fil de l'eau, à la 1re ouverture de leur carte
       if (event.request.url.startsWith(BASE + 'data/svg/')) return fetch(event.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE_NAME).then(ca => ca.put(event.request, c)); } return r; });
       return fetch(event.request).catch(() => {
