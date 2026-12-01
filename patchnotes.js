@@ -7,7 +7,20 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.39', name: 'Un ciel plus léger', date: '2026-12-01',
+    v: '2.a3.40', name: 'Les Donjons ouvrent leurs portes', date: '2026-12-01',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚔️ Nouveauté : les Donjons', items: [
+        '**Un nouveau bouton « Donjons »** sur l’accueil : équipe ton Mage avec les objets de ta collection et pars à l’aventure sur les pontons de Porto-Libré, puis sur l’Île Maudite.',
+        '**Trois portes** : l’Entraînement (une illusion de l’Académie, sans conséquence), le Quotidien (une aventure par jour) et l’Île Maudite, sans fin, où l’on rapporte de l’or.',
+        '**Des fragments de clé à gagner** : ils rejoignent automatiquement ton Coffre.',
+        '**Ton rang et ton école** viennent du Grimoire, et chaque créature rencontrée remplit ton Livre des Monstres.',
+        '**Plusieurs exemplaires d’un objet ?** Un objet ne se porte qu’une fois, mais quand l’exemplaire utilisé se recharge (24 h après l’Île Maudite), un autre exemplaire prend le relais. Le temps restant s’affiche pour chaque objet.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.39', fold: true, name: 'Un ciel plus léger', date: '2026-12-01',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '⚡ Fluidité', items: [

@@ -1,0 +1,884 @@
+// DONJONS (page réelle, D2 2026-12-01, porté de maquettes/quetes-design.js) — contrôleur (DA nuit étoilée + Trait Runique). Moteur partagé avec la maquette brute.
+// v3 (retours du 2026-11-30) : fenêtres MODALES centrées partout (plus de feuille du bas ni de boîtes natives), lexique « ? » (+ revoir le tutoriel),
+// ressources cliquables (bulle d'info) et qui suivent au Comptoir, tutoriel avec Précédent (Maîtresse Évelyne), « Altération du temps »,
+// dé neutre (ou couleur de son école), 2 dés si avantage/désavantage, animations de critique et d'échec critique, porte Entraînement (illusion),
+// historique de l'expédition, équipement surchargé hors Île Maudite, sets nommés avec icône, verrou PAR EMPLACEMENT (appui long),
+// Livre des Monstres : couverture texturée, glossaire des saisons (chapitres), navigation fixe au-dessus du livre, carte d'identité en modale.
+(function () {
+  'use strict';
+  const M = QuetesMoteur, D = QuetesDonjon, BE = QuetesBestiaire, G = QuetesGlyphes;
+  const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const OR = '#e8b04a', REDUIT = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RC = { C: '#94a3b8', PC: '#4ade80', R: '#22d3ee', TR: '#a855f7', L: '#f97316', A: '#e11d48' };
+  const PRIX = DjData.PRIX, REPAR = DjData.REPAR;
+  const ECOLES = { evo: 'Évocation', enc: 'Enchantement', ill: 'Illusion', nec: 'Nécromancie', abj: 'Abjuration', div: 'Divination', tra: 'Transmutation', con: 'Conjuration' };
+  const ECOLE_H = { evo: 25, enc: 320, ill: 190, nec: 350, abj: 215, div: 270, tra: 45, con: 150 };   // mêmes teintes que les écoles du Clicker
+  const SL = ['main', 'main_g', 'armure', 'anneau1', 'anneau2', 'amulette', 'cape', 'ceinture'];
+  const POUPEE = [['amulette', 's-amu', 'Amulette', 'amulette'], ['main', 's-md', 'Main droite', 'main'], ['main_g', 's-mg', 'Main gauche', 'main_g'], ['anneau1', 's-a1', 'Anneau', 'anneau'], ['anneau2', 's-a2', 'Anneau', 'anneau'], ['cape', 's-cap', 'Cape', 'cape'], ['armure', 's-arm', 'Armure', 'armure'], ['ceinture', 's-cei', 'Ceinture', 'ceinture']];
+  const NOM_SLOT = k => k[0] === 'b' && k.length === 2 ? 'Besace' : POUPEE.find(x => x[0] === k)[2];
+  const DECOR_SEM = { 1: 'pontons', 2: 'marche', 3: 'phare', 4: 'docks' };
+  const byId = {}; OBJETS.forEach(o => { byId[o.id] = o; });
+  const RORD = { A: 0, L: 1, TR: 2, R: 3, PC: 4, C: 5 };
+  const id4 = n => 'obj-' + n;
+  const PROF = 'Maîtresse Évelyne, Tour des Cartes';
+  // Équipement PRÊTÉ pendant l'essai guidé (le joueur n'a pas besoin de posséder ces objets)
+  const PRET = { eq: { main: id4('0466'), main_g: id4('0126'), armure: id4('0471'), anneau1: id4('0017'), amulette: id4('0006'), cape: id4('0157'), ceinture: id4('0172') }, besace: [id4('0222'), id4('0342')], rang: 2, ecole: 'div' };
+  const NOMS_SET = ['Équipement du flambeur', 'Tenue d’illusionniste', 'Attirail du chasseur de vase', 'Panoplie du veilleur de phare', 'Harnais du docker', 'Mise du contrebandier', 'Atours du diplomate', 'Barda de l’explorateur', 'Tenue de la dernière chance', 'Équipement du pilleur de ziggourat', 'Garde-robe du bretteur', 'Fourbi du curieux'];
+  // SAISONS du Livre des Monstres : 1 couleur par saison, une variation par chapitre (règle à garder pour les saisons suivantes).
+  // TEST : les saisons 2 et 3 sont FACTICES (scellées) pour essayer la navigation ; à effacer à la fin du test.
+  const SAISONS = [{ n: 1, nom: 'Porto-Libré et l’Île Maudite', h: 190, ouverte: true }, { n: 2, nom: '???', h: 285, ouverte: false, test: true }, { n: 3, nom: '???', h: 135, ouverte: false, test: true }];
+  const coulChap = (h, c) => 'hsl(' + (h + [0, 16, -16, 30][(c - 1) % 4]) + ' 72% ' + [64, 58, 70, 54][(c - 1) % 4] + '%)';
+  const coulSaison = h => 'hsl(' + h + ' 70% 62%)';
+
+  // ---------------- État (v D2 : vraies données du joueur) ----------------
+  // S = ADAPTATEUR : le contrôleur de la maquette garde ses noms de champs, mais tout est lu/écrit dans l'état Donjons du joueur
+  // (DjCloud.etat(), enregistré dans players/{uid}.donjons) ; chapitre/jour = calendrier réel de la saison ; rang/école = Clicker (lecture seule) ;
+  // collection = inventaire du Coffre (lecture seule). Aucun outil de testeur dans la vraie page (règle anti-triche : il reste dans maquettes/).
+  const DJ = DjData;
+  DjCloud.demarrer();
+  const etat = () => DjCloud.etat();
+  const ext = { ecole: null, rang: 1, coll: null, nb: {}, frCoffre: 0, claimed: 0 };   // nb[id] = exemplaires possédés (normaux + chromatiques)   // lu au chargement (Clicker, Coffre)
+  const cal = () => DJ.calendrier(Date.now());
+  const CALCULES = {
+    sem: () => cal().chapitre, jour: () => cal().jour, heure: () => Date.now() / 3600e3,
+    essais: () => DJ.journee(etat(), Date.now()).essais, quotidienFait: () => DJ.journee(etat(), Date.now()).quotidien,
+    rang: () => ext.rang, ecole: () => ext.ecole, coll: () => ext.coll,
+    fr: () => ext.frCoffre + Math.max(0, etat().fr.earned - ext.claimed),     // fragments du Coffre + ceux gagnés ici, pas encore récupérés
+    chances: () => 'rang', pvInf: () => false, sansLimite: () => false, albinosForce: () => false, titreExp: () => 'portes',
+    mode: () => etat().mode || 'entrainement', son: () => etat().son !== false
+  };
+  const S = new Proxy({}, {
+    get: (_, k) => CALCULES[k] ? CALCULES[k]() : etat()[k],
+    set: (_, k, v) => { const E = etat();
+      if (k === 'essais') DJ.journee(E, Date.now()).essais = v; else if (k === 'quotidienFait') DJ.journee(E, Date.now()).quotidien = v;
+      else if (!CALCULES[k] || k === 'mode' || k === 'son') E[k] = v;   // les champs calculés (rang, école, calendrier…) ne s'écrivent pas
+      return true; }
+  });
+  const sauver = () => DjCloud.modifie();
+  let partie = null, ecran = 'expedition', ui = {}, enTuto = null;
+
+  // ---------------- Nuit étoilée (allégée) ----------------
+  // ---------------- Nuit étoilée : ciel.js partagé (v2.a3.39) ----------------
+  if (window.Ciel) Ciel.init();
+
+  // ---------------- Sons (Web Audio, déclenchés seulement par une action) ----------------
+  const Son = (function () {
+    let ac = null, bruit = null;
+    const ctx = () => { if (!S.son) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return null; } return ac; };
+    const buf = a => { if (bruit) return bruit; const b = a.createBuffer(1, a.sampleRate * .05, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); return (bruit = b); };
+    function clic(t, v, f) { const a = ctx(); if (!a) return; const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = buf(a); fl.type = 'bandpass'; fl.frequency.value = f || 2600; fl.Q.value = 1.2; g.gain.value = v || .35; s.connect(fl); fl.connect(g); g.connect(a.destination); s.start(a.currentTime + t); }
+    function ton(t, f0, f1, d, v, type) { const a = ctx(); if (!a) return; const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + t; o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + d); g.gain.setValueAtTime(v || .12, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + d); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + d + .02); }
+    return {
+      lancer(deux) { let t = 0; for (let i = 0; i < (deux ? 20 : 14); i++) { clic(t, .22 + Math.random() * .12, 2200 + Math.random() * 1400); t += .025 + i * .005; } ton(.7, 140, 60, .12, .22, 'triangle'); clic(.7, .5, 900); ton(.86, 120, 55, .1, .15, 'triangle'); clic(.86, .35, 900); clic(1.02, .2, 1200); if (deux) { clic(.78, .4, 1000); clic(.95, .25, 1100); } },
+      reussite() { ton(0, 660, 660, .14, .09); ton(.1, 880, 880, .22, .09); },
+      echec() { ton(0, 220, 150, .35, .1, 'triangle'); },
+      critique() { [523, 659, 784, 1046, 1318].forEach((f, i) => ton(i * .08, f, f, .35, .08)); ton(.42, 1568, 1568, .6, .05); },
+      fumble() { ton(0, 300, 90, .6, .14, 'sawtooth'); clic(.52, .7, 500); clic(.6, .5, 380); clic(.7, .3, 300); ton(.55, 110, 50, .5, .12, 'triangle'); },   // craquement calé sur la fissure (+0,5 s)
+      albinos() { [784, 988, 1175, 1568, 1976].forEach((f, i) => ton(i * .09, f, f * 1.01, .5, .06)); },
+      page() { clic(0, .18, 3800); clic(.05, .12, 3000); },
+      coup() { clic(0, .5, 700); ton(0, 160, 70, .12, .18, 'triangle'); },
+      temps() { [880, 740, 622, 523, 440, 370].forEach((f, i) => ton(i * .12, f, f * .97, .3, .06)); }
+    };
+  })();
+
+  // ---------------- Fiche ----------------
+  const equipDe = (eq, besace, nb) => { const e = { besace: (besace || []).map(id => byId[id]).filter(Boolean), exemplaires: nb || null }; SL.forEach(k => { e[k] = eq[k] ? byId[eq[k]] : null; }); return e; };
+  const equip = () => enTuto ? equipDe(PRET.eq, PRET.besace) : equipDe(S.eq, S.besace);
+  const fiche = () => enTuto ? M.fiche(equip(), PRET.rang, PRET.ecole) : M.fiche(equip(), S.rang, S.ecole || null);
+  const objetsEquipes = () => { const e = equip(); return SL.map(k => e[k]).filter(Boolean).concat(e.besace); };
+  // EXEMPLAIRES : un objet ne se PORTE qu'une fois, mais s'il est possédé en N copies, une copie épuisée (Île Maudite, 24 h) est remplacée par une
+  // copie encore chargée : l'objet reste utilisable tant qu'il reste au moins une copie chargée. L'inventaire du Coffre fait foi (copies recyclées).
+  const nbPossede = id => ext.nb[id] || 0, nbPorte = id => SL.filter(k => S.eq[k] === id).length + S.besace.filter(x => x === id).length;
+  const libres = id => nbPossede(id) - DJ.enRecharge(etat(), id, Date.now());
+  // heures avant qu'un exemplaire manquant revienne (0 = assez de copies chargées pour tout ce qui est porté) ; heure RÉELLE
+  const recharge = id => libres(id) >= 1 ? 0 : Math.max(1, Math.ceil(DJ.prochaineMs(etat(), id, Date.now()) / 3600e3));
+  // temps restant lisible (heure réelle, fin enregistrée dans Firebase) : « 23 h 41 min » / « 12 min »
+  const duree = ms => { const m = Math.max(1, Math.ceil(ms / 60e3)), h = Math.floor(m / 60); return h ? h + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m + ' min'; };
+  const etatRecharge = id => { const n = nbPossede(id), e = DJ.enRecharge(etat(), id, Date.now()); if (!e) return '';
+    return libres(id) >= 1 ? (n - e) + '/' + n + ' chargé' + (n - e > 1 ? 's' : '') + ' · prochain dans ' + duree(DJ.prochaineMs(etat(), id, Date.now())) : '⏳ ' + duree(DJ.prochaineMs(etat(), id, Date.now())); };
+  const hEpuise = id => Math.ceil(DJ.prochaineMs(etat(), id, Date.now()) / 3600e3);   // 1re copie qui revient (Comptoir)
+  const collection = () => (S.coll || []).map(id => byId[id]).filter(Boolean);   // seulement les objets possédés (inventaire du Coffre)
+  const img = o => '<img loading="lazy" decoding="async" src="../data/svg/' + o.id + '.svg#fige" alt="">';
+  const bonusDe = (o, k) => { const a = M.apport(o, k), b = []; ['pv', 'atq', 'def', 'jds'].forEach(s => { if (a[s]) b.push((a[s] > 0 ? '+' : '') + a[s] + ' ' + s.toUpperCase()); }); if (a.de) b.push('dé ' + a.de); return b; };
+  const couleurDe = () => S.deCouleur === 'ecole' && S.ecole ? 'hsl(' + ECOLE_H[S.ecole] + ' 80% 68%)' : '#cbd5e1';
+
+  // ---------------- Chances ----------------
+  function hash01(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return (h % 1000) / 1000; }
+  function chance(pr, rang, cle, moi) {
+    if (S.chances === 'aucune') return null; pr = Math.round(pr);
+    if (S.chances === 'exact') return { t: pr + ' %', v: pr };
+    let w = Math.max(0, 30 - 4 * rang); if (moi) w = Math.floor(w / 2); if (!w) return { t: pr + ' %', v: pr };
+    const lo = Math.max(0, Math.round(pr - w * hash01(cle))); return { t: lo + '–' + Math.min(100, lo + w) + ' %', v: pr };
+  }
+  const T = t => String(t).replace(/_/g, ' ');   // « anti_magie » → « anti magie » à l'affichage
+  const classe = v => v >= 70 ? 'h' : v >= 45 ? 'm' : 'b';
+
+  // =====================================================================
+  // FENÊTRES MODALES (centrées) + bulle d'info + confirmation
+  // =====================================================================
+  let ctxM = null;
+  function ouvrir(titre, html, o) {
+    o = o || {}; $('f-titre').textContent = titre; $('f-corps').innerHTML = html; $('mbox').className = 'mbox' + (o.cls ? ' ' + o.cls : '');
+    $('mbox').querySelector('.mtete').hidden = !!o.sansTete; ctxM = o; $('modale').classList.add('on'); $('f-corps').scrollTop = 0;
+  }
+  function fermer() { if (!$('modale').classList.contains('on')) return; $('modale').classList.remove('on'); const f = ctxM && ctxM.onFerme; ctxM = null; f && f(); }
+  $('f-fermer').addEventListener('click', fermer);
+  $('modale').addEventListener('click', e => { if (e.target === $('modale') || e.target.closest('[data-fermer]')) { fermer(); return; } ctxM && ctxM.click && ctxM.click(e); });
+  $('f-corps').addEventListener('change', e => { ctxM && ctxM.change && ctxM.change(e); });
+  $('f-corps').addEventListener('input', e => { ctxM && ctxM.input && ctxM.input(e); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
+  function confirmer(titre, texte, ok, fn, danger) {
+    ouvrir(titre, '<p style="line-height:1.6">' + texte + '</p><div class="mpied"><button class="btn" data-fermer>Annuler</button><button class="btn ' + (danger ? 'dng' : 'pri') + '" data-oui>' + ok + '</button></div>',
+      { click: e => { if (e.target.closest('[data-oui]')) { ctxM = null; $('modale').classList.remove('on'); fn(); } } });
+  }
+  // bulle d'info (remplace le survol, impossible sur mobile)
+  let popCible = null;
+  function info(el, html) {
+    const p = $('info-pop'); if (popCible === el && p.classList.contains('on')) { cacherInfo(); return; }
+    popCible = el; p.innerHTML = html; p.classList.add('on');
+    const r = el.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+    let top = r.bottom + 8; if (top + h > innerHeight - 8) top = r.top - h - 8;
+    p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; p.style.top = Math.max(8, top) + 'px';
+  }
+  function cacherInfo() { $('info-pop').classList.remove('on'); popCible = null; }
+  document.addEventListener('click', e => { if (!e.target.closest('[data-info]') && !e.target.closest('#info-pop')) cacherInfo(); }, true);
+  addEventListener('scroll', cacherInfo, { passive: true });
+  const INFO = {
+    fr: '<b>Fragments de clé</b><br>5 fragments = 1 clé du Coffre. Gagnés en donjon (Entraînement et Quotidien) ou achetés au Comptoir.',
+    po: '<b>Pièces d’or (PO)</b><br>Rapportées de l’Île Maudite. Elles s’échangent au Comptoir de l’Intendance.',
+    tp: '<b>Parchemins de Téléportation</b><br>Sur l’Île Maudite : quitter l’île tout de suite, avec tout son butin.',
+    fiole: '<b>Fioles de soin</b><br>Se boivent pendant une sortie sur l’Île Maudite.',
+    appeau: '<b>Appeaux runiques</b><br>Attirent une famille de créatures lors de la prochaine sortie.'
+  };
+  document.addEventListener('click', e => { const c = e.target.closest('[data-info]'); if (c) info(c, INFO[c.dataset.info] || c.dataset.info); });
+
+  // ---------------- En-tête et navigation (pastilles) ----------------
+  const chipRes = (k, ic, col, v) => '<span class="chip" data-info="' + k + '" role="button" tabindex="0"><i>' + G.ICO[ic](col) + '</i>' + v + '</span>';
+  function majTete() {
+    $('contexte').textContent = enTuto ? 'Essai guidé' : 'S01 · ch. ' + S.sem + ' · jour ' + S.jour;
+    $('bourse').innerHTML = chipRes('fr', 'fragment', '#22d3ee', S.fr) + chipRes('po', 'po', OR, S.po);
+    $('b-son').textContent = S.son ? '♪' : '✕'; $('b-son').style.color = S.son ? 'var(--or)' : 'var(--dim)';
+    majStk();
+  }
+  $('b-son').addEventListener('click', () => { S.son = !S.son; sauver(); majTete(); if (S.son) Son.reussite(); });
+  const NAV = [['expedition', 'Expédition', () => G.D20(OR)], ['mage', 'Mage', () => G.SLOT.armure(OR)], ['comptoir', 'Comptoir', () => G.ICO.po(OR)], ['bestiaire', 'Bestiaire', () => G.FAM['bête'](OR)]];
+  $('nav').innerHTML = NAV.map(([k, l, ic]) => '<button class="pastille" data-nav="' + k + '"><i>' + ic() + '</i>' + l + '</button>').join('');
+  $('nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) aller(b.dataset.nav); });
+  function aller(k) {
+    ecran = k; document.querySelectorAll('.ecran').forEach(x => x.classList.toggle('on', x.id === 'e-' + k));
+    document.querySelectorAll('.pastille').forEach(x => x.classList.toggle('on', x.dataset.nav === k)); rendre(); majStk(); majTitreSaison();
+  }
+  function rendre() { majTete(); ({ expedition: rExpedition, mage: rMage, comptoir: rComptoir, bestiaire: rBestiaire })[ecran](); }
+
+  // ---------------- Ressources qui suivent (Comptoir, comme l'Éther/la Sagesse du Clicker) ----------------
+  let stkPrec = {};
+  function majStk() {
+    const el = $('stk'), vals = { fr: S.fr, po: S.po, tp: S.tp, fiole: S.fioles, appeau: S.appeaux }, ic = { fr: ['fragment', '#22d3ee'], po: ['po', OR], tp: ['tp', '#a78bfa'], fiole: ['fiole', '#f87171'], appeau: ['appeau', '#4ade80'] };
+    el.innerHTML = Object.keys(vals).map(k => '<span class="' + (stkPrec[k] != null && stkPrec[k] !== vals[k] ? 'pulse' : '') + '"><i>' + G.ICO[ic[k][0]](ic[k][1]) + '</i>' + vals[k] + '</span>').join('');
+    stkPrec = vals; voirStk();
+  }
+  function voirStk() { const h = document.querySelector('header.top').getBoundingClientRect().bottom; $('stk').classList.toggle('on', ecran === 'comptoir' && h < 0); }
+  let stkRaf = 0; addEventListener('scroll', () => { if (!stkRaf) stkRaf = requestAnimationFrame(() => { stkRaf = 0; voirStk(); }); }, { passive: true });
+
+  // ---------------- Lexique « ? » (comme le Clicker) ----------------
+  const LEXIQUE = [
+    ['d20', 'dé à 20 faces', 'Le dé de tous les jets : un résultat de 1 à 20.'],
+    ['JdS', 'Jet de Sauvegarde', 'Pour les épreuves de ruse, de savoir ou de réflexes : on lance un d20, on ajoute son bonus de JdS, et il faut atteindre un seuil (le DD) pour réussir l’action demandée.'],
+    ['DD', 'Degré de Difficulté', 'Le seuil à atteindre (ou dépasser) avec d20 + bonus. DD 10 : facile · DD 13 : sérieux · DD 16 : très dur.'],
+    ['ATQ', 'bonus d’attaque', 'Ajouté au d20 quand vous frappez. Il faut atteindre la DEF de la créature pour la toucher.'],
+    ['DEF', 'Défense', 'Le seuil que l’ennemi doit atteindre pour vous toucher (et inversement).'],
+    ['PV', 'Points de Vie', 'À 0, l’expédition s’arrête. Vos objets ne sont jamais perdus.'],
+    ['Avantage', '2 dés, le meilleur compte', 'Quand ? Épreuve : un objet équipé a le trait utile, ou l’épreuve est de votre école ★. Combat : vous exploitez un point faible de la créature, ou vous frappez le premier (embuscade préparée). Parfois aussi une faveur (esprits, tambours…). Le choix l’indique par « ▲ avantage ».'],
+    ['Désavantage', '2 dés, le pire compte', 'Quand ? Vous ratez un JdS contre un souffle ou un hurlement, ou un évènement vous gêne (pluie de cendres…). Le choix l’indique par « ▼ désavantage ». Avec les deux à la fois, ils s’annulent : un seul dé.'],
+    ['Critique', '20 naturel', 'Réussite automatique ; en attaque, les dégâts sont doublés.'],
+    ['Échec critique', '1 naturel', 'Échec automatique, quel que soit le bonus.'],
+    ['Dé de dégâts', '1d6, 1d8…', '« 1d8 » = un dé à 8 faces. Il vient de votre arme.'],
+    ['H', 'Harmonisation', 'Certains objets doivent être liés au Mage : 3 objets harmonisés au maximum.'],
+    ['Trait', 'feu, lumière, nage…', 'Donné par les objets ; il apporte l’avantage quand la situation s’y prête.'],
+    ['★ École', 'votre école de magie', 'Les épreuves de votre école se font avec l’avantage, et vos chances sont estimées plus précisément.'],
+    ['Rang', 'votre rang de mage', 'Augmente le JdS ; plus il est haut, plus l’estimation des chances est précise.'],
+    ['Besace', '3 places', 'Potions, parchemins et outils : pas de stats, mais des traits et des soins.'],
+    ['Gardien / Boss', 'fin de donjon', 'Le gardien du Quotidien peut fuir ; un boss de l’Île Maudite ne fuit jamais.'],
+    ['Albinos', 'variante rarissime', 'Une créature sur vingt environ. Elle a sa propre case dans le Livre des Monstres.'],
+    ['Maîtrise', '10 victoires', 'Une créature vaincue 10 fois est « maîtrisée » ★ : sa fiche dévoile PV, DEF, ATQ, dé et capacité, et vos chances de la toucher s’affichent exactement.'],
+    ['Recharge', '24 h, Île Maudite', 'Au retour de l’Île, l’équipement porté doit se recharger 24 h. Ailleurs, l’Académie le surcharge : il ne s’épuise pas.']
+  ];
+  function ouvrirAide(onglet) {
+    const lex = '<div class="lex">' + LEXIQUE.map(([m, s, d]) => '<div><b>' + m + '</b> <em>' + s + '</em><br>' + d + '</div>').join('') + '</div>';
+    const aide = '<div class="lex"><div><b>Le tutoriel</b><br>Revoir la visite guidée et l’essai avec l’équipement prêté par l’Académie.<div style="margin-top:8px"><button class="btn pri" data-tuto>Revoir le tutoriel</button></div></div>'
+      + '<div><b>Les trois portes</b><br>Entraînement : une illusion, sans conséquence. Quotidien : une aventure par jour. Île Maudite : sans fin, le butin en PO.</div>'
+      + '<div><b>Les ressources</b><br>Touchez une ressource (fragment, PO…) pour savoir à quoi elle sert.</div></div>';
+    ouvrir('Lexique et aide', '<div class="onglets"><button data-o="lex" class="' + (onglet !== 'aide' ? 'on' : '') + '">Lexique du JdR</button><button data-o="aide" class="' + (onglet === 'aide' ? 'on' : '') + '">Aide</button></div>' + (onglet === 'aide' ? aide : lex),
+      { click: e => { const o = e.target.closest('[data-o]'); if (o) { ouvrirAide(o.dataset.o); return; } if (e.target.closest('[data-tuto]')) { fermer(); partie = null; lancerTuto(); } } });
+  }
+  $('b-aide').addEventListener('click', () => ouvrirAide('lex'));
+
+  // =====================================================================
+  // EXPÉDITION (avant de partir)
+  // =====================================================================
+  const MODES = { entrainement: ['Entraînement', () => (3 - S.essais) + ' / 3 essais'], quotidien: ['Quotidien', () => S.quotidienFait ? 'fait aujourd’hui' : '1 sortie par jour'], infini: ['Île Maudite', () => 'record ' + S.record + ' étage(s)'] };
+  function donjonDuMode() { return S.mode === 'entrainement' ? D.entrainement(S.sem) : S.mode === 'quotidien' ? D.quotidien(S.jour, S.sem) : D.infini(Date.now(), null, S.sem); }
+  function blocage() {
+    const f = fiche(); if (f.erreurs.length) return 'Fiche invalide : ' + f.erreurs[0];
+    if (!objetsEquipes().length) return 'Votre Mage n’a rien d’équipé (onglet Mage).';
+    if (!S.sansLimite) { if (S.mode === 'entrainement' && S.essais >= 3) return 'Plus d’essai d’entraînement aujourd’hui.'; if (S.mode === 'quotidien' && S.quotidienFait) return 'Quotidien déjà fait aujourd’hui.'; }
+    if (S.mode === 'infini') { const b = objetsEquipes().filter(o => recharge(o.id)); if (b.length) return b.length + ' objet(s) sans copie chargée (' + Math.max(...b.map(o => recharge(o.id))) + ' h) : changez d’équipement ou rechargez-les au comptoir.'; }
+    return '';
+  }
+  function bandeauSaison(cls) {
+    const sa = SAISONS[0], c = S.sem, sl = BE.SOUS_LIEUX[c];
+    return '<div class="bandeau-saison ' + cls + '" style="--cs:' + coulSaison(sa.h) + ';--cc:' + coulChap(sa.h, c) + '"><span class="bs-s">Saison ' + sa.n + ' · ' + esc(sa.nom) + '</span><b>Chapitre ' + c + ' · ' + esc(sl.nom) + '</b></div>';
+  }
+  function majTitreSaison() { const t = $('titre-saison'), on = ecran === 'expedition' && !partie && !enTuto && S.titreExp === 'tete'; t.innerHTML = on ? bandeauSaison('tete') : ''; t.hidden = !on; }
+  function rExpedition() {
+    if (!charge) return;   // avant le chargement des vraies données : message « Chargement… »
+    majTitreSaison();
+    if (partie) { $('avant').hidden = true; $('partie').hidden = false; rPartie(); return; }
+    $('avant').hidden = false; $('partie').hidden = true;
+    const d = donjonDuMode(), sl = BE.SOUS_LIEUX[S.sem], err = blocage(), f = fiche();
+    const portes = Object.entries(MODES).map(([k, [l, s]]) => { const dec = k === 'infini' ? 'ile' : k === 'entrainement' ? 'classe' : DECOR_SEM[S.sem];
+      return '<button class="porte ciel-' + dec + (S.mode === k ? ' on' : '') + '" data-mode="' + k + '">' + G.decor(dec) + (k === 'entrainement' ? '<span class="vtag">illusion</span>' : '') + '<b>' + l + '</b><span>' + s() + '</span></button>'; }).join('');
+    const lieu = S.mode === 'infini' ? 'L’Île Maudite' : sl.nom, sous = S.mode === 'infini' ? 'Ziggourat · ' + sl.ile : S.mode === 'entrainement' ? 'Salle des illusions · ' + sl.nom + ' recréés' : 'Porto-Libré · scénario du jour';
+    const rec = S.mode === 'entrainement' ? '1 fragment par victoire' : S.mode === 'quotidien' ? '4 fragments · 2 si partielle · 1 si gardien atteint' : 'butin en PO';
+    const vign = objetsEquipes().map(o => '<img loading="lazy" src="../data/svg/' + o.id + '.svg#fige" alt="" title="' + esc(o.nom) + '" style="--rc:' + RC[o.rarete] + '">').join('');
+    const cmd = [['Tour des Bêtes', 'Vaincre 3 créatures des quais', 1, 3], ['Tour des Ruines', 'Rapporter 2 objets anciens', 0, 2], ['Tour de ' + (ECOLES[S.ecole] || 'votre école'), 'Réussir 2 épreuves de votre école', 1, 2]];
+    $('avant').innerHTML = (S.titreExp === 'portes' ? bandeauSaison('portes') : '') + '<div class="portes">' + portes + '</div>'
+      + '<article class="pane quete">' + (S.titreExp === 'carte' ? bandeauSaison('carte') : '') + '<div class="dim sm">' + sous + '</div><div class="lieu">' + lieu + '</div><p class="resume">' + esc(d.resume.replace(' (Même scénario toute la semaine.)', '')) + '</p>'
+      + '<div class="infos"><span class="tag or">' + rec + '</span>' + (S.mode === 'infini' ? '<span class="tag ko">équipement en recharge 24 h au retour</span>' : '<span class="tag vio">équipement surchargé : rien ne s’épuise</span>') + '</div>'
+      + '<div class="pane" style="background:rgba(0,0,0,.2);margin-bottom:12px;padding:10px"><div class="mini-mage"><div class="vignettes">' + (vign || '<span class="dim sm">Aucun objet équipé.</span>') + '</div><div class="mini-stats"><span>' + f.pvMax + '<small>PV</small></span><span>+' + f.atq + '<small>ATQ</small></span><span>' + f.def + '<small>DEF</small></span><span>+' + f.jds + '<small>JdS</small></span></div></div>'
+      + '<div style="margin-top:8px;text-align:right"><button class="btn mini" data-nav-to="mage">Préparer mon Mage ›</button></div></div>'
+      + '<button class="cta" id="b-partir"' + (err ? ' disabled' : '') + '>Partir</button><p class="erreur">' + esc(err) + '</p></article>'
+      + '<article class="pane"><h2>Commandes de l’Académie <span class="tag vio" style="margin-left:6px">aperçu</span></h2>' + cmd.map(([t, x, a, b]) => '<div class="commande"><div class="ico">' + G.ICO.tp('#a78bfa') + '</div><div class="txt"><b>' + t + '</b> · ' + x + '<div class="barre"><i style="transform:scaleX(' + (a / b) + ')"></i></div></div><span class="sm dim">' + a + '/' + b + '</span></div>').join('')
+      + '<p class="dim sm" style="margin-top:6px">Récompenses en PO. 1 relance gratuite par jour. (Non fonctionnel dans la maquette.)</p></article>';
+  }
+  $('avant').addEventListener('click', e => {
+    const m = e.target.closest('[data-mode]'); if (m) { S.mode = m.dataset.mode; sauver(); rExpedition(); return; }
+    if (e.target.closest('[data-nav-to]')) { aller(e.target.closest('[data-nav-to]').dataset.navTo); return; }
+    if (e.target.id === 'b-partir') partir();
+  });
+
+  // =====================================================================
+  // PARTIE — scène « visual novel »
+  // =====================================================================
+  const albinosEnAttente = [];
+  function crochets() {
+    const b = cid => S.best[cid] = S.best[cid] || { r: 0, v: 0, a: 0 };
+    return { onRencontre: (c, a) => { const x = b(c), nouveau = a && !x.a; x.r++; if (a) { x.a = 1; albinosEnAttente.push({ cid: c, nouveau }); } }, onVictoire: c => { b(c).v++; } };
+  }
+  function nouvellePartie(donjon, opts) { partie = new D.Partie(fiche(), opts.rng || Math.random, donjon, opts); partie.immortel = S.pvInf; partie._lu = 0; partie._journal = []; ui = { texteFini: false }; }
+  function partir() {
+    if (blocage()) return;
+    if (S.mode === 'entrainement') S.essais = S.essais + 1; if (S.mode === 'quotidien') S.quotidienFait = true; DJ.stat(etat(), 'sortie.' + S.mode);
+    const inf = S.mode === 'infini';
+    const opts = Object.assign(inf ? { tp: S.tp, fioles: S.fioles } : {}, crochets(), { appeau: S.appeauArme, albinosForce: S.albinosForce });
+    if (S.appeauArme) { S.appeauArme = null; S.appeaux = Math.max(0, S.appeaux - 1); } S.albinosForce = false;
+    nouvellePartie(donjonDuMode(), opts); sauver(); rExpedition(); window.scrollTo(0, 0); montrerAlbinos();
+  }
+  const prendreLignes = () => { const n = partie.log.slice(partie._lu); partie._lu = partie.log.length; partie._journal = partie._journal.concat(n).slice(-600); return n; };
+  const illusion = () => partie && (partie.d.mode === 'entrainement' || partie.d.mode === 'tuto');
+  function decorCourant(s) { const p = partie; if (p.d.mode === 'tuto') return 'pontons'; if (!p.d.infini) return DECOR_SEM[p.d.sem || S.sem]; return s.gardien ? 'boss' : s.halte ? 'halte' : 'ile'; }
+  function rPartie() {
+    const p = partie; prendreLignes();
+    const s = ui.salleAffichee || p.salle() || p.d.salles[p.d.salles.length - 1], dec = decorCourant(s);
+    const pv = Math.max(0, p.pv / p.f.pvMax);
+    let points = ''; if (p.d.infini) { const pl = p.place(); points = Array.from({ length: pl.taille }, (_, i) => '<i class="' + (i < pl.pos ? 'fait' : i === pl.pos ? 'ici' : '') + '"></i>').join(''); }
+    else points = p.d.salles.map((_, i) => '<i class="' + (i < p.i ? 'fait' : i === p.i ? 'ici' : '') + '"></i>').join('');
+    const combat = !p.fin && !ui.resultat && !p.attenteFouille && s.type === 'combat' && p.combat;
+    let h = '<div class="scene-vn"><div class="scene-fond ciel-' + dec + (illusion() ? ' illusion' : '') + '">' + G.decor(dec) + '<div class="brume"></div>'
+      + '<div class="hud"><div class="pv"><div class="barre"><i style="transform:scaleX(' + pv.toFixed(3) + ')"></i></div><small>PV ' + p.pv + ' / ' + p.f.pvMax + '</small></div>'
+      + '<div class="droite">' + (p.d.infini ? 'Étage ' + p.etage() + ' · ' + p.po + ' PO' : (p.d.mode === 'tuto' ? 'Essai guidé' : (p.d.mode === 'entrainement' ? 'Illusion · ' : '') + 'Salle ' + Math.min(p.i + 1, p.d.salles.length) + ' / ' + p.d.salles.length)) + '<div class="points">' + points + '</div></div></div>';
+    if (combat) h += creatureHtml(p.combat.ens[0], s);
+    h += '<button class="carnet" data-act="carnet">Carnet</button></div>';
+    h += '<div class="dialogue" id="dialogue">' + dialogue(s) + '</div></div>';
+    $('partie').innerHTML = h;
+    ecrireTexte();
+  }
+  function creatureHtml(e, s) {
+    const col = s.gardien ? '#f97316' : '#e2e8f0';
+    return '<div class="creature' + (e.albinos ? ' albinos' : '') + '" id="creature"><div class="halo"></div>' + (G.FAM[e.famille] || G.INCONNU)(e.albinos ? '#ffffff' : col) + '</div>'
+      + '<div class="ennemi-barre"><div class="barre"><i style="transform:scaleX(' + (e.pv / e.pvMax).toFixed(3) + ')"></i></div>' + e.pv + ' / ' + e.pvMax + ' PV</div>';
+  }
+  const BTN_HISTO = '<button class="btn" data-act="historique">Historique</button>';
+  function dialogue(s) {
+    const p = partie;
+    if (p.fin && !ui.resultat) return bilan();
+    if (ui.resultat) { const r = ui.resultat; return '<span class="plaque' + (r.ko ? ' ko' : '') + '">' + esc(r.plaque) + '</span><div class="texte" data-plein="1">' + esc(r.texte) + '</div>' + resultatHtml(r) + '<div class="suite">' + (r.boss ? BTN_HISTO : '') + '<button class="btn" data-act="suite">Continuer ›</button></div>'; }
+    if (p.attenteFouille) return '<span class="plaque">' + esc(s.titre) + '</span><div class="texte" data-t="Le boss est vaincu. La salle est silencieuse… une dernière récompense vous attend peut-être."></div><div class="choix" id="choix"><button data-act="fouiller"><span class="lib">Fouiller la salle du boss</span><span class="jet">JdS · investigation</span></button><button data-act="passer"><span class="lib">Monter sans fouiller</span></button></div><div class="suite">' + BTN_HISTO + '</div>';
+    if (s.type === 'combat') return combatHtml(s);
+    return sceneHtml(s);
+  }
+  function sceneHtml(s) {
+    const p = partie, f = p.f;
+    const plaque = p.d.infini ? (s.halte ? 'Halte' : s.evenement ? 'Évènement' : 'Île Maudite') : (p.d.mode === 'tuto' ? 'Les Pontons Noyés' : BE.SOUS_LIEUX[p.d.sem || S.sem].nom);
+    let h = '<span class="plaque">' + esc(plaque) + '</span><div class="texte" data-t="' + esc(s.texte) + '"></div><div class="choix" id="choix"' + (ui.texteFini ? '' : ' hidden') + '>';
+    s.choix.forEach((c, k) => {
+      let droite = '';
+      if (c.utiliser) droite = f.traits.has(c.utiliser) ? '<span class="jet">objet<span class="pct h">sûr</span></span>' : '<span class="jet">il faut « ' + T(c.utiliser) + ' »</span>';
+      else if (c.jet) { const moi = !!c.ecole && c.ecole === f.ecole, o = p.optScene(c), ch = chance(100 * M.proba(f, o), f.rang, s.id + '|' + k, moi);
+        const tr = (c.av || []).filter(t => f.traits.has(t)), av = o.avantageForce || tr.length || moi, ds = o.desav;
+        const avt = av && ds ? '<span class="avd">avantage et désavantage s’annulent</span>' : av ? '<span class="avd av">▲ avantage · ' + (tr.length ? T(tr[0]) : moi ? 'votre école' : 'faveur') + '</span>' : ds ? '<span class="avd ds">▼ désavantage</span>' : '';
+        droite = '<span class="jet">' + avt + (c.jet === 'jds' ? 'JdS' : c.jet.toUpperCase()) + ' · DD ' + c.dd + (c.ecole ? ' · <span class="ecole">' + (moi ? '★ ' : '') + ECOLES[c.ecole] + '</span>' : '') + (ch ? '<span class="pct ' + classe(ch.v) + '">' + ch.t + '</span>' : '') + '</span>'; }
+      h += '<button data-choix="' + k + '"' + (c.utiliser && !f.traits.has(c.utiliser) ? ' disabled' : '') + '><span class="lib">' + esc(c.t) + '</span>' + droite + '</button>';
+    });
+    if (p.peutSortir()) h += '<div class="sortie"><button class="btn" data-act="tp"' + (p.tp ? '' : ' disabled') + '>Parchemin de Téléportation<small>sortie sûre (' + p.tp + ')</small></button><button class="btn" data-act="pied">Remonter à pied<small>risque ' + Math.round(p.chanceRencontre() * 100) + ' %</small></button></div>';
+    return h + '</div>';
+  }
+  function combatHtml(s) {
+    const p = partie, c = p.combat, e = c.ens.find(x => x.pv > 0) || c.ens[0];
+    const bc = e.cid ? BE.parId[e.cid] : null, eb = bc ? (S.best[bc.id] || {}) : {}, maitrise = (eb.v || 0) >= BE.MAITRISE;
+    const faible = (e.faiblesse || []).some(t => p.f.traits.has(t)), av = faible || c.premier || !!p.flags.avProchain, ds = !!(c.desavSuivant || p.flags.desavProchain);
+    let p1 = 0; for (let d = 1; d <= 20; d++) if (d === 20 || (d !== 1 && d + p.f.atq >= e.def)) p1++; p1 /= 20;
+    const pr = 100 * (av && !ds ? 1 - (1 - p1) * (1 - p1) : ds && !av ? p1 * p1 : p1), ch = maitrise ? { t: Math.round(pr) + ' %', v: pr } : chance(pr, p.f.rang, (e.cid || e.nom) + '|atq', false);
+    const texte = ui.tour ? ui.tour : s.texte;
+    return '<span class="plaque ko">' + esc(e.nom) + (e.albinos ? ' ✶' : '') + '</span><div class="texte"' + (ui.tour ? ' data-plein="1">' + esc(texte) : ' data-t="' + esc(texte) + '">') + '</div>'
+      + '<div class="effets" style="margin-top:8px"><span class="tag">' + (s.gardien ? (p.d.infini ? 'boss · ne fuit jamais' : 'gardien') : s.mimic ? 'mimic' : 'combat') + ' · tour ' + c.tour + (p.d.infini && s.gardien ? '' : ' / 3') + '</span><span class="tag">DEF ' + e.def + '</span>'
+      + (ch ? '<span class="tag" style="color:var(--' + (ch.v >= 70 ? 'ok' : ch.v >= 45 ? 'or' : 'ko') + ')">toucher ' + ch.t + (maitrise ? ' ★' : '') + '</span>' : '') + (av && ds ? '<span class="tag">avantage et désavantage s’annulent</span>' : av ? '<span class="tag or">▲ avantage · ' + (faible ? 'point faible' : c.premier ? 'premier coup' : 'faveur') + '</span>' : ds ? '<span class="tag ko">▼ désavantage</span>' : '') + (eb.v && bc ? '<span class="tag vio">faible : ' + (bc.faiblesses.map(T).join(', ') || '—') + '</span>' : '') + '</div>'
+      + '<div class="actions"><button class="btn att" data-act="attaquer">Attaquer · ' + p.f.de + '</button><button class="btn" data-act="soin"' + (p.soinDispo() ? '' : ' disabled') + '>Soin</button><button class="btn" data-act="fuir"' + (s.gardien ? ' disabled' : '') + '>Fuir</button></div>';
+  }
+  function resultatHtml(r) {
+    return '<div class="resultat">' + (r.jet ? '<div class="jet-ligne">' + esc(r.jet) + '</div>' : '') + (r.verdict ? '<div class="verdict ' + r.cl + '">' + r.verdict + '</div>' : '')
+      + r.msgs.map(m => '<div>' + esc(m) + '</div>').join('') + (r.effets.length ? '<div class="effets">' + r.effets.map(x => '<span class="tag ' + x[1] + '">' + esc(x[0]) + '</span>').join('') + '</div>' : '') + '</div>';
+  }
+  function motProf() {
+    const p = partie;
+    if (p.d.mode === 'entrainement') return '<div class="mot-prof"><b>' + PROF + '</b>' + (p.fin === 'reussite' ? 'D’un claquement de doigts, Maîtresse Évelyne dissipe l’illusion : « Joli travail. Le vrai donjon sera moins indulgent. »'
+      : p.fin === 'partielle' ? 'L’illusion se dissipe. « Vous vous en êtes sorti, mais le gardien vous a filé entre les doigts. Recommencez. »'
+      : 'Maîtresse Évelyne vous relève : heureusement, ce n’était qu’une illusion d’entraînement. Il n’y a aucune conséquence ; recommencez quand vous voulez.') + '</div>';
+    if (p.d.mode === 'quotidien') return '<div class="mot-prof"><b>Intendance de l’Académie</b>Votre équipement était surchargé par l’Académie : il ne s’est pas épuisé, il reste disponible tout de suite.</div>';
+    return '';
+  }
+  function bilan() {
+    const p = partie; if (!p._verse) { p._verse = verser(); if (p.d.mode !== 'tuto') DJ.stat(etat(), 'fin.' + p.d.mode + '.' + p.fin); sauver(); }
+    const v = p._verse, cl = p.fin === 'echec' ? 'ko' : p.fin === 'reussite' ? 'ok' : 'or';
+    return '<span class="plaque' + (cl === 'ko' ? ' ko' : '') + '">Fin de l’expédition</span><div class="bilan"><div class="res ' + cl + '">' + { reussite: 'Réussite', partielle: 'Réussite partielle', echec: 'Échec', retour: 'Retour' }[p.fin] + '</div><p>' + v.txt + '</p>'
+      + (p.butins.length ? '<ul class="butins">' + p.butins.map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>' : '') + motProf()
+      + (p.d.infini ? '<p class="note">Vos objets ne sont jamais perdus : ils seront de nouveau utilisables dans 24 h (ou plus tôt au Comptoir).</p>' : '')
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">' + BTN_HISTO + '<button class="btn" data-act="livre">Livre des Monstres</button><button class="btn pri" data-act="retour" style="grid-column:1/-1">Retour à l’expédition</button></div></div>';
+  }
+  function verser() {
+    const p = partie, g = p.recompense();
+    if (p.d.mode === 'tuto') return { txt: 'Essai guidé terminé.' };
+    if (p.d.infini) {
+      const e = p.etagesFinis(), rap = p.poRapportes(); DJ.gagnerPO(etat(), rap);
+      S.tp = Math.max(0, S.tp - (p.tpDepart - p.tp)); S.fioles = Math.max(0, S.fioles - Math.max(0, p.fiolesDepart - p.potions));
+      DJ.mettreEnRecharge(etat(), objetsEquipes().map(o => o.id), Date.now()); if (e > S.record) S.record = e; DJ.stat(etat(), 'etages', e);   // recharge 24 h : Île Maudite SEULEMENT
+      return { txt: (p.fin === 'retour' ? 'Rentré sain et sauf : <b>' + rap + ' PO</b> rapportés.' : p.po ? 'Ramené, réanimé et soigné : taxe de résurrection −' + Math.round(p.taxe * 100) + ' % → <b>' + rap + ' PO</b> sur ' + p.po + '.' : 'Ramené, réanimé et soigné. Vous n’aviez pas encore de butin à perdre.') + '<br><span class="dim sm">' + e + ' étage(s) terminé(s) · équipement en recharge 24 h</span>' };
+    }
+    DJ.gagnerFragments(etat(), g); if (!g) return { txt: '<span class="dim">Aucun fragment' + (p.d.mode === 'entrainement' ? ' : à l’entraînement, seule la victoire sur le gardien rapporte.' : '.') + '</span>' };
+    return { txt: '<b>+' + g + ' fragment' + (g > 1 ? 's' : '') + '</b>' + (p.fin === 'echec' && p.gardienAtteint ? ' (gardien atteint)' : '') };
+  }
+  // ----- historique / carnet -----
+  function ouvrirHistorique(titre) {
+    const L = partie._journal; let h = '';
+    L.forEach(l => { if (/^— Tour/.test(l)) h += '<div class="lbl-m" style="margin-top:8px">' + esc(l.replace(/—/g, '').trim()) + '</div>'; else if (/^★/.test(l)) h += '<div class="journal-l" style="color:var(--or2)">' + esc(l) + '</div>'; else h += '<div class="journal-l"' + (/d20 /.test(l) ? ' style="color:var(--dim)"' : '') + '>' + esc(l.replace(' (truqué)', '')) + '</div>'; });
+    ouvrir(titre, h || '<p class="dim">Rien encore.</p>');
+  }
+  // ----- texte qui s'écrit (touche pour finir) -----
+  let anim = 0;
+  function ecrireTexte() {
+    const el = document.querySelector('#dialogue .texte'); if (!el) return; cancelAnimationFrame(anim);
+    if (el.dataset.plein || !el.dataset.t) { ui.texteFini = true; montrerChoix(); return; }
+    const t = el.dataset.t; if (REDUIT || ui.texteFini) { el.textContent = t; ui.texteFini = true; montrerChoix(); return; }
+    let pos = 0, t0 = performance.now(); ui.vitesse = 75;
+    const pas = now => { pos += (now - t0) / 1000 * ui.vitesse; t0 = now; const i = Math.min(t.length, Math.floor(pos)); el.innerHTML = esc(t.slice(0, i)) + (i < t.length ? '<span class="curseur"></span>' : ''); if (i < t.length) anim = requestAnimationFrame(pas); else { ui.texteFini = true; montrerChoix(); } };
+    anim = requestAnimationFrame(pas);
+  }
+  // 1er toucher : le texte accélère (×5) ; 2e toucher : il s'affiche d'un coup
+  function finirTexte(force) { const el = document.querySelector('#dialogue .texte'); if (el && el.dataset.t && !ui.texteFini) { if (!force && ui.vitesse && ui.vitesse < 300) { ui.vitesse = 380; return true; } cancelAnimationFrame(anim); el.textContent = el.dataset.t; ui.texteFini = true; montrerChoix(); return true; } return false; }
+  function montrerChoix() { const c = $('choix'); if (c) c.hidden = false; tutoEvent('texte'); }
+
+  // ----- dé : lancé, roule, rebondit, puis résultat (couleur NEUTRE : rien ne trahit l'issue avant le chiffre) -----
+  let deFin = null;
+  const FISSURE = '<svg class="fissure" viewBox="0 0 64 64" aria-hidden="true"><path d="M24 9 L21 19 L26 25 L18 33 L22 42 L17 54"/><path d="M26 25 L33 21 M18 33 L11 35 M22 42 L29 47"/></svg>';
+  function lancerDe(x, suite) {
+    const el = $('de'), deux = x.des.length > 1, col = couleurDe(), garde = deux ? (x.des[0] === x.n ? 0 : 1) : 0;
+    el.innerHTML = '<div class="boite"><div class="mode">' + (deux ? x.mode : '') + '</div><div class="des' + (deux ? ' deux' : '') + '">' + x.des.map((d, i) => '<div class="wrapd">' + G.D20(col) + (x.crit === 'ko' && d === 1 ? FISSURE : '') + '</div>').join('') + '</div><div class="verdict ' + x.cl + '">' + esc(x.verdict) + '</div></div>'
+      + (x.crit === 'ok' ? '<div class="etincelles">' + Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2, r = 110 + Math.random() * 90; return '<i style="--x:' + Math.round(Math.cos(a) * r) + 'px;--y:' + Math.round(Math.sin(a) * r) + 'px;animation-delay:' + (Math.random() * .25).toFixed(2) + 's"></i>'; }).join('') + '</div>' : '');
+    const svgs = [...el.querySelectorAll('.d20')], wraps = [...el.querySelectorAll('.wrapd')], nums = svgs.map(s => s.querySelector('.d20n'));
+    el.className = 'de'; void el.offsetWidth; el.classList.add('on', 'lance');
+    let fini = false, t3 = 0;
+    const fin = () => { if (fini) return; fini = true; clearInterval(tic); clearTimeout(t2);
+      nums.forEach((n, i) => { n.textContent = x.des[i]; }); wraps.forEach((w, i) => w.classList.add(i === garde || (x.crit === 'ko' && x.des[i] === 1) ? 'garde' : 'ecarte'));
+      el.classList.add('fini'); if (x.crit) el.classList.add(x.crit === 'ok' ? 'crit-ok' : 'crit-ko');
+      (x.crit === 'ok' ? Son.critique : x.crit === 'ko' ? Son.fumble : x.cl === 'ok' ? Son.reussite : Son.echec)();
+      t3 = setTimeout(ferme, x.crit ? 1900 : 1200); };
+    const ferme = () => { clearTimeout(t3); el.classList.remove('on'); deFin = null; suite && suite(); };
+    deFin = () => { if (!fini) fin(); else ferme(); };
+    if (REDUIT) { fin(); return; }
+    Son.lancer(deux);
+    const tic = setInterval(() => nums.forEach(n => { n.textContent = 1 + Math.floor(Math.random() * 20); }), 70);
+    const t2 = setTimeout(fin, deux ? 1250 : 1150);
+  }
+  $('de').addEventListener('click', () => deFin && deFin());
+  function infoDe(lignes) {
+    const l = lignes.find(x => /d20 /.test(x)); if (!l) return null;
+    let m = /d20 \[(\d+), (\d+)\] (avantage|désavantage) → (\d+)/.exec(l), des, n, mode = '';
+    if (m) { des = [+m[1], +m[2]]; n = +m[4]; mode = m[3]; } else { m = /d20 (\d+)/.exec(l); n = +m[1]; des = [n]; }
+    const ok = /réussite|dégâts/i.test(l) && !/raté|: échec/.test(l), crit = n === 20 && ok ? 'ok' : n === 1 ? 'ko' : null;
+    return { n, des, mode, ligne: l, ok, crit, verdict: crit === 'ok' ? 'Réussite critique !' : crit === 'ko' ? 'Échec critique…' : ok ? (/dégâts/.test(l) ? 'Touché !' : 'Réussite') : (/raté/.test(l) ? 'Raté' : 'Échec'), cl: crit === 'ok' ? 'or' : ok ? 'ok' : 'ko' };
+  }
+  // ----- actions de jeu -----
+  function sortieConfirmee(act, fn) {
+    const p = partie;
+    if (act === 'tp') confirmer('Parchemin de Téléportation', 'Lire un parchemin et quitter l’Île Maudite maintenant, avec vos <b>' + p.po + ' PO</b> ? Il vous en restera ' + (p.tp - 1) + '.', 'Se téléporter', fn);
+    else confirmer('Remonter à pied', 'Quitter l’Île à pied ? Risque de rencontre : <b>' + Math.round(p.chanceRencontre() * 100) + ' %</b>. En cas de mort, la taxe de résurrection s’applique.', 'Remonter', fn, true);
+  }
+  $('partie').addEventListener('click', e => {
+    if (!partie) return;
+    if (e.target.closest('#dialogue') && !e.target.closest('button') && finirTexte()) return;
+    if (e.target.closest('button')) finirTexte(true);
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.act === 'tp' || b.dataset.act === 'pied') { sortieConfirmee(b.dataset.act, () => jouer(b)); return; }
+    jouer(b);
+  });
+  const STATS_DE = { n: 0, deux: 0, brut: 0, v: Array(21).fill(0), b: Array(21).fill(0) };   // jets du Mage vus à l'écran (session)
+  function jouer(b) {
+    const p = partie, n0 = p.log.length, pv0 = p.pv, po0 = p.po, s0 = ui.salleAffichee && ui.resultat ? ui.salleAffichee : p.salle(), i0 = p.i;
+    let act = b.dataset.act, cJet = null;
+    if (b.dataset.choix != null) { const c = s0.choix[+b.dataset.choix]; cJet = c; const r = p.choisirScene(+b.dataset.choix); if (r && r.refuse) p.dire(r.refuse); act = 'choix'; }
+    else switch (act) {
+      case 'attaquer': case 'soin': case 'fuir': p.agir(act); break;
+      case 'fouiller': p.fouiller(); break;
+      case 'passer': p.passerFouille(); break;
+      case 'tp': p.utiliserTP(); break;
+      case 'pied': p.remonter(); break;
+      case 'suite': ui = { texteFini: false }; rPartie(); montrerAlbinos(); tutoEvent('suite'); return;
+      case 'carnet': ouvrirHistorique('Carnet de l’expédition'); return;
+      case 'historique': ouvrirHistorique('Historique de l’expédition'); return;
+      case 'retour': if (partie.d.mode === 'tuto') { finTuto(); return; } partie = null; sauver(); rExpedition(); return;
+      case 'livre': if (partie.d.mode === 'tuto') { finTuto(); return; } partie = null; sauver(); aller('bestiaire'); return;
+      default: return;
+    }
+    const lignes = p.log.slice(n0), de = infoDe(lignes);
+    if (de) { STATS_DE.n++; STATS_DE.v[de.n]++; if (de.des.length > 1) STATS_DE.deux++; de.des.forEach(d => { STATS_DE.brut++; STATS_DE.b[d]++; }); }
+    const changeSalle = p.i !== i0 || p.fin || (s0.type === 'combat' && !p.combat) || act === 'choix' || act === 'fouiller' || act === 'passer';
+    const effets = []; if (p.pv !== pv0) effets.push([(p.pv > pv0 ? '+' : '') + (p.pv - pv0) + ' PV', p.pv > pv0 ? 'or' : 'ko']); if (p.po !== po0) effets.push(['+' + (p.po - po0) + ' PO', 'or']);
+    let msgs = lignes.filter(l => !/d20 |^— Tour/.test(l)).slice(0, 6);
+    if (illusion()) msgs = msgs.map(l => /Vous vous effondrez/.test(l) ? 'Vous vous effondrez… puis tout se brouille : l’illusion se dissipe.' : l);
+    if (act === 'attaquer' || act === 'soin' || (act === 'fuir' && !changeSalle)) { Son.coup(); const cr = $('creature'); if (cr) { cr.classList.remove('touche'); void cr.offsetWidth; cr.classList.add('touche'); } }
+    const appliquer = () => {
+      if (changeSalle && !(act === 'fouiller' && p.special)) ui = { texteFini: true, salleAffichee: s0, resultat: { plaque: s0.titre, texte: act === 'choix' ? s0.texte : '', ko: de ? !de.ok : p.pv < pv0, boss: !!(s0.gardien || s0.mimic) && s0.type === 'combat',
+        jet: (cJet ? cJet.t + (de ? ' · ' : '') : '') + (de ? de.ligne.replace(/^.*? — /, '').replace(' (truqué)', '') : ''), verdict: de ? de.verdict : '', cl: de ? de.cl : 'or', msgs, effets } };
+      else ui = { texteFini: true, tour: msgs.join(' ') || ' ' };
+      if (ui.resultat && !ui.resultat.texte) ui.resultat.texte = msgs.shift() || '';
+      sauver(); rPartie(); tutoEvent(act);
+    };
+    if (de) lancerDe(de, appliquer); else appliquer();
+  }
+
+  // ----- révélation ALBINOS -----
+  function montrerAlbinos() {
+    if (!albinosEnAttente.length) return; const a = albinosEnAttente.shift(), c = BE.parId[a.cid], el = $('albinos');
+    const eclats = Array.from({ length: 14 }, (_, i) => { const ang = i / 14 * Math.PI * 2, r = 120 + Math.random() * 80; return '<span class="eclat" style="--x:' + Math.round(Math.cos(ang) * r) + 'px;--y:' + Math.round(Math.sin(ang) * r) + 'px;animation-delay:' + (Math.random() * .8).toFixed(2) + 's"></span>'; }).join('');
+    el.innerHTML = '<div class="rayons"></div>' + eclats + '<div class="portrait">' + (G.FAM[c.famille] || G.INCONNU)('#ffffff') + '</div><div class="oh">Oh ! Un spécimen rarissime…</div><h2>✶ ALBINOS ✶</h2><p>' + esc(c.nom) + ' albinos' + (a.nouveau ? ' — <b>nouvelle variante pour le Livre des Monstres !</b>' : '') + '</p><p class="dim sm">Touchez pour continuer</p>';
+    el.classList.add('on'); Son.albinos();
+    const fermerA = () => { el.classList.remove('on'); el.removeEventListener('click', fermerA); setTimeout(montrerAlbinos, 300); };
+    el.addEventListener('click', fermerA);
+  }
+
+  // =====================================================================
+  // FICHE DE MAGE
+  // =====================================================================
+  const SILHOUETTE = '<svg viewBox="0 0 120 160" aria-hidden="true"><defs><radialGradient id="silg" cx=".5" cy=".3" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="' + OR + '"/><stop offset="1" stop-color="' + OR + '" stop-opacity=".2"/></radialGradient></defs>'
+    + '<ellipse cx="60" cy="152" rx="40" ry="5" fill="rgba(232,176,74,.08)"/><path d="M60 10 Q78 14 82 42 Q84 52 76 58 L92 150 H28 L44 58 Q36 52 38 42 Q42 14 60 10 Z" fill="rgba(10,14,26,.92)" stroke="' + OR + '" stroke-opacity=".55" stroke-width="1.3" stroke-linejoin="round"/>'
+    + '<path d="M60 10 Q50 26 52 46 M60 10 Q70 26 68 46 M44 58 Q60 66 76 58 M50 90 L40 148 M70 90 L80 148 M60 70 V150" fill="none" stroke="' + OR + '" stroke-opacity=".22" stroke-width="1"/>'
+    + '<path d="M52 40 Q60 34 68 40 Q66 52 60 54 Q54 52 52 40 Z" fill="rgba(3,5,10,.95)"/><circle cx="56.5" cy="44" r="1.6" fill="url(#silg)"/><circle cx="63.5" cy="44" r="1.6" fill="url(#silg)"/>'
+    + '<path d="M54 74 L60 82 L66 74" fill="none" stroke="' + OR + '" stroke-opacity=".5" stroke-width="1.2"/><circle cx="60" cy="72" r="3" fill="url(#silg)"/><text x="60" y="118" text-anchor="middle" font-size="7" font-family="serif" fill="' + OR + '" fill-opacity=".4">ᚨ ᛗ ᛟ</text></svg>';
+  const CADENAS = (ferme) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="' + (ferme ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.6-1.8') + '"/><circle cx="12" cy="16" r="1.3" fill="currentColor"/></svg>';
+  const BADGE_LK = '<span class="lk-b" aria-hidden="true">' + CADENAS(true) + '</span>';
+  const verrouille = k => !enTuto && !!S.lk[k];
+  function slotHtml(k, cls, lbl, ic, o) {
+    // exemplaires : seules les cases EN TROP par rapport aux copies chargées sont marquées « en recharge »
+    const cd = o && !enTuto ? recharge(o.id) : 0, lk = verrouille(k);
+    return '<button class="slot ' + cls + (cd ? ' bloque' : '') + (lk ? ' lk' : '') + '" data-slot="' + k + '"' + (o ? ' data-r style="--rc:' + RC[o.rarete] + '"' : '') + ' aria-label="' + (o ? esc(o.nom) : lbl) + '">'
+      + (o ? img(o) + (o.harmonisation !== false ? '<span class="h">H</span>' : '') + (cd ? '<span class="cd">⏳</span>' : '') : '<span class="vide">' + G.SLOT[ic]('#7c8aa0') + '</span>') + (lk ? BADGE_LK : '') + '<span class="lbl">' + lbl + '</span></button>';
+  }
+  const setIcone = s => { const o = byId[s.icone] || byId[SL.map(k => s.eq[k]).find(Boolean)] || byId[s.besace[0]]; return o ? '<img src="../data/svg/' + o.id + '.svg#fige" alt="" style="--rc:' + RC[o.rarete] + '">' : ''; };
+  function rMage() {
+    const e = equip(), f = fiche(), nLk = enTuto ? 0 : Object.values(S.lk).filter(Boolean).length;
+    const med = (v, l, sous) => '<div class="medaillon"><b>' + v + '</b><span>' + l + '</span><small>' + sous + '</small></div>';
+    const lignes = SL.filter(k => e[k]).map(k => [k, e[k]]).concat(e.besace.map((o, i) => ['b' + i, o]));
+    const dEc = S.deCouleur === 'ecole' && S.ecole;
+    $('e-mage').innerHTML = '<div class="medaillons" id="medaillons">' + med(f.pvMax, 'PV', 'points de vie') + med('+' + f.atq, 'ATQ', 'dé ' + f.de) + med(f.def, 'DEF', 'à battre') + med('+' + f.jds, 'JdS', 'rang ' + S.rang + ' · +' + Math.ceil(S.rang / 2)) + '</div>'
+      + '<div class="pane" id="poupee-pane"><div class="mage-barre"><h2>Équipement</h2><span class="aide-lk" data-info="<b>Verrouiller un emplacement</b><br>Restez appuyé sur un emplacement pour le verrouiller (ou le déverrouiller) : il ne peut plus être changé par erreur, et « Tout retirer » le laisse en place.">' + CADENAS(nLk > 0) + (nLk ? nLk + ' verrouillé' + (nLk > 1 ? 's' : '') : 'appui long : verrouiller') + '</span></div>'
+      + '<div class="poupee" id="poupee"><div class="sil">' + SILHOUETTE + '</div>' + POUPEE.map(([k, cls, lbl, ic]) => slotHtml(k, cls, lbl, ic, e[k])).join('') + '</div>'
+      + '<div class="besace" id="besace">' + [0, 1, 2].map(i => slotHtml('b' + i, '', 'Besace', 'besace', e.besace[i])).join('') + '</div>'
+      + '<div class="effets" style="justify-content:center;margin-top:18px"><span class="tag' + (f.harmo > 3 ? ' ko' : ' or') + '" data-info="Objets harmonisés (H) : 3 au maximum.">harmonisés ' + f.harmo + ' / 3</span><span class="tag">' + (ECOLES[S.ecole] ? '★ ' + ECOLES[S.ecole] : 'sans école') + '</span>'
+      + '<button class="tag" data-act="couleur-de" style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;display:inline-block">' + G.D20(couleurDe()) + '</i>dé : ' + (dEc ? 'mon école' : 'neutre') + '</button>' + [...f.traits].map(t => '<span class="b-trait">' + T(t) + '</span>').join('') + '</div>'
+      + '<p class="erreur">' + esc(f.erreurs.join(' · ')) + '</p></div>'
+      + '<div class="pane" id="sets-pane"><h2>Mes équipements</h2><div class="sets" id="sets">' + (S.sets.map((s, i) => { const ids = SL.map(k => s.eq[k]).filter(Boolean).concat(s.besace), att = Math.max(0, ...ids.map(recharge));
+        return '<button class="set' + (att ? '' : ' ok') + '" data-set="' + i + '">' + setIcone(s) + '<span>' + esc(s.nom) + '<small>' + (att ? '⏳ ' + att + ' h' : 'disponible') + ' · ' + ids.length + ' obj.</small></span></button>'; }).join('') || '<span class="dim sm">Enregistrez plusieurs équipements pour enchaîner les sorties sur l’Île Maudite.</span>') + '</div>'
+      + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn mini" data-act="set">+ Enregistrer cet équipement</button><button class="btn mini" data-act="vider">Tout retirer' + (nLk ? ' (sauf verrouillés)' : '') + '</button></div></div>'
+      + '<div class="pane" id="porte"><h2>Équipement porté</h2><div class="equipe-liste">' + (lignes.map(([k, o]) => '<button class="eq-ligne" data-slot="' + k + '" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b>' + esc(o.nom) + '</b><span>' + NOM_SLOT(k) + ' · ' + o.rarete + (o.harmonisation !== false ? ' · H' : '') + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span><span class="bonus">'
+        + (k[0] === 'b' && k.length === 2 ? '' : bonusDe(o, k).map(b => '<span class="b-stat">' + b + '</span>').join('')) + o.quete.traits.map(t => '<span class="b-trait">' + T(t) + '</span>').join('') + '</span></button>').join('') || '<p class="dim sm">Touchez un emplacement pour équiper un objet.</p>') + '</div></div>';
+  }
+  $('e-mage').addEventListener('click', e => {
+    if (enTuto) return;
+    const a = e.target.closest('[data-act]'), s = e.target.closest('[data-slot]'), st = e.target.closest('[data-set]');
+    if (s) { if (appuiLongFait) { appuiLongFait = false; return; } if (s.classList.contains('slot') && verrouille(s.dataset.slot)) { info(s, '<b>Emplacement verrouillé</b><br>Restez appuyé dessus pour le déverrouiller.'); return; } if (verrouille(s.dataset.slot)) { info(s, '<b>Emplacement verrouillé</b><br>Déverrouillez-le d’un appui long sur la poupée.'); return; } choisirObjet(s.dataset.slot); return; }
+    if (st) { ouvrirSet(+st.dataset.set); return; }
+    if (!a) return;
+    switch (a.dataset.act) {
+      case 'vider': confirmer('Tout retirer', 'Retirer tous les objets de votre Mage' + (nbLk() ? ', sauf les emplacements verrouillés' : '') + ' ?', 'Tout retirer', () => {
+          SL.forEach(k => { if (!S.lk[k]) delete S.eq[k]; });
+          const garde = S.besace.map((id, i) => S.lk['b' + i] ? id : null); S.besace = garde.filter(Boolean);
+          [0, 1, 2].forEach(i => { delete S.lk['b' + i]; }); S.besace.forEach((_, i) => { S.lk['b' + i] = true; });   // la besace se tasse : ses verrous suivent
+          sauver(); rMage(); }, true); return;
+      case 'set': enregistrerSet(); return;
+      case 'couleur-de': choisirCouleurDe(); return;
+    }
+  });
+  // ----- verrou PAR EMPLACEMENT : appui long (comme les sorts du Clicker) -----
+  const nbLk = () => Object.values(S.lk).filter(Boolean).length;
+  let lkTimer = 0, appuiLongFait = false;
+  $('e-mage').addEventListener('pointerdown', e => {
+    const s = e.target.closest('.slot[data-slot]'); if (!s || enTuto) return; appuiLongFait = false; clearTimeout(lkTimer);
+    s.classList.add('appui');
+    lkTimer = setTimeout(() => { const k = s.dataset.slot; appuiLongFait = true; if (S.lk[k]) delete S.lk[k]; else S.lk[k] = true; sauver(); Son.page(); if (navigator.vibrate) navigator.vibrate(18); rMage();
+      const n = document.querySelector('.slot[data-slot="' + k + '"]'); if (n) info(n, S.lk[k] ? '<b>Emplacement verrouillé</b>' : '<b>Emplacement déverrouillé</b>'); }, 500);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('e-mage').addEventListener(ev, () => { clearTimeout(lkTimer); document.querySelectorAll('.slot.appui').forEach(x => x.classList.remove('appui')); }));
+  $('e-mage').addEventListener('contextmenu', e => { if (e.target.closest('.slot')) e.preventDefault(); });
+  function choisirCouleurDe() {
+    const opt = (k, t, sous, col, off) => '<button class="ligne-obj' + (S.deCouleur === k ? ' equipe' : '') + '" data-c="' + k + '"' + (off ? ' disabled style="opacity:.4"' : '') + '><i style="width:40px;height:40px;flex:0 0 40px;display:block">' + G.D20(col) + '</i><span class="n"><b>' + t + '</b><span>' + sous + '</span></span></button>';
+    ouvrir('Couleur du dé', opt('neutre', 'Neutre', 'argent, ne trahit rien', '#cbd5e1') + opt('ecole', 'Mon école', S.ecole ? ECOLES[S.ecole] : 'aucune école', S.ecole ? 'hsl(' + ECOLE_H[S.ecole] + ' 80% 68%)' : '#cbd5e1', !S.ecole)
+      + opt('x', 'Autres teintes', 'à débloquer plus tard', '#475569', true),
+      { click: e => { const b = e.target.closest('[data-c]'); if (!b || b.disabled) return; S.deCouleur = b.dataset.c; sauver(); fermer(); rMage(); } });
+  }
+  // ----- choix d'un objet (fenêtre modale, comme le choix des sorts du Clicker) -----
+  function choisirObjet(k) {
+    const besace = k[0] === 'b' && k.length === 2, slot = besace ? 'besace' : k;
+    const liste = collection().filter(o => M.emplacements(o).includes(slot)).map(o => { const a = M.apport(o, slot); return { o, a, score: a.atq * 2 + a.def * 2 + a.jds * 1.5 + a.pv * .5 + o.quete.traits.length * .3 }; }).sort((x, y) => y.score - x.score || RORD[x.o.rarete] - RORD[y.o.rarete]);
+    const actuel = besace ? S.besace[+k[1]] : S.eq[k]; let q = '', rar = '';
+    ouvrir(NOM_SLOT(k) + ' · ' + liste.length + ' objet(s)', '<input class="recherche" id="f-rech" placeholder="Rechercher un objet ou un trait…"><div class="rar-filtres" id="f-rar">' + ['', 'C', 'PC', 'R', 'TR', 'L', 'A'].map(r => '<button data-rar="' + r + '"' + (r ? ' style="--rc:' + RC[r] + '"' : '') + ' class="' + (r === '' ? 'on' : '') + '">' + (r || 'Toutes') + '</button>').join('') + '</div>'
+      + (actuel ? '<button class="btn mini dng" data-retirer="1" style="margin-bottom:8px">Retirer l’objet équipé</button>' : '') + '<div id="f-liste"></div>', {
+      input: e => { if (e.target.id === 'f-rech') { q = e.target.value.toLowerCase(); rendreListe(); } },
+      click: e => {
+        const r = e.target.closest('[data-rar]'); if (r) { rar = r.dataset.rar; document.querySelectorAll('#f-rar button').forEach(b => b.classList.toggle('on', b === r)); rendreListe(); return; }
+        if (e.target.closest('[data-retirer]')) { if (besace) S.besace.splice(+k[1], 1); else delete S.eq[k]; }
+        else { const b = e.target.closest('[data-obj]'); if (!b) return; const id = b.dataset.obj;
+          SL.forEach(s => { if (S.eq[s] === id) delete S.eq[s]; }); S.besace = S.besace.filter(x => x !== id);   // RÈGLE : un objet ne se porte qu'une fois (jamais le même anneau à deux doigts) : on le déplace
+          if (besace) { S.besace[+k[1]] = id; S.besace = S.besace.filter(Boolean).slice(0, 3); } else { S.eq[k] = id; if (k === 'main' && byId[id].quete.slot === 'deux_mains') delete S.eq.main_g; if (k === 'main_g' && S.eq.main && byId[S.eq.main].quete.slot === 'deux_mains') delete S.eq.main; } }
+        sauver(); fermer(); rMage();
+      } });
+    function rendreListe() {
+      $('f-liste').innerHTML = liste.filter(x => (!rar || x.o.rarete === rar) && (!q || x.o.nom.toLowerCase().includes(q) || x.o.quete.traits.map(T).join(' ').includes(q))).slice(0, 80).map(x => { const o = x.o, b = []; ['pv', 'atq', 'def', 'jds'].forEach(s => { if (x.a[s]) b.push((x.a[s] > 0 ? '+' : '') + x.a[s] + ' ' + s.toUpperCase()); }); if (x.a.de) b.push(x.a.de); const cd = recharge(o.id);
+        return '<button class="ligne-obj' + (o.id === actuel ? ' equipe' : '') + '" data-obj="' + o.id + '" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b style="color:var(--rc)">' + esc(o.nom) + '</b><span>' + (nbPossede(o.id) > 1 ? '×' + nbPossede(o.id) + ' · ' : '') + o.rarete + (o.harmonisation !== false ? ' · H' : '') + (o.quete.traits.length ? ' · ' + o.quete.traits.map(T).join(', ') : '') + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span><span class="gain">' + (b.map(t => '<span>' + t + '</span>').join('') || '—') + '</span></button>'; }).join('') || '<p class="dim sm">Aucun objet.</p>';
+    }
+    rendreListe();
+  }
+  // ----- enregistrer / ouvrir un équipement (sets) -----
+  function enregistrerSet() {
+    if (S.sets.length >= 8) { ouvrir('Mes équipements', '<p>8 équipements au maximum. Supprimez-en un pour en enregistrer un nouveau.</p>'); return; }
+    const objs = objetsEquipes(); if (!objs.length) { ouvrir('Mes équipements', '<p>Équipez d’abord au moins un objet.</p>'); return; }
+    const pris = S.sets.map(s => s.nom), libres = NOMS_SET.filter(n => !pris.includes(n)), tirer = () => (libres.length ? libres : NOMS_SET)[Math.floor(Math.random() * (libres.length || NOMS_SET.length))];
+    let icone = objs[0].id;
+    ouvrir('Enregistrer cet équipement', '<label class="lbl-m" for="set-nom">Nom de l’équipement</label><div class="champ"><input class="recherche" id="set-nom" maxlength="32" value="' + esc(tirer()) + '"><button class="btn" data-de title="Autre nom" aria-label="Proposer un autre nom">↻</button></div>'
+      + '<span class="lbl-m">Icône</span><div class="icones">' + objs.map(o => '<button data-ic="' + o.id + '" class="' + (o.id === icone ? 'on' : '') + '" style="--rc:' + RC[o.rarete] + '" aria-label="' + esc(o.nom) + '">' + img(o) + '</button>').join('') + '</div>'
+      + '<div class="mpied"><button class="btn" data-fermer>Annuler</button><button class="btn pri" data-ok>Enregistrer</button></div>', {
+      click: e => {
+        if (e.target.closest('[data-de]')) { $('set-nom').value = tirer(); return; }
+        const ic = e.target.closest('[data-ic]'); if (ic) { icone = ic.dataset.ic; document.querySelectorAll('.icones button').forEach(b => b.classList.toggle('on', b === ic)); return; }
+        if (e.target.closest('[data-ok]')) { const nom = $('set-nom').value.trim() || tirer(); S.sets.push({ nom, icone, eq: Object.assign({}, S.eq), besace: S.besace.slice() }); sauver(); fermer(); rMage(); }
+      } });
+  }
+  function ouvrirSet(i) {
+    const s = S.sets[i], objs = SL.map(k => s.eq[k]).filter(Boolean).concat(s.besace).map(id => byId[id]).filter(Boolean);
+    ouvrir(s.nom, '<div class="mpied haut"><button class="btn dng" data-suppr>Supprimer</button><button class="btn pri" data-equiper>Équiper</button></div>' + (nbLk() ? '<p class="sm" style="color:var(--or2);margin:-4px 0 10px">Le charger remplace tout, même les emplacements verrouillés, et retire les verrous.</p>' : '') + '<div class="equipe-liste">' + objs.map(o => '<div class="eq-ligne" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b>' + esc(o.nom) + '</b><span>' + o.rarete + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span></div>').join('') + '</div>'
+      , {
+      click: e => {
+        if (e.target.closest('[data-equiper]')) { S.eq = Object.assign({}, s.eq); S.besace = s.besace.slice(); S.lk = {}; sauver(); fermer(); rMage(); }
+        if (e.target.closest('[data-suppr]')) confirmer('Supprimer « ' + s.nom + ' »', 'Supprimer cet équipement enregistré ? Vos objets ne sont pas touchés.', 'Supprimer', () => { S.sets.splice(i, 1); sauver(); rMage(); }, true);
+      } });
+  }
+
+  // ----- choix d'une famille (fenêtre à pictogrammes, à la place des listes déroulantes natives) -----
+  function choisirFamille(titre, actuel, fn, avecToutes) {
+    const b = (v, l, ic) => '<button data-fam="' + v + '" class="' + (actuel === v ? 'on' : '') + '"><i>' + ic + '</i>' + l + '</button>';
+    ouvrir(titre, '<div class="fams">' + (avecToutes ? b('', 'toutes', G.D20('#94a3b8')) : '') + BE.FAMILLES.map(f => b(f, f, (G.FAM[f] || G.INCONNU)('#e2e8f0'))).join('') + '</div>',
+      { click: e => { const x = e.target.closest('[data-fam]'); if (!x) return; fermer(); fn(x.dataset.fam); } });
+  }
+
+  // =====================================================================
+  // COMPTOIR
+  // =====================================================================
+  function rComptoir() {
+    const etal = (k, ic, col, nom, txt, qte) => '<div class="etal"><div class="ic">' + G.ICO[ic](col) + '</div><b>' + nom + '</b><p>' + txt + '<br><span style="color:var(--tx)">Vous en avez : ' + qte + '</span></p><button class="btn" data-acheter="' + k + '"' + (S.po < PRIX[k] ? ' disabled' : '') + '>' + PRIX[k] + ' PO</button></div>';
+    const portes = new Set(objetsEquipes().map(o => o.id)), enCd = Object.keys(S.cd).filter(id => byId[id] && DJ.enRecharge(etat(), id, Date.now()) > 0).map(id => byId[id]).sort((a, b) => (portes.has(b.id) - portes.has(a.id)) || hEpuise(b.id) - hEpuise(a.id));
+    const elig = enCd.filter(o => portes.has(o.id) && !S.cdRed[o.id]), c2 = elig.reduce((x, o) => x + REPAR[o.rarete], 0), c3 = Math.round(c2 * 1.8);
+    const ligneCd = o => { const r = S.cdRed[o.id], p2 = REPAR[o.rarete], p3 = Math.round(p2 * 1.8);
+      return '<div class="cd-ligne" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b>' + esc(o.nom) + '</b><span>⏳ ' + duree(DJ.prochaineMs(etat(), o.id, Date.now())) + (DJ.enRecharge(etat(), o.id, Date.now()) > 1 ? ' · ' + DJ.enRecharge(etat(), o.id, Date.now()) + ' copies épuisées (dernière : ' + duree(DJ.resteMs(etat(), o.id, Date.now())) + ')' : '') + (nbPossede(o.id) > DJ.enRecharge(etat(), o.id, Date.now()) ? ' · ' + (nbPossede(o.id) - DJ.enRecharge(etat(), o.id, Date.now())) + ' chargée(s)' : '') + (portes.has(o.id) ? ' · porté' : '') + (r ? ' · <em>accéléré ÷' + r + '</em>' : '') + '</span></span>'
+        + (r ? '<span class="dim sm">en cours</span>' : '<span class="cd-btns"><button class="btn mini" data-rch="' + o.id + '|2"' + (S.po < p2 ? ' disabled' : '') + '>÷2 · ' + p2 + ' PO</button><button class="btn mini" data-rch="' + o.id + '|3"' + (S.po < p3 ? ' disabled' : '') + '>÷3 · ' + p3 + ' PO</button></span>') + '</div>'; };
+    $('e-comptoir').innerHTML = '<div class="scene-comptoir ciel-comptoir">' + G.decor('comptoir').replace('xMidYMax slice', 'xMidYMax meet') + '<div class="sc-titre"><h2>Comptoir de l’Intendance</h2><p>L’Intendance cède à ses mages ce qu’elle produit, contre l’or rapporté de l’Île Maudite.</p></div></div>'
+      + '<div class="etals">' + etal('fragment', 'fragment', '#22d3ee', 'Fragment de clé', '5 fragments = 1 clé.', S.fr) + etal('tp', 'tp', '#a78bfa', 'Parchemin de Téléportation', 'Quitter l’Île avec tout son butin.', S.tp) + etal('fiole', 'fiole', '#f87171', 'Fiole de soin', 'Soigne pendant une sortie sur l’Île.', S.fioles) + etal('appeau', 'appeau', '#4ade80', 'Appeau runique', 'Attire une famille de créatures.', S.appeaux) + '</div>'
+      + '<div class="pane" style="margin-top:12px"><div style="display:flex;gap:12px;align-items:center"><div style="width:44px;height:44px;flex:0 0 44px">' + G.ICO.recharge(OR) + '</div><div style="flex:1"><h2 style="margin:0">Accélérer la recharge</h2><p class="dim sm">' + (enCd.length ? enCd.length + ' objet(s) en recharge. Chaque objet ne s’accélère qu’une fois ; un objet déjà accéléré garde son propre décompte.' : 'Aucun objet en recharge (seule l’Île Maudite épuise l’équipement).') + '</p></div></div>'
+      + (enCd.length ? '<div class="lbl-m" style="margin-top:10px">Tout l’équipement porté' + (elig.length ? ' · ' + elig.length + ' objet(s)' : '') + '</div>' + (elig.length ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-recharger="2"' + (S.po < c2 ? ' disabled' : '') + '>Temps ÷ 2 — ' + c2 + ' PO</button><button class="btn" data-recharger="3"' + (S.po < c3 ? ' disabled' : '') + '>Temps ÷ 3 — ' + c3 + ' PO</button></div>' : '<p class="dim sm">Rien à accélérer dans l’équipement porté.</p>')
+        + '<div class="lbl-m" style="margin-top:12px">Objet par objet</div><div class="cd-liste">' + enCd.map(ligneCd).join('') + '</div>' : '') + '</div>'
+      + (S.appeaux > 0 || S.appeauArme ? '<div class="pane"><h2>Appeau runique</h2><p class="dim sm">' + (S.appeauArme ? 'Armé : « ' + S.appeauArme + ' » — pour votre prochaine sortie.' : 'Armez un appeau sur une famille : la prochaine rencontre ordinaire en sera une, si elle existe dans ce donjon.') + '</p>'
+        + (S.appeauArme ? '' : '<div style="margin-top:8px"><button class="btn pri" id="b-armer" style="width:100%">Choisir une famille et armer l’appeau</button></div>') + '</div>' : '');
+  }
+  $('e-comptoir').addEventListener('click', e => {
+    let ok = false;
+    const a = e.target.closest('[data-acheter]'); if (a && !a.disabled) { if (DJ.acheter(etat(), a.dataset.acheter)) { Son.reussite(); ok = true; } }
+    // ACCÉLÉRER : payable UNE fois par objet. « Tout l'équipement » ne touche que les objets pas encore accélérés ; les autres gardent leur décompte.
+    const r = e.target.closest('[data-recharger]'); if (r && !r.disabled && DJ.accelerer(etat(), objetsEquipes(), +r.dataset.recharger, Date.now()).ok) { Son.reussite(); ok = true; }
+    const r1 = e.target.closest('[data-rch]'); if (r1 && !r1.disabled) { const [id, d] = r1.dataset.rch.split('|'); if (byId[id] && DJ.accelerer(etat(), [byId[id]], +d, Date.now()).ok) { Son.reussite(); ok = true; } }
+    if (e.target.id === 'b-armer' && S.appeaux > 0) { choisirFamille('Armer l’appeau sur…', null, v => { if (!v || S.appeaux <= 0) return; S.appeauArme = v; sauver(); Son.reussite(); rendre(); }); return; }
+    if (ok) { sauver(); rendre(); }   // pas de rendu sur un simple clic (sinon le menu déroulant se referme)
+  });
+
+  // =====================================================================
+  // LE LIVRE DES MONSTRES (grimoire)
+  // =====================================================================
+  let pageLivre = 0, sensPage = 'av', filtre = 'toutes', famille = '', recherche = '';
+  const eb = id => { const x = S.best[id] || {}; return { r: x.r || 0, v: x.v || 0, a: x.a || 0, m: (x.v || 0) >= BE.MAITRISE }; };
+  const FILTRES = [['toutes', 'Toutes'], ['vues', 'Vues'], ['inconnues', 'Inconnues'], ['vaincues', 'Vaincues'], ['maitrisees', 'Maîtrisées'], ['albinos', 'Albinos ✶']];
+  function pages() {
+    const P = [{ k: 'couv' }, { k: 'glo' }];
+    SAISONS.forEach(s => { if (s.ouverte) [1, 2, 3, 4].forEach(c => P.push({ k: 'ch', s: s.n, c })); else P.push({ k: 'scel', s: s.n }); });
+    if (BE.CURIOSITES.some(c => eb(c.id).r)) P.push({ k: 'curio', s: 99 });
+    return P;
+  }
+  const saisonDe = p => p.k === 'couv' || p.k === 'glo' ? 0 : p.s;
+  const nomPage = p => p.k === 'couv' ? 'Couverture' : p.k === 'glo' ? 'Glossaire' : p.k === 'curio' ? 'Curiosités' : p.k === 'scel' ? 'S0' + p.s + ' scellée' : 'Ch.' + p.c + ' · S0' + p.s;
+  const nomCourt = p => p.k === 'couv' ? 'Couv.' : p.k === 'glo' ? 'Gloss.' : p.k === 'curio' ? 'Curio.' : p.k === 'scel' ? 'S0' + p.s : 'Ch' + p.c + ' S0' + p.s;
+  const filtreActif = () => filtre !== 'toutes' || famille || recherche;
+  function entreeHtml(c) {
+    const e = eb(c.id), col = c.rang === 'boss' ? '#e11d48' : c.rang === 'gardien' ? '#f97316' : 'var(--cs)';
+    if (!e.r) return '<button class="entree inconnue" data-cr="' + c.id + '"><span class="gly">' + G.INCONNU('#4b5567') + '</span><b>???</b><small>' + (c.rang === 'boss' ? 'boss' : c.rang === 'gardien' ? 'gardien' : c.lieu === 'ile' ? 'Île' : 'quais') + '</small></button>';
+    return '<button class="entree' + (e.a ? ' alb' : '') + '" data-cr="' + c.id + '">' + (e.m ? '<span class="mai">★</span>' : '') + '<span class="gly">' + (G.FAM[c.famille] || G.INCONNU)(c.rang === 'boss' || c.rang === 'gardien' ? col : '#e2e8f0') + '</span><b>' + esc(c.nom) + '</b><small>' + c.famille + '</small></button>';
+  }
+  const EMBLEME = '<svg class="embleme" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="emb" cx=".5" cy=".45" r=".5"><stop offset="0" stop-color="#fff1b0"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#d4af37" stop-opacity="0"/></radialGradient></defs>'
+    + '<path id="emb-arc" d="M4 60 A56 56 0 0 0 116 60" fill="none"/><path id="emb-arc2" d="M7 60 A53 53 0 0 1 113 60" fill="none"/>'
+    + '<circle cx="60" cy="60" r="49" fill="none" stroke="#d4af37" stroke-opacity=".35" stroke-width="1"/><circle cx="60" cy="60" r="44" fill="none" stroke="#d4af37" stroke-opacity=".2" stroke-width="5" stroke-dasharray="1 7"/>'
+    + '<path d="M60 18 L94 60 L60 102 L26 60 Z" fill="rgba(20,8,12,.6)" stroke="#d4af37" stroke-opacity=".6" stroke-width="1.3" stroke-linejoin="round"/>'
+    + '<path d="M44 52 Q60 36 76 52 Q60 70 44 52 Z" fill="rgba(0,0,0,.6)" stroke="#d4af37" stroke-opacity=".7" stroke-width="1.2"/><ellipse cx="60" cy="52" rx="3.2" ry="7" fill="url(#emb)"/>'
+    + '<path d="M48 74 L52 86 M60 76 L60 90 M72 74 L68 86" stroke="#d4af37" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>'
+    + '<text font-size="7" font-family="serif" fill="#d4af37" fill-opacity=".55" letter-spacing="3.5" text-anchor="middle"><textPath href="#emb-arc" startOffset="50%">ᛒᛖᛋᛏᛁ · ᛗᛟᚾᛋᛏᚱ</textPath></text>'
+    + '<text font-size="6" font-family="serif" fill="#d4af37" fill-opacity=".32" letter-spacing="5" text-anchor="middle"><textPath href="#emb-arc2" startOffset="50%">ᚨ ᚲ ᚨ ᛞ ᛖ ᛗ ᛁ ᚨ</textPath></text></svg>';
+  const COIN = '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M2 32 V8 Q2 2 8 2 H32" fill="none" stroke="#d4af37" stroke-opacity=".55" stroke-width="1.2"/><path d="M7 26 V11 Q7 7 11 7 H26" fill="none" stroke="#d4af37" stroke-opacity=".3" stroke-width="1"/><circle cx="7" cy="7" r="2" fill="#d4af37" fill-opacity=".6"/></svg>';
+  const SCEAU = '<svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="rgba(0,0,0,.3)" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/><circle cx="42" cy="42" r="26" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="2 4"/><rect x="31" y="38" width="22" height="17" rx="3" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1.4"/><path d="M35 38 V33 a7 7 0 0 1 14 0 V38" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1.4"/></svg>';
+  const LIVRE_FERME = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="rgba(212,175,55,.08)"/><path d="M8 3v18" stroke-opacity=".5"/><path d="M13.5 8.5l1.5 2.5-1.5 2.5-1.5-2.5z" fill="currentColor" fill-opacity=".5"/></svg>';
+  const SOMMAIRE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 5h16v14H4z" fill="rgba(212,175,55,.08)" stroke-linejoin="round"/><path d="M12 5v14" stroke-opacity=".45"/><path d="M6.5 9h3.5M6.5 12h3.5M6.5 15h2.5M14 9h3.5M14 12h3.5M14 15h2" stroke-opacity=".8"/></svg>';
+  function rBestiaire() {
+    const L = BE.SAISON, n = f => L.filter(c => f(eb(c.id))).length, vues = n(e => e.r);
+    const P = pages(); if (pageLivre >= P.length) pageLivre = 0;
+    const p = P[pageLivre], sa = SAISONS.find(s => s.n === p.s);
+    let page, cs = OR, cls = '';
+    if (filtreActif()) {
+      const res = BE.BESTIAIRE.filter(c => (!c.easterEgg || eb(c.id).r) && (filtre === 'toutes' || (filtre === 'vues' && eb(c.id).r) || (filtre === 'inconnues' && !eb(c.id).r) || (filtre === 'vaincues' && eb(c.id).v) || (filtre === 'maitrisees' && eb(c.id).m) || (filtre === 'albinos' && eb(c.id).a))
+        && (!famille || (eb(c.id).r && c.famille === famille)) && (!recherche || (eb(c.id).r && c.nom.toLowerCase().includes(recherche))));
+      page = '<h3>Recherche</h3><div class="bande"></div><div class="sous">' + res.length + ' entrée(s)</div><div class="entrees">' + (res.map(entreeHtml).join('') || '<p class="dim sm">Aucune entrée.</p>') + '</div>';
+    } else if (p.k === 'couv') {
+      cls = ' couv';
+      page = ['a', 'b', 'c', 'd'].map(x => '<span class="coin ' + x + '">' + COIN + '</span>').join('') + '<div class="couverture">' + EMBLEME + '<div class="titre"><span class="mon">Mon</span>Livre<br>des Monstres</div><div class="dim sm" style="margin-top:10px">Tour des Bêtes · Académie des Arcanes</div><div class="sm" style="margin-top:22px;color:var(--or2)">Saison 1 en cours · ' + vues + ' / ' + L.length + ' créatures vues</div></div>';
+    } else if (p.k === 'glo') {
+      const r = 46, circ = 2 * Math.PI * r;
+      page = '<h3>Glossaire</h3><div class="bande"></div>'
+        + '<div style="display:flex;gap:12px;align-items:center"><div class="anneau" style="width:100px;height:100px;margin:0"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="' + r + '" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="8"/><circle cx="60" cy="60" r="' + r + '" fill="none" stroke="' + OR + '" stroke-width="8" stroke-linecap="round" stroke-opacity="' + (vues ? 1 : 0) + '" stroke-dasharray="' + (circ * vues / L.length).toFixed(1) + ' ' + circ.toFixed(1) + '"/></svg><b style="font-size:18px">' + vues + '/' + L.length + '<small>vues</small></b></div>'
+        + '<div class="compteurs" style="flex:1;grid-template-columns:1fr;margin:0"><div><b>' + n(e => e.v) + '</b><span>vaincues</span></div><div data-info="<b>Maîtrisée ★</b><br>Une créature vaincue 10 fois : sa fiche dévoile toutes ses statistiques, et vos chances de la toucher deviennent exactes." role="button" tabindex="0"><b>' + n(e => e.m) + '</b><span>maîtrisées ⓘ</span></div><div><b>' + n(e => e.a) + '</b><span>albinos ✶</span></div></div></div>'
+        + SAISONS.map(s => '<div class="saison-g' + (s.ouverte ? '' : ' scellee') + '" style="--cs:' + coulSaison(s.h) + '"><h4><span>Saison ' + s.n + (s.test ? ' <em class="dim" style="font:9px Inter">(test)</em>' : '') + '</span><span>' + (s.ouverte ? 'en cours' : 'scellée') + '</span></h4><div class="dim sm">' + esc(s.nom) + '</div><div class="chaps">'
+          + [1, 2, 3, 4].map(c => { const idx = P.findIndex(x => x.k === 'ch' && x.s === s.n && x.c === c), tot = s.ouverte ? L.filter(x => x.sem === c).length : 0, vu = s.ouverte ? L.filter(x => x.sem === c && eb(x.id).r).length : 0;
+            return '<button style="--cc:' + coulChap(s.h, c) + '"' + (s.ouverte ? ' data-page="' + idx + '"' : ' disabled') + '><span>Chapitre ' + c + ' · ' + (s.ouverte ? esc(BE.SOUS_LIEUX[c].nom) : '???') + '</span><span class="dim">' + (s.ouverte ? vu + ' / ' + tot : '—') + '</span></button>'; }).join('') + '</div></div>').join('')
+        + (P.some(x => x.k === 'curio') ? '<div class="chaps" style="margin-top:10px"><button style="--cc:' + OR + '" data-page="' + P.findIndex(x => x.k === 'curio') + '"><span>✦ Curiosités</span><span class="dim">hors saison</span></button></div>' : '');
+    } else if (p.k === 'curio') page = '<h3>✦ Curiosités</h3><div class="bande"></div><div class="sous">Elles ne se cherchent pas : elles vous trouvent.</div><div class="entrees">' + BE.CURIOSITES.filter(c => eb(c.id).r).map(entreeHtml).join('') + '</div>';
+    else if (p.k === 'scel') { cs = coulSaison(sa.h); cls = ' scellee';
+      page = '<h3>Saison ' + sa.n + '</h3><div class="bande"></div><div class="sceau" style="color:' + cs + '">' + SCEAU + '<span>Ces pages sont encore scellées.<br>Elles s’ouvriront avec une prochaine saison.</span></div><div class="chaps">' + [1, 2, 3, 4].map(c => '<button disabled style="--cc:' + coulChap(sa.h, c) + '"><span>Chapitre ' + c + ' · ???</span><span class="dim">?</span></button>').join('') + '</div>'; }
+    else { cs = coulChap(sa.h, p.c);
+      page = '<h3>Chapitre ' + p.c + ' · ' + BE.SOUS_LIEUX[p.c].nom + '</h3><div class="bande"></div><div class="sous">Saison ' + sa.n + ' · les quais et ' + BE.SOUS_LIEUX[p.c].ile.toLowerCase() + '</div><div class="entrees">' + L.filter(c => c.sem === p.c).map(entreeHtml).join('') + '</div>'; }
+    const prev = P[pageLivre - 1], next = P[pageLivre + 1], fa = filtreActif();
+    $('e-bestiaire').innerHTML = '<input class="recherche" id="b-rech" placeholder="Rechercher une créature découverte…" value="' + esc(recherche) + '" style="margin-bottom:8px">'
+      + '<div class="filtres">' + FILTRES.map(([k, l]) => '<button class="filtre' + (filtre === k ? ' on' : '') + '" data-filtre="' + k + '">' + l + '</button>').join('') + '<button class="filtre fam-btn' + (famille ? ' on' : '') + '" data-famchoix>' + (famille ? '<i>' + (G.FAM[famille] || G.INCONNU)('#e2e8f0') + '</i>' + famille : 'toutes familles') + '</button></div>'
+      + '<div class="raccourcis"><button class="btn mini" data-page="0"' + (fa || pageLivre === 0 ? ' disabled' : '') + '>' + LIVRE_FERME + 'Fermer le livre</button><button class="btn mini" data-page="1"' + (fa || pageLivre === 1 ? ' disabled' : '') + '>' + SOMMAIRE + 'Glossaire</button></div>'
+      + '<div class="nav-livre"><button class="btn" data-saison="-1" aria-label="Saison précédente"' + (fa || !P.some((x, i) => i < pageLivre && saisonDe(x) < saisonDe(p)) ? ' disabled' : '') + '>«</button><button class="btn" data-tourner="-1" aria-label="Page précédente"' + (fa || !prev ? ' disabled' : '') + '>‹</button>'
+      + '<div class="fil" style="--cs:' + cs + '">' + (fa ? '<b>Recherche</b>' : (prev ? '<span>' + nomCourt(prev) + '</span><i>|</i>' : '') + '<b>' + nomPage(p) + '</b>' + (next ? '<i>|</i><span>' + nomCourt(next) + '</span>' : '')) + '</div>'
+      + '<button class="btn" data-tourner="1" aria-label="Page suivante"' + (fa || !next ? ' disabled' : '') + '>›</button><button class="btn" data-saison="1" aria-label="Saison suivante"' + (fa || !P.some((x, i) => i > pageLivre && saisonDe(x) > saisonDe(p)) ? ' disabled' : '') + '>»</button></div>'
+      + '<div class="livre" id="livre"><div class="page' + cls + ' ' + (sensPage === 'av' ? 'tourne-av' : 'tourne-ar') + '" style="--cs:' + cs + '">' + page + (cls === ' couv' ? '' : '<div class="runes">ᚠ ᚢ ᚦ ᚨ ᚱ ᚲ</div>' + (fa ? '' : '<div class="num">' + (pageLivre + 1) + ' / ' + P.length + '</div>')) + '</div></div>';
+    const rech = $('b-rech'); rech.addEventListener('input', e => { recherche = e.target.value.toLowerCase().trim(); const pos = e.target.selectionStart; rBestiaire(); const r2 = $('b-rech'); r2.focus(); r2.setSelectionRange(pos, pos); });
+    const livre = $('livre'); let x0 = null;
+    livre.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    livre.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) tourner(dx < 0 ? 1 : -1); });
+  }
+  function allerPage(n) { const P = pages(); if (filtreActif() || n < 0 || n >= P.length || n === pageLivre) return; sensPage = n > pageLivre ? 'av' : 'ar'; pageLivre = n; Son.page(); rBestiaire(); }
+  const tourner = d => allerPage(pageLivre + d);
+  function sauterSaison(d) {
+    const P = pages(), cur = saisonDe(P[pageLivre]);
+    if (d > 0) { const i = P.findIndex((x, i) => i > pageLivre && saisonDe(x) > cur); if (i >= 0) allerPage(i); }
+    else { let j = -1; for (let i = pageLivre - 1; i >= 0; i--) if (saisonDe(P[i]) < cur) { j = i; break; } if (j < 0) return; const s = saisonDe(P[j]); allerPage(P.findIndex(x => saisonDe(x) === s)); }
+  }
+  $('e-bestiaire').addEventListener('click', e => {
+    const t = e.target.closest('[data-tourner]'); if (t) { if (!t.disabled) tourner(+t.dataset.tourner); return; }
+    const sj = e.target.closest('[data-saison]'); if (sj) { if (!sj.disabled) sauterSaison(+sj.dataset.saison); return; }
+    const pg = e.target.closest('[data-page]'); if (pg) { allerPage(+pg.dataset.page); return; }
+    if (e.target.closest('[data-famchoix]')) { choisirFamille('Filtrer par famille', famille, v => { famille = v; rBestiaire(); }, true); return; }
+    const f = e.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; rBestiaire(); return; }
+    const b = e.target.closest('[data-cr]'); if (b) carteIdentite(BE.parId[b.dataset.cr]);
+  });
+  // ----- carte d'identité de la créature (modale, sans défilement) -----
+  function carteIdentite(c) {
+    const x = eb(c.id), sa = SAISONS[0], cs = c.easterEgg ? OR : coulChap(sa.h, c.sem || 1), coulG = c.rang === 'boss' ? '#e11d48' : c.rang === 'gardien' ? '#f97316' : '#e2e8f0';
+    const lieu = c.easterEgg ? 'partout, en fouillant une salle de boss' : c.lieu === 'ile' ? 'Île Maudite · ' + BE.SOUS_LIEUX[c.sem].ile : BE.SOUS_LIEUX[c.sem].nom;
+    const ferm = '<button class="fermer" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    if (!x.r) { ouvrir('Page vierge', '<div class="idc" style="--cs:#64748b">' + ferm + '<div class="idc-tete"><div class="idc-port">' + G.INCONNU('#4b5567') + '</div><div><h4>???</h4><div class="meta">' + (c.rang === 'boss' ? 'boss' : c.rang === 'gardien' ? 'gardien' : 'créature') + ' · ' + (c.easterEgg ? '?' : 'Saison 1 · ch. ' + c.sem) + '</div></div></div><p class="desc">Personne à l’Académie ne l’a encore décrite. Rencontrez-la pour ouvrir sa page.</p></div>', { cls: 'carte-id', sansTete: true }); return; }
+    const st = c.stats, mt = x.m;
+    ouvrir(c.nom, '<div class="idc" style="--cs:' + cs + '">' + ferm + '<div class="idc-tete"><div class="idc-port">' + (G.FAM[c.famille] || G.INCONNU)(coulG) + '</div><div><h4>' + esc(c.nom) + (mt ? ' <span style="color:var(--or)">★</span>' : '') + '</h4><div class="meta">' + c.famille + ' · ' + c.rang + '</div><div class="meta" style="text-transform:none;letter-spacing:0">' + esc(lieu) + '</div></div></div>'
+      + '<p class="desc">' + esc(c.description) + '</p>'
+      + '<div class="idc-grille"><div><b>' + (mt ? st.pv : '?') + '</b><span>PV</span></div><div><b>' + (mt ? st.def : '?') + '</b><span>DEF</span></div><div><b>' + (mt ? '+' + st.atq : '?') + '</b><span>ATQ</span></div><div><b style="font-size:12px">' + (mt ? st.de : '?') + '</b><span>DÉ</span></div></div>'
+      + '<div class="idc-l"><u>Faiblesses</u>' + (x.v ? (c.faiblesses.map(t => '<span class="b-stat">' + T(t) + '</span>').join('') || '<span class="dim">aucune</span>') : '<span class="dim">à découvrir (1 victoire)</span>') + '</div>'
+      + '<div class="idc-l"><u>Résistances</u>' + (x.v ? (c.resistances.map(t => '<span class="b-trait">' + T(t) + '</span>').join('') || '<span class="dim">aucune</span>') : '<span class="dim">à découvrir</span>') + '</div>'
+      + (mt && c.capacite ? '<div class="idc-l"><u>Capacité</u><span>' + esc(BE.CAPA[c.capacite]) + '</span></div>' : '')
+      + '<div class="idc-pied"><span>vue ' + x.r + '× · vaincue ' + x.v + '×</span><span>' + (mt ? '★ maîtrisée' : 'maîtrise ' + Math.min(x.v, BE.MAITRISE) + ' / ' + BE.MAITRISE) + '</span></div>'
+      + (x.a ? '<div class="idc-pied" style="border:0;padding-top:4px;align-items:center"><span style="display:flex;align-items:center;gap:8px;color:#e9e3ff"><span class="idc-port alb mini" style="width:38px;height:38px;flex:0 0 38px;border-radius:10px">' + (G.FAM[c.famille] || G.INCONNU)('#ffffff') + '</span>✶ variante albinos vue</span></div>' : '') + '</div>',
+      { cls: 'carte-id', sansTete: true });
+  }
+
+  // =====================================================================
+  // TUTORIEL GUIDÉ (bulles + zone mise en lumière, avec Précédent) et ESSAI avec équipement prêté
+  // =====================================================================
+  let etapes = [], iEtape = 0, iMax = 0, attente = null;
+  function ecranDe(i) { for (let j = i; j >= 0; j--) if (etapes[j].ecran) return etapes[j].ecran; return null; }
+  // placement de la zone éclairée + bulle (v5, anti « yo-yo ») : défilement INSTANTANÉ seulement si la cible n'est pas déjà visible,
+  // puis UNE mesure après mise en page ; une seule re-vérification, appliquée seulement si la cible a vraiment bougé.
+  // La bulle est toujours positionnée par « top » (jamais top/bottom alternés, qui faisaient sauter la transition).
+  let placeId = 0, dernierRect = '';
+  function placer(sel, sansDefil) {
+    const id = ++placeId, trou = $('tuto-trou'), bulle = $('tuto-bulle'), t0 = sel && document.querySelector(sel), bw = Math.min(320, innerWidth - 24);
+    const centre = () => { dernierRect = ''; trou.style.cssText = 'left:50%;top:40%;width:0;height:0'; bulle.style.cssText = 'width:' + bw + 'px;left:' + ((innerWidth - bw) / 2) + 'px;top:30%'; };
+    if (!t0) { centre(); return; }
+    if (!sansDefil) {   // défile (instantanément) seulement si la cible + la bulle ne tiennent pas déjà à l'écran ; centre alors le couple cible + bulle
+      bulle.style.width = bw + 'px'; const hB = bulle.offsetHeight || 150, r0 = t0.getBoundingClientRect();
+      const tient = r0.top >= 8 && r0.bottom <= innerHeight - 8 && (r0.bottom + 14 + hB < innerHeight || r0.top - 14 - hB > 0);
+      if (!tient) { if (r0.height + hB + 40 <= innerHeight) scrollBy(0, Math.round(r0.top - (innerHeight - (r0.height + hB + 28)) / 2)); else t0.scrollIntoView({ block: 'center', behavior: 'auto' }); }
+    }
+    const mesurer = force => { if (id !== placeId) return; const t = document.querySelector(sel); if (!t) { centre(); return; }
+      const r = t.getBoundingClientRect(), cle = [r.left, r.top, r.width, r.height].map(Math.round).join(',');
+      if (!force && cle === dernierRect) return; dernierRect = cle;
+      const m = 6; trou.style.cssText = 'left:' + (r.left - m) + 'px;top:' + (r.top - m) + 'px;width:' + (r.width + 2 * m) + 'px;height:' + (r.height + 2 * m) + 'px';
+      bulle.style.width = bw + 'px'; const hB = bulle.offsetHeight || 150, left = Math.max(12, Math.min(innerWidth - bw - 12, r.left + r.width / 2 - bw / 2));
+      const top = r.bottom + 14 + hB < innerHeight ? r.bottom + 14 : r.top - 14 - hB > 0 ? r.top - 14 - hB : (r.top + r.height / 2 > innerHeight / 2 ? 12 : innerHeight - hB - 12);   // jamais par-dessus la cible
+      const ni = !(r.bottom + 14 + hB < innerHeight) && !(r.top - 14 - hB > 0), cote = innerWidth - r.right > bw + 28 ? r.right + 14 : r.left > bw + 28 ? r.left - 14 - bw : null;
+      if (ni && cote != null) { bulle.style.cssText = 'width:' + bw + 'px;left:' + Math.round(cote) + 'px;top:' + Math.round(Math.max(12, Math.min(innerHeight - hB - 12, r.top + r.height / 2 - hB / 2))) + 'px'; return; }   // grande cible sur PC : à côté
+      bulle.style.cssText = 'width:' + bw + 'px;left:' + left + 'px;top:' + Math.round(top) + 'px'; };
+    if (sansDefil) { mesurer(false); return; }
+    requestAnimationFrame(() => requestAnimationFrame(() => mesurer(true)));
+    setTimeout(() => mesurer(false), 380);
+  }
+  function montrerEtape() {
+    const e = etapes[iEtape];
+    if (!e) { $('tuto').classList.remove('on'); const f = finEtapes; finEtapes = null; f && f(); return; }
+    const ec = ecranDe(iEtape); if (ec && ec !== ecran) aller(ec);
+    attente = iEtape === iMax ? (e.attendre || null) : null; if (attente === 'texte' && ui.texteFini) attente = null;
+    $('tuto').classList.add('on'); $('tuto').style.pointerEvents = attente ? 'none' : 'auto';
+    $('tuto-bulle').innerHTML = '<b class="qui">' + (e.qui || PROF) + '</b>' + e.txt + '<div class="tuto-ctrl"><button data-prec' + (iEtape > 0 ? '' : ' disabled') + '>‹ Précédent</button><small>' + (attente ? 'à vous de jouer' : (iEtape + 1) + ' / ' + etapes.length) + '</small>' + (attente ? '<span></span>' : '<button class="suiv" data-suiv>Suivant ›</button>') + '</div>';
+    placer(e.sel);
+  }
+  let finEtapes = null;
+  function suivreEtapes(liste, fin) { etapes = liste; iEtape = 0; iMax = 0; finEtapes = fin; montrerEtape(); }
+  function avancer() { iEtape++; if (iEtape > iMax) iMax = iEtape; montrerEtape(); }
+  $('tuto').addEventListener('click', e => {
+    if (e.target.closest('[data-prec]')) { if (iEtape > 0) { iEtape--; montrerEtape(); } return; }
+    if (attente) return;
+    avancer();
+  });
+  addEventListener('resize', () => { if ($('tuto').classList.contains('on') && etapes[iEtape]) placer(etapes[iEtape].sel); });
+  let tutoRaf = 0; addEventListener('scroll', () => { if (tutoRaf || !$('tuto').classList.contains('on') || !etapes[iEtape]) return; tutoRaf = requestAnimationFrame(() => { tutoRaf = 0; if (etapes[iEtape]) placer(etapes[iEtape].sel, true); }); }, { passive: true });
+  function tutoEvent(ev) {
+    if (attente && etapes.length && attente === ev) { attente = null; setTimeout(avancer, ev === 'texte' ? 50 : 250); }
+    if (!enTuto || !partie) return;
+    if (enTuto.phase === 1 && ev === 'attaquer' && partie.combat && partie.combat.tour === 1) setTimeout(() => suivreEtapes([{ sel: '.actions', txt: 'Raté… et il vous a touché. Encore une fois !', attendre: 'attaquer' }], () => {}), 400);
+    if (enTuto.phase === 1 && ev === 'attaquer' && partie.combat && partie.combat.tour === 2) { M.FORCE.length = 0; M.FORCE.push(17); setTimeout(() => suivreEtapes([{ sel: '.hud', txt: 'Vos PV fondent. Quand ça tourne mal, la <b>fuite</b> sauve la peau (mais pas le butin). Fuir est aussi un JdS : un d20 + votre bonus contre un DD de 12.' }, { sel: '.actions button:nth-child(3)', txt: 'Fuyez !', attendre: 'fuir' }], () => {}), 400); }
+    if (enTuto.phase === 1 && ev === 'fuir') setTimeout(alterationDuTemps, 900);
+    if (enTuto.phase === 2 && ev === 'attaquer' && !partie.fin) setTimeout(() => suivreEtapes([{ sel: '.actions', txt: 'Il chancelle. Encore un coup !', attendre: 'attaquer' }], () => {}), 400);
+    if (enTuto.phase === 2 && ev === 'attaquer' && partie.fin) setTimeout(() => suivreEtapes([
+      { sel: '#dialogue', txt: 'Un <b>20 naturel</b> : réussite critique, dégâts doublés ! (Un <b>1 naturel</b>, lui, est un échec critique.) Le crabe est vaincu : sa page du Livre des Monstres s’ouvre.' },
+      { sel: '#b-aide', txt: 'Un mot de JdR vous échappe ? Le bouton <b>?</b> ouvre le lexique. Vous pourrez aussi y revoir ce tutoriel.' },
+      { sel: null, txt: 'L’essai est fini : l’Académie reprend son équipement. À vous de composer le vôtre avec votre collection. Bonne chasse !' }], finTuto), 900);
+  }
+  function lancerTuto() {
+    partie = null; aller('expedition');
+    suivreEtapes([
+      { ecran: 'expedition', sel: '#nav', txt: 'Bienvenue aux <b>Donjons</b> ! Ces quatre onglets sont vos outils : l’expédition, votre Mage, le comptoir et le Livre des Monstres.' },
+      { sel: '.portes', txt: 'Trois portes : l’<b>Entraînement</b> (une illusion de l’Académie, sans conséquence, 3 essais par jour), le <b>Quotidien</b> (une aventure différente chaque jour) et l’<b>Île Maudite</b>, sans fin.' },
+      { sel: '.quete .resume', txt: 'Le résumé donne l’<b>ambiance</b> : de l’eau, de la brume, des serrures… À vous de deviner ce qui sera utile. Il ne dit jamais tout.' },
+      { sel: '#bourse', txt: 'Vos ressources. <b>Touchez-les</b> à tout moment pour savoir à quoi elles servent.' },
+      { ecran: 'mage', sel: '#medaillons', txt: '<b>PV</b> (points de vie) pour tenir, <b>ATQ</b> pour toucher, <b>DEF</b> pour ne pas être touché.' },
+      { sel: '#medaillons .medaillon:nth-child(4)', txt: '<b>JdS = Jet de Sauvegarde.</b> Pour les épreuves de ruse, de savoir ou de réflexes : on lance un <b>d20</b> (dé à 20 faces), on ajoute ce bonus, et il faut atteindre un seuil, le <b>DD</b> (degré de difficulté), pour réussir l’action demandée.' },
+      { sel: '#poupee', txt: 'Chaque emplacement accueille un objet de votre collection. La rareté donne la force ; les <b>traits</b> (feu, lumière, nage…) donnent l’<b>avantage</b> au bon moment : deux dés, le meilleur compte.' },
+      { sel: '.aide-lk', txt: '<b>Restez appuyé</b> sur un emplacement pour le <b>verrouiller</b> : un petit cadenas apparaît et l’objet ne peut plus être changé par erreur.' },
+      { sel: '#sets-pane', txt: 'Enregistrez plusieurs <b>équipements</b> et changez en un geste. Indispensable sur l’Île Maudite, où l’équipement se recharge 24 h au retour.' },
+      { ecran: 'bestiaire', sel: '.nav-livre', txt: 'Le <b>Livre des Monstres</b> : ‹ › tournent les pages, « » sautent d’une saison à l’autre.' },
+      { sel: '#livre', txt: 'Il se remplit à chaque rencontre. Vaincre une créature révèle ses faiblesses ; la maîtriser révèle tout.' },
+      { ecran: 'expedition', sel: null, txt: 'Assez de théorie ! L’Académie vous <b>prête</b> un équipement pour un essai guidé sur les Pontons Noyés. Allons-y.' }
+    ], essaiGuide);
+  }
+  // Essai guidé : scène + combat truqués, échec puis « altération du temps » et victoire
+  // hasard du tutoriel bridé à [0,05 ; 0,95[ : aucun d20 naturel à 1 ou 20 (hors dés truqués du scénario) et aucun albinos (tirage < 1/20)
+  const RNG_TUTO = () => 0.05 + Math.random() * 0.9;
+  function donjonTuto(avecScene) {
+    // phase 1 : le crabe touche à coup sûr ; phase 2 : il rate toujours et tombe sur un coup critique
+    const truc = avecScene ? { atq: 30 } : { atq: -30, pv: 4, resistances: [], capacite: null };
+    const sc = JSON.parse(JSON.stringify(D.P.intro)), crabe = { id: 'tuto-crabe', titre: 'Le Crabe de Vase', type: 'combat', texte: BE.parId['crabe-vase'].description, ennemis: [Object.assign(BE.ennemi('crabe-vase', 0), truc)] };
+    return { mode: 'tuto', sem: 1, titre: 'Essai guidé — Les Pontons Noyés', resume: '', salles: avecScene ? [sc, crabe] : [crabe], recompense: { reussite: 0, partielle: 0, echec: 0, gardienAtteint: 0 } };
+  }
+  function essaiGuide() {
+    enTuto = { phase: 1 }; M.FORCE.length = 0; M.FORCE.push(16);   // la lecture des registres réussira (avec avantage : 2 dés)
+    nouvellePartie(donjonTuto(true), Object.assign(crochets(), { rng: RNG_TUTO })); aller('expedition');
+    suivreEtapes([
+      { sel: '.hud', txt: 'En haut : vos <b>PV</b> et votre progression salle par salle.' },
+      { sel: '#dialogue', txt: 'La scène se raconte ici. Touchez le texte pour l’afficher d’un coup.', attendre: 'texte' },
+      { sel: '#choix', txt: 'Chaque choix indique l’épreuve : « <b>JDS · DD 13</b> » veut dire un Jet de Sauvegarde, d20 + votre bonus de JdS, qui doit atteindre 13. À droite, vos <b>chances</b> ; ★ = votre école.' },
+      { sel: '#choix button:nth-child(2)', txt: 'Vous portez un objet de <b>détection</b> : avantage sur les registres, vous lancerez deux dés ! Choisissez-les.', attendre: 'choix' },
+      { sel: '#dialogue', txt: 'Le résultat s’affiche ici, avec ce que vous avez gagné ou perdu. Continuez.', attendre: 'suite' },
+      { sel: '#creature', txt: 'Un <b>Crabe de Vase</b> ! Sa barre de vie est sous lui. En combat, chaque tour : vous agissez, puis il riposte.' },
+      { sel: '.actions', txt: 'Attaquez ! (Les dés ne vont pas être de votre côté…)', attendre: 'attaquer' }
+    ], () => {});
+    M.FORCE.push(3, 2);   // deux attaques ratées
+  }
+  function alterationDuTemps() {
+    suivreEtapes([{ sel: null, txt: '« Attendez ! Ce n’est qu’un essai. Grâce à notre magie, l’Académie va vous montrer une autre issue possible… »' }], () => {
+      const el = $('rembobine'); el.classList.add('on'); Son.temps();
+      setTimeout(() => { el.classList.remove('on'); enTuto.phase = 2; M.FORCE.length = 0; M.FORCE.push(20, 20);
+        nouvellePartie(donjonTuto(false), Object.assign(crochets(), { rng: RNG_TUTO })); rExpedition();
+        suivreEtapes([{ sel: '.actions', txt: 'Même crabe, même combat… mais cette fois, les dés vous sourient. Attaquez !', attendre: 'attaquer' }], () => {}); }, 1800);
+    });
+  }
+  function finTuto() { enTuto = null; partie = null; M.FORCE.length = 0; S.tutoFait = true; sauver(); $('tuto').classList.remove('on'); aller('expedition'); }
+
+  // =====================================================================
+  // DÉMARRAGE : connexion (session Google partagée avec le Coffre), puis vraies données du joueur
+  // =====================================================================
+  function lireExt(r) {
+    const st = r.state || {}; let ck = null;
+    try { ck = r.clicker && r.clicker.json ? JSON.parse(r.clicker.json) : null; } catch (e) {}
+    const sp = (ck && ck.sp) || {}; ext.rang = Math.max(1, sp.rank | 0 || 1); ext.ecole = ECOLES[sp.school] ? sp.school : null;   // rang et école : ceux du Clicker
+    ext.frCoffre = st.fragments || 0; ext.claimed = st.donjonsClaimed || 0;
+    const inv = st.inventory || {};   // inventaire du Coffre (obj-NNNN, chromatique obj-NNNNc = même objet, ancien slug)
+    ext.nb = {}; Object.keys(inv).filter(k => inv[k] > 0).forEach(k => { const m = /^(obj-\d{4})c?$/.exec(k), id = m ? m[1] : (typeof objetDeSlug === 'function' ? objetDeSlug(k) : null); if (id && byId[id]) ext.nb[id] = (ext.nb[id] || 0) + inv[k]; });
+    ext.coll = Object.keys(ext.nb);
+    const E = etat(), garde = new Set(ext.coll);   // un objet qui n'est plus possédé ne reste pas équipé
+    SL.forEach(k => { if (E.eq[k] && !garde.has(E.eq[k])) delete E.eq[k]; }); E.besace = E.besace.filter(id => garde.has(id));
+    // L'INVENTAIRE FAIT FOI (contrôle à chaque ouverture) : un objet ne se porte qu'une fois ; s'il reste plus de copies « en recharge » que de
+    // copies possédées (recyclage au Coffre entre-temps), on garde les fins les plus TARDIVES (jamais de recharge effacée par un recyclage)
+    const vu = new Set(); SL.forEach(k => { const id = E.eq[k]; if (id && vu.has(id)) delete E.eq[k]; else if (id) vu.add(id); }); E.besace = E.besace.filter(id => !vu.has(id) && vu.add(id));
+    Object.keys(E.cd).forEach(id => { const n = ext.nb[id] || 0; if (!n) delete E.cd[id]; else if (E.cd[id].length > n) E.cd[id] = E.cd[id].slice(0, n); });
+  }
+  function horsLigne(titre, txt) {
+    $('avant').hidden = false; $('partie').hidden = true;
+    $('avant').innerHTML = '<article class="pane" style="text-align:center;padding:26px 18px"><h2 style="color:var(--or2)">' + titre + '</h2><p class="dim" style="margin:10px 0 16px;line-height:1.6">' + txt + '</p><a class="btn pri" href="../">Retour au Coffre</a></article>';
+  }
+  let charge = false;
+  function demarrer() {
+    if (!window.auth || !window.onAuthStateChanged) { setTimeout(demarrer, 80); return; }
+    window.onAuthStateChanged(window.auth, async u => {
+      if (!u) { horsLigne('Connexion requise', 'Connectez-vous depuis le Coffre des Arcanes (compte Google), puis revenez aux Donjons.'); return; }
+      try { CHANNEL.verifTesteur(u.uid); } catch (e) {}
+      try {
+        const r = await DjCloud.charger(u);
+        if (!r.ok) { horsLigne('Compte de test à créer', 'Ouvrez d’abord le Coffre de la version de test pour créer votre compte de test, puis revenez.'); return; }
+        lireExt(r); charge = true; aller(ecran);
+        if (!S.tutoFait) setTimeout(lancerTuto, 500);
+      } catch (e) { console.warn('[donjons] chargement', e); horsLigne('Connexion impossible', 'Vérifiez votre connexion internet, puis rechargez la page.'); }
+    });
+  }
+  aller('expedition'); horsLigne('Chargement…', 'Ouverture des portes de l’Académie…'); demarrer();
+})();

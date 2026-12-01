@@ -29,7 +29,13 @@ ok(M.best.crabe.v === 3 && M.best.crabe.r === 3 && M.best.crabe.a === 1, '3 voie
 
 // --- recharges : la plus tardive gagne ; journée ; calendrier
 A = DJ.vide(T0); C = DJ.vide(T0); A.cd['obj-0001'] = T0 + 5e3; C.cd['obj-0001'] = T0 + 9e3; C.cd['obj-0002'] = T0 + 1;
-M = DJ.fusion(A, C); ok(M.cd['obj-0001'] === T0 + 9e3 && M.cd['obj-0002'] === T0 + 1, 'recharges : fin la plus tardive, union');
+M = DJ.fusion(A, C); ok(M.cd['obj-0001'][0] === T0 + 9e3 && M.cd['obj-0002'][0] === T0 + 1, 'recharges : fin la plus tardive, union (ancien format nombre accepté)');
+// exemplaires : 2 copies du même objet
+{ const X = DJ.vide(T0); DJ.mettreEnRecharge(X, ['r', 'r'], T0); ok(DJ.enRecharge(X, 'r', T0) === 2, '2 exemplaires épuisés');
+  const Y = DJ.vide(T0); DJ.mettreEnRecharge(Y, ['r'], T0 + 3600e3);
+  const Z = DJ.fusion(X, Y); ok(Z.cd.r.length === 2 && Z.cd.r[0] === T0 + 3600e3 + DJ.RECHARGE_MS, 'fusion copie par copie');
+  X.po = 100; const a = DJ.accelerer(X, [{ id: 'r', rarete: 'R' }], 2, T0); ok(a.ok && a.cout === 20 && DJ.resteMs(X, 'r', T0) === 12 * 3600e3, 'accélérer : prix par exemplaire, les 2 copies ÷2');
+  ok(DJ.enRecharge(X, 'r', T0 + 13 * 3600e3) === 0 && DJ.prochaineMs(X, 'r', T0) === 12 * 3600e3, 'copies revenues après la recharge'); }
 A.jour = { d: '2026-12-07', essais: 2, quotidien: false }; C.jour = { d: '2026-12-07', essais: 1, quotidien: true };
 M = DJ.fusion(A, C); ok(M.jour.essais === 2 && M.jour.quotidien, 'même jour : essais max, quotidien OU');
 C.jour = { d: '2026-12-08', essais: 0, quotidien: false }; M = DJ.fusion(A, C); ok(M.jour.d === '2026-12-08' && M.jour.essais === 0, 'jour plus récent : remplace');
@@ -49,6 +55,20 @@ x = DJ.accelerer(R, [o1, o2], 2, T0); ok(x.ok && x.n === 1 && DJ.resteMs(R, 'a',
 ok(!DJ.accelerer(R, [o1, o2], 2, T0).ok, 'plus rien à accélérer');
 DJ.mettreEnRecharge(R, ['a'], T0); ok(!R.cdRed.a, 'nouvelle recharge : l’accélération redevient possible');
 
+// --- 3 et 4 exemplaires utilisés sur l'Île Maudite (1 copie épuisée par sortie, 24 h chacune) ; règle de la page : utilisable si ≥ 1 copie chargée
+for (const N of [3, 4]) {
+  const X = DJ.vide(T0), H = 3600e3, libres = t => N - DJ.enRecharge(X, 'm', t);
+  for (let i = 0; i < N; i++) { const t = T0 + i * H; ok(libres(t) >= 1, N + ' exemplaires : sortie ' + (i + 1) + ' possible'); DJ.mettreEnRecharge(X, ['m'], t); }
+  const tFin = T0 + (N - 1) * H;
+  ok(libres(tFin) === 0, N + ' exemplaires : tout épuisé après ' + N + ' sorties');
+  ok(DJ.prochaineMs(X, 'm', tFin) === DJ.RECHARGE_MS - (N - 1) * H, N + ' exemplaires : la 1re copie revient 24 h après la 1re sortie');
+  ok(libres(T0 + DJ.RECHARGE_MS) === 1 && libres(T0 + DJ.RECHARGE_MS + (N - 1) * H) === N, N + ' exemplaires : les copies reviennent une à une');
+  // l'enregistrement garde chaque fin (relu tel quel depuis le cloud)
+  const relu = DJ.lire(DJ.corps(JSON.parse(JSON.stringify(X)), tFin)); ok(relu.cd.m.length === N && relu.cd.m.every((t, i) => t === X.cd.m[i]), N + ' exemplaires : fins relues à l’identique');
+}
+// --- recyclage entre deux visites : l'inventaire fait foi, on garde les recharges les plus TARDIVES
+{ const X = DJ.vide(T0); ['m', 'm', 'm'].forEach((id, i) => DJ.mettreEnRecharge(X, [id], T0 + i * 3600e3)); const n = 2; X.cd.m = X.cd.m.slice(0, n);
+  ok(X.cd.m.length === 2 && X.cd.m[0] === T0 + 2 * 3600e3 + DJ.RECHARGE_MS, 'recyclage : 2 copies gardées, les fins les plus tardives'); }
 // --- achats et gains
 const P = DJ.vide(T0); DJ.gagnerPO(P, 160); ok(DJ.acheter(P, 'fragment') && P.fr.earned === 1 && P.po === 10 && !DJ.acheter(P, 'tp'), 'comptoir : fragment acheté, pas assez pour un TP');
 

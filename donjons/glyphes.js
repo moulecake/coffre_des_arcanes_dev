@@ -1,0 +1,112 @@
+// GLYPHES « TRAIT RUNIQUE » de la maquette des quêtes (icônes d'emplacement, familles de créatures, comptoir, d20).
+// DA : aplats sombres, traits fins translucides, UNE touche de dégradé (l'accent), runes en texte ; halo en CSS (pas de filtre SVG : performances).
+// Chaque glyphe = fonction (couleur) → chaîne SVG 48×48. Léger, sans dépendance.
+(function (root) {
+  'use strict';
+  let n = 0;
+  const DARK = 'rgba(10,14,26,.92)';
+  const wrap = (c, body, accent) => { const id = 'gq' + (n++); return '<svg viewBox="0 0 48 48" aria-hidden="true" class="gl"><defs><radialGradient id="' + id + '" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="' + c + '"/><stop offset="1" stop-color="' + c + '" stop-opacity=".25"/></radialGradient></defs>' + body.replace(/ACC/g, 'url(#' + id + ')') + '</svg>'; };
+  const T = (c, a) => 'stroke="' + c + '" stroke-opacity="' + (a || .75) + '" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"';
+  const rune = (x, y, ch, c) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="5.5" font-family="serif" fill="' + c + '" fill-opacity=".55">' + ch + '</text>';
+
+  // ---------- Emplacements de la fiche (vides) ----------
+  const SLOT = {
+    main: c => wrap(c, '<path d="M24 6 L28 12 V30 H20 V12 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M15 30 H33 L31 34 H17 Z" fill="' + DARK + '" ' + T(c) + '/><rect x="21.5" y="34" width="5" height="7" rx="1.5" fill="' + DARK + '" ' + T(c, .6) + '/><circle cx="24" cy="32" r="1.8" fill="ACC"/><path d="M24 12 V28" ' + T(c, .3) + '/>'),
+    main_g: c => wrap(c, '<path d="M11 9 H37 V24 Q37 37 24 43 Q11 37 11 24 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M15 13 H33 V24 Q33 33 24 38 Q15 33 15 24 Z" fill="none" ' + T(c, .3) + ' stroke-dasharray="2 2.5"/><path d="M24 11 V41 M13 24 H35" ' + T(c, .3) + '/><circle cx="24" cy="24" r="3" fill="ACC"/>'),
+    armure: c => wrap(c, '<path d="M14 10 L20 7 Q24 11 28 7 L34 10 L40 18 L34 21 V40 Q24 44 14 40 V21 L8 18 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M20 7 Q24 15 28 7" fill="none" ' + T(c, .5) + '/><path d="M14 27 H34 M14 33 H34" ' + T(c, .25) + '/><path d="M24 18 L27 23 L24 28 L21 23 Z" fill="ACC"/>'),
+    anneau: c => wrap(c, '<ellipse cx="24" cy="28" rx="12" ry="9" fill="none" ' + T(c) + ' stroke-width="3.2"/><ellipse cx="24" cy="28" rx="12" ry="9" fill="none" stroke="' + DARK + '" stroke-width="1.4"/><path d="M19 18 L24 11 L29 18 L24 22 Z" fill="ACC" ' + T(c, .8) + ' stroke-width=".8"/>'),
+    amulette: c => wrap(c, '<path d="M10 6 Q14 22 24 26 Q34 22 38 6" fill="none" ' + T(c, .5) + ' stroke-dasharray="2.5 2"/><path d="M24 24 L32 32 L24 43 L16 32 Z" fill="' + DARK + '" ' + T(c) + '/><circle cx="24" cy="33" r="3.6" fill="ACC"/>' + rune(24, 21, 'ᛟ', c)),
+    cape: c => wrap(c, '<path d="M16 7 Q24 11 32 7 L36 14 Q34 30 40 42 Q32 39 24 42 Q16 39 8 42 Q14 30 12 14 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M18 14 Q20 28 16 39 M30 14 Q28 28 32 39 M24 12 V41" fill="none" ' + T(c, .25) + '/><circle cx="24" cy="10" r="2.4" fill="ACC"/>'),
+    ceinture: c => wrap(c, '<path d="M5 20 Q24 26 43 20 V28 Q24 34 5 28 Z" fill="' + DARK + '" ' + T(c) + '/><rect x="18" y="18" width="12" height="14" rx="2" fill="' + DARK + '" ' + T(c) + '/><rect x="21" y="21" width="6" height="8" rx="1" fill="ACC"/><path d="M10 24 H16 M32 24 H38" ' + T(c, .3) + '/>'),
+    besace: c => wrap(c, '<path d="M10 18 Q10 12 16 12 H32 Q38 12 38 18 V38 Q38 42 34 42 H14 Q10 42 10 38 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M10 20 Q24 30 38 20" fill="none" ' + T(c, .6) + '/><path d="M18 12 Q18 5 24 5 Q30 5 30 12" fill="none" ' + T(c, .6) + '/><circle cx="24" cy="25" r="2.6" fill="ACC"/>')
+  };
+
+  // ---------- Familles de créatures (Livre des Monstres) ----------
+  const FAM = {
+    'bête': c => wrap(c, '<path d="M14 38 Q8 30 14 24 Q20 20 24 26 Q28 20 34 24 Q40 30 34 38 Q24 44 14 38 Z" fill="' + DARK + '" ' + T(c) + '/><ellipse cx="12" cy="15" rx="3.6" ry="4.6" fill="' + DARK + '" ' + T(c) + '/><ellipse cx="20" cy="10" rx="3.6" ry="4.6" fill="' + DARK + '" ' + T(c) + '/><ellipse cx="28" cy="10" rx="3.6" ry="4.6" fill="' + DARK + '" ' + T(c) + '/><ellipse cx="36" cy="15" rx="3.6" ry="4.6" fill="' + DARK + '" ' + T(c) + '/><circle cx="24" cy="32" r="3" fill="ACC"/>'),
+    'humanoïde': c => wrap(c, '<path d="M14 42 Q14 28 24 26 Q34 28 34 42 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M15 22 Q15 8 24 6 Q33 8 33 22 Q30 27 24 27 Q18 27 15 22 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M19 17 H21 M27 17 H29" stroke="' + c + '" stroke-width="2" stroke-linecap="round"/><path d="M24 30 L26 34 L24 38 L22 34 Z" fill="ACC"/>'),
+    'construct': c => wrap(c, '<rect x="11" y="11" width="26" height="26" rx="3" fill="' + DARK + '" ' + T(c) + '/><path d="M11 20 H37 M11 28 H37 M20 11 V37 M28 11 V37" ' + T(c, .22) + '/><circle cx="24" cy="24" r="5" fill="none" ' + T(c) + '/><circle cx="24" cy="24" r="2.5" fill="ACC"/><path d="M24 5 V11 M24 37 V43 M5 24 H11 M37 24 H43" ' + T(c, .6) + '/>'),
+    'esprit': c => wrap(c, '<path d="M24 5 Q34 14 33 26 Q32 35 26 42 Q27 35 22 33 Q24 39 18 42 Q14 34 15 26 Q14 15 24 5 Z" fill="' + DARK + '" ' + T(c) + '/><ellipse cx="20.5" cy="22" rx="1.8" ry="2.6" fill="ACC"/><ellipse cx="27.5" cy="22" rx="1.8" ry="2.6" fill="ACC"/><path d="M8 18 Q6 26 10 32 M40 18 Q42 26 38 32" fill="none" ' + T(c, .35) + ' stroke-dasharray="1.5 2.5"/>'),
+    'insecte': c => wrap(c, '<ellipse cx="24" cy="29" rx="9" ry="12" fill="' + DARK + '" ' + T(c) + '/><circle cx="24" cy="13" r="5.5" fill="' + DARK + '" ' + T(c) + '/><path d="M24 17 V41" ' + T(c, .4) + '/><path d="M15 24 L6 18 M15 30 L5 30 M16 36 L7 42 M33 24 L42 18 M33 30 L43 30 M32 36 L41 42 M21 9 L17 3 M27 9 L31 3" ' + T(c, .7) + '/><circle cx="24" cy="13" r="2" fill="ACC"/>'),
+    'plante': c => wrap(c, '<path d="M24 44 Q22 30 26 20 Q30 10 24 4" fill="none" ' + T(c) + ' stroke-width="2"/><path d="M25 24 Q36 18 40 8 Q30 10 25 24 Z M23 32 Q12 28 8 18 Q18 20 23 32 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M25 24 L36 12 M23 32 L11 21" ' + T(c, .3) + '/><circle cx="24" cy="36" r="3" fill="ACC"/>'),
+    'élémentaire': c => wrap(c, '<path d="M24 4 Q31 14 29 20 Q35 16 34 10 Q42 20 38 32 Q34 43 24 44 Q14 43 10 32 Q7 22 14 14 Q14 22 19 22 Q16 12 24 4 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M24 22 Q29 28 27 34 Q24 39 21 34 Q19 28 24 22 Z" fill="ACC"/>'),
+    'mort-vivant': c => wrap(c, '<path d="M12 22 Q12 6 24 6 Q36 6 36 22 Q36 29 31 31 V37 H17 V31 Q12 29 12 22 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M17 20 Q19 16 22 20 Q19 24 17 20 Z M26 20 Q29 16 31 20 Q29 24 26 20 Z" fill="ACC"/><path d="M23 26 L24 28 L25 26 M19 37 V42 M24 37 V42 M29 37 V42" ' + T(c, .6) + '/>'),
+    'aberration': c => wrap(c, '<path d="M8 20 Q8 10 24 10 Q40 10 40 20 V24 H8 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M8 26 H40 V38 Q40 42 36 42 H12 Q8 42 8 38 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M10 24 L13 28 L16 24 L19 28 L22 24 L25 28 L28 24 L31 28 L34 24 L37 28" fill="none" ' + T(c, .9) + '/><path d="M22 30 Q24 38 28 34" fill="none" stroke="ACC" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="17" r="2" fill="ACC"/><circle cx="30" cy="17" r="2" fill="ACC"/>')
+  };
+  // Créature inconnue : silhouette « ??? »
+  const INCONNU = c => wrap(c, '<circle cx="24" cy="24" r="17" fill="' + DARK + '" ' + T(c, .35) + ' stroke-dasharray="2 3"/><text x="24" y="30" text-anchor="middle" font-size="17" font-family="Cinzel,serif" fill="' + c + '" fill-opacity=".5">?</text>');
+
+  // ---------- Comptoir et ressources ----------
+  const ICO = {
+    po: c => wrap(c, '<circle cx="24" cy="24" r="15" fill="' + DARK + '" ' + T(c) + '/><circle cx="24" cy="24" r="11" fill="none" ' + T(c, .3) + ' stroke-dasharray="1.5 2"/><circle cx="24" cy="24" r="6" fill="ACC"/>' + rune(24, 26, 'ᚠ', '#000')),
+    fragment: c => wrap(c, '<path d="M24 5 L33 16 L29 40 L19 40 L15 16 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M15 16 H33 M24 5 L24 40" ' + T(c, .3) + '/><path d="M24 16 L28 24 L24 34 L20 24 Z" fill="ACC"/>'),
+    tp: c => wrap(c, '<path d="M12 10 H34 Q38 10 38 14 V36 Q38 40 34 40 H14 Q10 40 10 36 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M10 14 Q6 14 6 18 Q6 21 10 21 M38 33 Q42 33 42 37 Q42 40 38 40" fill="none" ' + T(c, .6) + '/><circle cx="24" cy="25" r="7" fill="none" ' + T(c) + ' stroke-dasharray="3 2"/><circle cx="24" cy="25" r="3" fill="ACC"/>'),
+    fiole: c => wrap(c, '<path d="M20 5 H28 V15 Q37 19 37 30 Q37 43 24 43 Q11 43 11 30 Q11 19 20 15 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M14 30 Q24 26 34 30 Q34 40 24 40 Q14 40 14 30 Z" fill="ACC" fill-opacity=".85"/><path d="M19 5 H29" ' + T(c) + ' stroke-width="2.2"/>'),
+    appeau: c => wrap(c, '<path d="M8 28 Q8 20 16 20 H32 L40 24 L32 28 H16 Q12 28 12 32 Q12 36 16 36" fill="' + DARK + '" ' + T(c) + '/><path d="M16 20 V36" ' + T(c, .3) + '/><circle cx="34" cy="24" r="2" fill="ACC"/><path d="M42 16 Q45 20 42 24 M42 24 Q45 28 42 32" fill="none" ' + T(c, .6) + '/>' + rune(22, 31, 'ᛉ', c)),
+    recharge: c => wrap(c, '<circle cx="24" cy="24" r="15" fill="' + DARK + '" ' + T(c) + '/><path d="M24 12 A12 12 0 1 1 13 19" fill="none" ' + T(c) + ' stroke-width="1.8"/><path d="M13 12 V19 H20" fill="none" ' + T(c) + '/><path d="M24 16 V24 L29 28" fill="none" stroke="ACC" stroke-width="2.2" stroke-linecap="round"/>')
+  };
+
+  // ---------- d20 (vue de face) ----------
+  const D20 = c => '<svg viewBox="0 0 64 64" aria-hidden="true" class="d20"><defs><linearGradient id="d20g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="' + c + '"/><stop offset="1" stop-color="' + c + '" stop-opacity=".3"/></linearGradient></defs>'
+    + '<path d="M32 3 L57 17 V47 L32 61 L7 47 V17 Z" fill="rgba(10,14,26,.95)" stroke="' + c + '" stroke-opacity=".8" stroke-width="1.6" stroke-linejoin="round"/>'
+    + '<path d="M32 3 L19 25 H45 Z M19 25 L32 47 L45 25 M7 17 L19 25 L7 47 M57 17 L45 25 L57 47 M32 47 L7 47 M32 47 L57 47 M32 47 V61" fill="none" stroke="' + c + '" stroke-opacity=".3" stroke-width="1"/>'
+    + '<path d="M19 25 H45 L32 47 Z" fill="url(#d20g)" fill-opacity=".22"/><text class="d20n" x="32" y="40" text-anchor="middle" font-size="15" font-weight="900" font-family="Cinzel,serif" fill="#fff">20</text></svg>';
+
+  root.QuetesGlyphes = { SLOT, FAM, INCONNU, ICO, D20 };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// ---------- DÉCORS DE SCÈNE (« visual novel » léger) : une silhouette au trait par lieu, viewBox 400×220 ----------
+// Ciel en dégradé CSS (classe du décor) ; ici seulement les silhouettes : aplats sombres + traits fins translucides + 1 accent (lanternes, feu, lueur).
+(function (root) {
+  'use strict';
+  const D = 'rgba(6,9,18,.92)', L = (c, a) => 'stroke="' + c + '" stroke-opacity="' + (a || .5) + '" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  const eau = c => '<path class="vn-eau" d="M0 196 Q25 190 50 196 T100 196 T150 196 T200 196 T250 196 T300 196 T350 196 T400 196 V220 H0 Z" fill="' + D + '"/><path class="vn-eau" d="M-20 202 Q10 197 40 202 T100 202 T160 202 T220 202 T280 202 T340 202 T420 202" ' + L(c, .35) + '/>';
+  const lanterne = (x, y, c) => '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + c + '" fill-opacity=".14"/><circle class="vn-lum" cx="' + x + '" cy="' + y + '" r="2.4" fill="' + c + '"/>';
+  const DECOR = {
+    pontons: c => '<path d="M0 150 H400" ' + L(c, .25) + '/>' + [30, 85, 140, 210, 265, 330, 380].map((x, i) => '<path d="M' + x + ' ' + (120 + (i % 3) * 8) + ' V200" ' + L(c, .55) + ' stroke-width="3"/>').join('')
+      + '<path d="M20 128 H160 M195 136 H345 M300 122 H400" ' + L(c, .6) + ' stroke-width="2.4"/><path d="M60 110 L80 92 L100 110 Z M250 118 L268 100 L286 118 Z" fill="' + D + '" ' + L(c, .5) + '/>' + lanterne(80, 116, '#fbbf24') + lanterne(268, 124, '#fbbf24') + lanterne(372, 118, '#f97316') + eau(c),
+    marche: c => [[20, 150, 90], [130, 158, 80], [230, 146, 100], [345, 156, 70]].map(([x, y, w]) => '<path d="M' + x + ' ' + y + ' H' + (x + w) + ' L' + (x + w - 8) + ' ' + (y + 10) + ' H' + (x + 8) + ' Z" fill="' + D + '" ' + L(c, .55) + '/><path d="M' + (x + 12) + ' ' + y + ' L' + (x + w / 2) + ' ' + (y - 34) + ' L' + (x + w - 12) + ' ' + y + ' Z" fill="' + D + '" ' + L(c, .45) + '/><path d="M' + (x + w / 2) + ' ' + (y - 34) + ' V' + (y - 46) + ' L' + (x + w / 2 + 12) + ' ' + (y - 42) + ' L' + (x + w / 2) + ' ' + (y - 38) + '" ' + L(c, .6) + '/>').join('')
+      + '<path d="M0 96 Q100 116 200 98 T400 100" ' + L(c, .3) + ' stroke-dasharray="2 4"/>' + [40, 110, 180, 250, 320, 380].map((x, i) => lanterne(x, 104 + (i % 2) * 6, i % 2 ? '#f472b6' : '#fbbf24')).join('') + eau(c),
+    phare: c => '<path d="M230 200 L246 60 H274 L290 200 Z" fill="' + D + '" ' + L(c, .6) + '/><path d="M242 46 H278 V60 H242 Z M250 34 H270 L274 46 H246 Z" fill="' + D + '" ' + L(c, .6) + '/><path d="M240 100 H280 M236 140 H284" ' + L(c, .3) + '/>'
+      + '<g class="vn-faisceau"><path d="M260 52 L60 20 L60 84 Z" fill="#a3e635" fill-opacity=".07"/></g>' + lanterne(260, 52, '#a3e635')
+      + '<path d="M0 182 Q40 160 80 176 Q120 150 170 178 L190 200 H0 Z M300 190 Q340 168 400 176 V200 H300 Z" fill="' + D + '" ' + L(c, .5) + '/>' + eau(c),
+    docks: c => '<path d="M60 200 V60 M60 60 H230 M60 60 L100 100 M140 60 V90" ' + L(c, .6) + ' stroke-width="2"/><path d="M134 90 H146 V100 H134 Z" fill="' + D + '" ' + L(c, .6) + '/>'
+      + '<path d="M170 170 Q260 120 360 170 Z" fill="' + D + '" ' + L(c, .6) + '/><path d="M200 160 Q260 130 330 160" ' + L(c, .3) + '/><path d="M190 178 L196 200 M240 168 L244 200 M300 168 L296 200 M345 176 L340 200" ' + L(c, .5) + ' stroke-width="2.4"/>'
+      + '<path d="M0 200 H400" ' + L(c, .4) + '/>' + lanterne(30, 150, '#f59e0b') + lanterne(380, 140, '#f59e0b'),
+    ile: c => '<path d="M150 140 H250 L240 126 H160 Z M165 126 L175 108 H225 L235 126 M182 108 L190 92 H210 L218 108 M194 92 L198 80 H202 L206 92" fill="' + D + '" ' + L(c, .45) + '/>'
+      + '<path d="M0 170 Q30 120 60 150 Q80 110 120 150 Q150 128 170 160 L170 220 H0 Z M230 160 Q260 120 290 150 Q320 104 350 148 Q380 120 400 140 V220 H230 Z" fill="' + D + '" ' + L(c, .5) + '/>'
+      + '<path d="M0 200 Q100 186 200 200 T400 200 V220 H0 Z" fill="' + D + '"/>' + lanterne(200, 84, '#34d399'),
+    halte: c => '<path d="M130 200 V120 Q130 90 160 90 Q190 90 190 120 V200 M210 200 V120 Q210 90 240 90 Q270 90 270 120 V200" fill="' + D + '" ' + L(c, .55) + '/><path d="M110 200 H290 M120 86 H280" ' + L(c, .5) + '/>' + lanterne(200, 150, '#fbbf24') + '<path d="M0 205 Q200 190 400 205 V220 H0 Z" fill="' + D + '"/>',
+    boss: c => '<path d="M90 200 L110 170 H290 L310 200 Z M120 170 L135 140 H265 L280 170 M150 140 L165 112 H235 L250 140" fill="' + D + '" ' + L(c, .55) + '/><path d="M180 112 V92 H220 V112" fill="' + D + '" ' + L(c, .6) + '/>' + lanterne(160, 130, '#ef4444') + lanterne(240, 130, '#ef4444') + lanterne(200, 86, '#f97316')
+  };
+  // Salle d'entraînement de l'Académie : grande verrière, cercle runique au sol, mannequin d'exercice, pontons ILLUSOIRES en pointillés qui ondulent
+  DECOR.classe = c => '<path d="M150 150 V70 Q150 30 200 30 Q250 30 250 70 V150 Z" fill="rgba(46,30,90,.35)" ' + L('#c4b5fd', .5) + '/><path d="M200 30 V150 M150 90 H250 M162 54 Q200 70 238 54" ' + L('#c4b5fd', .28) + '/>'
+    + '<circle cx="178" cy="66" r="1.2" fill="#e9d5ff"/><circle cx="222" cy="78" r="1" fill="#e9d5ff"/><circle cx="210" cy="50" r=".9" fill="#e9d5ff"/>'
+    + '<path d="M40 150 V60 M360 150 V60 M30 60 H70 M330 60 H370 M0 150 H400" ' + L(c, .4) + '/><path d="M0 200 H400" ' + L(c, .3) + '/>'
+    + '<g class="vn-illusion">' + [60, 110, 290, 340].map((x, i) => '<path d="M' + x + ' ' + (150 + (i % 2) * 6) + ' V196" stroke="#c4b5fd" stroke-opacity=".35" stroke-width="2.4" stroke-dasharray="3 5" fill="none"/>').join('') + '<path d="M40 158 H130 M270 162 H360" stroke="#c4b5fd" stroke-opacity=".3" stroke-width="1.6" stroke-dasharray="2 6" fill="none"/></g>'
+    + '<ellipse cx="200" cy="188" rx="92" ry="14" fill="rgba(168,85,247,.06)" ' + L('#a78bfa', .45) + ' stroke-dasharray="1 5"/><ellipse cx="200" cy="188" rx="70" ry="10" ' + L('#a78bfa', .3) + '/>'
+    + '<text x="200" y="207" text-anchor="middle" font-size="8" font-family="serif" fill="#c4b5fd" fill-opacity=".45" letter-spacing="6">ᛁᛚᛚᚢᛋᛁᛟ</text>'
+    + '<path d="M200 186 V150 M188 150 H212 M200 150 V128" ' + L(c, .55) + ' stroke-width="2"/><circle cx="200" cy="120" r="8" fill="' + D + '" ' + L(c, .55) + '/><path d="M196 120 L204 120 M200 116 V124" ' + L('#f87171', .6) + '/>'
+    + lanterne(120, 96, '#c084fc') + lanterne(280, 104, '#c084fc') + lanterne(200, 18, '#e9d5ff');
+  // Comptoir de l'Intendance : étagères de fioles et de parchemins, balance, grand comptoir runique, enseigne suspendue, lanterne
+  DECOR.comptoir = c => {
+    const fiole = (x, y, col, h) => '<path d="M' + (x - 2) + ' ' + (y - h) + ' h4 v4 q5 3 5 9 q0 6 -7 6 q-7 0 -7 -6 q0 -6 5 -9 z" fill="' + D + '" ' + L(c, .55) + '/><path d="M' + (x - 5) + ' ' + (y - 3) + ' q5 2 10 0" stroke="' + col + '" stroke-opacity=".8" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle class="vn-lum" cx="' + x + '" cy="' + (y - 4) + '" r="5" fill="' + col + '" fill-opacity=".12"/>';
+    const rouleau = (x, y) => '<path d="M' + x + ' ' + y + ' h16 a3 3 0 0 1 0 6 h-16 a3 3 0 0 1 0 -6 z" fill="' + D + '" ' + L(c, .5) + '/><path d="M' + (x + 4) + ' ' + (y + 3) + ' h8" ' + L('#a78bfa', .5) + '/>';
+    return '<path d="M20 40 H380 M20 92 H380" ' + L(c, .35) + ' stroke-width="2"/><path d="M20 40 V150 M380 40 V150" ' + L(c, .25) + '/>'
+      + fiole(46, 40, '#f87171', 14) + fiole(66, 40, '#f87171', 12) + fiole(88, 40, '#34d399', 15) + rouleau(110, 30) + rouleau(132, 32) + fiole(300, 40, '#a78bfa', 13) + fiole(322, 40, '#22d3ee', 15) + fiole(344, 40, '#f87171', 12)
+      + rouleau(40, 82) + rouleau(62, 84) + '<path d="M96 92 V76 H118 V92" fill="' + D + '" ' + L(c, .5) + '/><path d="M100 80 H114" ' + L('#4ade80', .45) + '/>'
+      + '<path d="M300 92 l6 -12 l6 12 M318 92 l6 -12 l6 12" fill="' + D + '" ' + L('#22d3ee', .55) + '/><path d="M340 92 V74 a8 8 0 0 1 16 0 V92" fill="' + D + '" ' + L(c, .5) + '/>'
+      // enseigne suspendue
+      + '<path d="M170 0 V14 M230 0 V14" ' + L(c, .4) + '/><path d="M160 14 H240 V40 H160 Z" fill="' + D + '" ' + L('#e8b04a', .6) + '/><text x="200" y="31" text-anchor="middle" font-size="10" font-family="serif" fill="#e8b04a" fill-opacity=".7" letter-spacing="5">ᛁᚾᛏᛖᚾᛞ</text>'
+      // balance
+      + '<path d="M200 128 V82 M176 88 H224 M200 82 l-3 -5 h6 z" ' + L('#e8b04a', .6) + '/><path d="M176 88 l-8 18 h16 z M224 88 l-8 18 h16 z" fill="' + D + '" ' + L('#e8b04a', .5) + '/><path d="M190 128 h20" ' + L('#e8b04a', .6) + ' stroke-width="2"/>'
+      + '<circle cx="168" cy="104" r="2.2" fill="#fbbf24"/><circle cx="173" cy="103" r="2.2" fill="#fbbf24" fill-opacity=".8"/>'
+      // comptoir
+      + '<path d="M0 132 H400 V220 H0 Z" fill="' + D + '"/><path d="M0 132 H400 M0 140 H400" ' + L(c, .5) + '/><path d="M40 150 H360 V200 H40 Z" ' + L(c, .22) + '/>'
+      + '<text x="200" y="182" text-anchor="middle" font-size="9" font-family="serif" fill="' + c + '" fill-opacity=".3" letter-spacing="8">ᚲ ᛟ ᛗ ᛈ ᛏ ᛟ ᛁ ᚱ</text>'
+      + '<path d="M250 132 l10 -8 h22 l-4 8" fill="' + D + '" ' + L('#22d3ee', .5) + '/><circle cx="268" cy="126" r="2" fill="#22d3ee"/>'
+      + lanterne(140, 112, '#fbbf24') + lanterne(268, 108, '#f59e0b');
+  };
+  const decor = (k, c) => '<svg class="vn-decor" viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + (DECOR[k] || DECOR.ile)(c || '#cbd5e1') + '</svg>';
+  root.QuetesGlyphes.DECOR = DECOR; root.QuetesGlyphes.decor = decor;
+})(typeof window !== 'undefined' ? window : globalThis);
