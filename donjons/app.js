@@ -982,31 +982,35 @@
       : 'Les Joutes de l’Académie : affrontez le mage d’un autre joueur, piloté par l’Académie. Cote de duel, classement des cinq meilleurs.';
     return '<article class="pane defi-pane"><h2>' + PORTES_DEFIS[k][0] + ' <span class="dim sm">· ' + PORTES_DEFIS[k][1] + '</span></h2><p class="dim" style="line-height:1.6">' + t + '</p><p class="sm" style="color:var(--or2)">Les portes sont encore scellées : elles ouvriront bientôt.</p></article>';
   }
+  // petites bulles colorées (même famille que les « tags » de l'Expédition), avec une icône au trait
+  const bulle = (txt, cls, ic, col) => '<span class="tag ' + (cls || '') + '">' + (ic ? '<i class="ti">' + G.ICO[ic](col || 'currentColor') + '</i>' : '') + txt + '</span>';
   function paneAntre() {
     const now = Date.now(), ctx = ctxDefis(), e = DF.etat(antre.doc, antre.prec, now, ctx), F = e.fleau, c = DF.conditions(etat().defis, now, ctx), s = DF.sem(etat().defis, now);
-    const pct = Math.floor(e.pct * 100), aujourd = s.dj[DJ.jourCle(now)] || 0, attente = Math.max(0, s.deg - s.env);
-    const ligne = (ok, txt) => '<li class="' + (ok ? 'ok' : '') + '"><i>' + (ok ? '✓' : '◇') + '</i><span>' + txt + '</span></li>';
-    const jours = n => Math.min(n, 7) + '/' + c.exige;
+    const pct = Math.floor(e.pct * 100), aujourd = s.dj[DJ.jourCle(now)] || 0, attente = Math.max(0, s.deg - s.env), j = n => Math.min(n, 7) + '/' + c.exige;
     let action = '';
     if (c.recu) action = '<p class="antre-recu">Butin de la semaine reçu. Un nouveau Fléau se lèvera lundi.</p>';
     else if (e.tombe && c.participe) action = '<button class="cta" data-antre-recl>Réclamer le butin</button>';
-    else if (e.tombe) action = '<p class="dim sm">Le Fléau est tombé sans vous cette fois : jouez le Quotidien ou l’Île Maudite pour prendre part au prochain.</p>';
+    else if (e.tombe) action = '<p class="dim sm">Le Fléau est tombé sans vous cette fois : jouez le Quotidien, la Fosse ou l’Île Maudite pour prendre part au prochain.</p>';
     const ill = !c.destin && !c.recu && (c.q < 7 || c.f < 7) ? DF.prixIllusion(etat().defis, now) : 0;
+    // carte de récompense : icône, nom, condition (bulle verte si remplie, dorée sinon)
+    const lot = (cls, ic, col, nom, cond, ok) => '<div class="lot ' + cls + (ok ? ' ok' : '') + '"><i class="li">' + ic(col) + '</i><b>' + nom + '</b>' + bulle(cond, ok ? 'ok' : 'or') + '</div>';
     return '<article class="pane defi-pane antre' + (e.tombe ? ' tombe' : '') + '">'
-      + '<div class="fleau"><div class="fleau-portrait"><div class="halo"></div>' + sceauFleau(e.tombe ? '#94a3b8' : '#ef4444') + '<div class="fleau-gly">' + (G.FLEAU[F.id] || G.INCONNU)(e.tombe ? '#64748b' : '#ef4444') + '</div></div>'
-      + '<div class="fleau-txt"><span class="dim sm">Fléau de la semaine · ' + esc(F.lieu) + '</span><b>' + esc(F.nom) + '</b><p>' + esc(F.texte) + '</p></div></div>'
-      + '<div class="antre-barre' + (e.vacille ? ' vacille' : '') + '"><i style="transform:scaleX(' + e.pct.toFixed(3) + ')"></i></div>'
-      + '<div class="antre-etat"><span>' + esc(e.txt) + '</span><span class="dim sm">blessures ' + pct + ' % · jour ' + e.jour + '/7</span></div>'
-      + (e.vacille ? '<p class="sm" style="color:var(--ko)">Le Fléau vacille : vos coups comptent double jusqu’à dimanche !</p>' : '')
-      + (antre.err ? '<p class="dim sm">Le réservoir commun est injoignable pour l’instant : vos coups sont gardés et partiront plus tard.</p>' : '')
-      + '<div class="antre-moi"><span>Vos coups cette semaine</span><b>' + s.deg + '</b><small>aujourd’hui ' + aujourd + ' / ' + DF.ANTRE.plafondJour + (attente ? ' · ' + attente + ' en route vers l’Antre' : '') + '</small></div>'
-      + '<p class="dim sm" style="margin:8px 0">' + (e.destin ? 'Toute l’Académie compte : novices comme vétérans, chacun a un rôle à jouer. Lancement de la saison : ' + c.exige + ' jours sur 7 suffisent cette semaine.' : 'Chaque coup porté au Quotidien et sur l’Île Maudite blesse le Fléau. Il faut jouer chaque jour (un étudiant illusionniste peut vous remplacer).') + '</p>'
-      + '<div class="lbl-m">Butin si le Fléau tombe</div><ul class="antre-cond">'
-      + ligne(c.legendaire, 'Relique légendaire de la semaine : jouer ' + c.exige + ' jours sur 7 (' + jours(c.f) + ')' + (ctx.fosseOuverte ? ' à la Fosse' : ' au Quotidien, tant que la Fosse est scellée'))
-      + ligne(c.cles > 0, '2 clés : Quotidien ' + c.exige + ' jours sur 7 (' + jours(c.q) + ') · 3 clés à 7/7')
-      + ligne(c.participe, DF.ANTRE.frParticipation + ' fragments de participation')
-      + ligne(c.po > 0, 'PO selon vos coups : ' + (c.po || DF.ANTRE.poMin) + ' PO' + (c.po >= DF.ANTRE.poMax ? ' (maximum)' : ''))
-      + '</ul>' + action
+      + '<div class="antre-hero ciel-antre">' + G.decor('antre', '#f4a6a6') + '<div class="hero-voile"></div>'
+      + '<div class="hero-haut"><span class="badge-boss">' + (e.tombe ? 'Terrassé' : 'Boss de la semaine') + '</span><span class="hero-jour">jour ' + e.jour + '/7</span></div>'
+      + '<div class="hero-corps"><div class="fleau-portrait"><div class="halo"></div>' + sceauFleau(e.tombe ? '#94a3b8' : '#ef4444') + '<div class="fleau-gly">' + (G.FLEAU[F.id] || G.INCONNU)(e.tombe ? '#64748b' : '#ef4444') + '</div></div>'
+      + '<div><b class="hero-nom">' + esc(F.nom) + '</b><span class="hero-lieu">' + esc(F.lieu) + '</span></div></div>'
+      + '<div class="hero-pv"><b>' + pct + '<small>%</small></b><span>' + esc(e.txt) + '</span></div>'
+      + '<div class="antre-barre' + (e.vacille ? ' vacille' : '') + '"><i style="transform:scaleX(' + e.pct.toFixed(3) + ')"></i></div></div>'
+      + '<p class="hero-texte">' + esc(F.texte) + '</p>'
+      + '<div class="infos">' + (e.vacille ? bulle('Il vacille : vos coups comptent double', 'ko') : '') + (e.destin ? bulle('Lancement : ' + c.exige + ' jours sur 7 suffisent', 'vio') : bulle('Chaque jour compte', 'vio')) + bulle('Toute l’Académie frappe', '') + (antre.err ? bulle('réservoir injoignable : coups gardés', 'ko') : '') + '</div>'
+      + '<div class="antre-stats"><div><b>' + s.deg + '</b><small>vos coups</small></div><div><b>' + aujourd + '</b><small>aujourd’hui / ' + DF.ANTRE.plafondJour + '</small></div><div><b>' + Math.min(c.f, 7) + '</b><small>jours de Fosse</small></div><div><b>' + Math.min(c.q, 7) + '</b><small>Quotidiens</small></div></div>'
+      + (attente ? '<p class="dim sm" style="margin:-4px 0 8px;text-align:center">' + attente + ' coups en route vers l’Antre</p>' : '')
+      + '<div class="lbl-m">Butin si le Fléau tombe</div><div class="lots">'
+      + lot('relique', G.SLOT.amulette, RC.L, 'Relique légendaire', j(c.f) + ' j. ' + (ctx.fosseOuverte ? 'de Fosse' : 'de Quotidien'), c.legendaire)
+      + lot('cles', G.ICO.fragment, '#22d3ee', c.cles === 3 ? '3 clés' : '2 clés <small>(3 à 7/7)</small>', j(c.q) + ' Quotidiens', c.cles > 0)
+      + lot('frag', G.ICO.fragment, '#22d3ee', DF.ANTRE.frParticipation + ' fragments', 'avoir participé', c.participe)
+      + lot('po', G.ICO.po, OR, (c.po || DF.ANTRE.poMin) + ' PO', 'selon vos coups', c.po > 0) + '</div>'
+      + action
       + (ill ? '<button class="btn" data-antre-ill style="margin-top:8px;width:100%">Soudoyer un étudiant illusionniste · ' + ill + ' PO<small style="display:block;color:var(--dim)">il se fait passer pour vous un jour manqué (' + (2 - s.ill) + ' restant' + (2 - s.ill > 1 ? 's' : '') + ')</small></button>' : '')
       + '</article>';
   }
@@ -1042,7 +1046,9 @@
       + '<p class="dim sm" style="margin:6px 0 10px">Le Registre de la Tour (engager le mage d’un autre joueur) ouvrira bientôt. Pour l’instant, deux étudiants se laissent soudoyer (' + FO.prixPnj(fosseNiv) + ' PO chacun).</p>'
       + '<button class="cta" data-f-entrer' + (e.ok && !f.erreurs.length && etat().po >= cout ? '' : ' disabled') + '>' + (e.ok ? (e.rattrapage ? 'Seconde chance · ' : 'Descendre · ') + cout + ' PO' : 'Fosse fermée') + '</button>'
       + '<p class="erreur">' + esc(!e.ok ? e.raison : f.erreurs.length ? 'Fiche invalide : ' + f.erreurs[0] : etat().po < cout ? 'Il vous manque ' + (cout - etat().po) + ' PO.' : '') + '</p>'
-      + '<p class="dim sm">L’entrée paie l’<b>Égide</b> : vos objets ne partent pas en recharge. Victoire : ' + Math.round(N.prix * FO.GAIN_PO) + ' PO et ' + N.fr + ' fragment' + (N.fr > 1 ? 's' : '') + (fosseNiv === 3 ? ', trophée assuré (1re victoire de la semaine)' : fosseNiv === 2 ? ', parfois un trophée' : '') + '. Une défaite sans butin ouvre une seconde chance (prix ×2).</p>'
+      + '<span class="lbl-m">Si vous gagnez</span><div class="infos">' + bulle('+' + Math.round(N.prix * FO.GAIN_PO) + ' PO', 'or', 'po', OR) + bulle('+' + N.fr + ' fragment' + (N.fr > 1 ? 's' : ''), 'cy', 'fragment', '#22d3ee')
+      + (fosseNiv === 3 ? bulle('trophée assuré (1re victoire de la semaine)', 'vio') : fosseNiv === 2 ? bulle('parfois un trophée', 'vio') : '') + bulle('+1 jour pour la relique de l’Antre', 'ko') + '</div>'
+      + '<div class="infos">' + bulle('Égide : aucune recharge d’objet', 'vio') + bulle('défaite : seconde chance (×2)', '') + '</div>'
       + (troph.length ? '<span class="lbl-m">Trophées</span><div class="trophees">' + troph.map(k => tropheeHtml(k, T[k])).join('') + '</div>' : '')
       + '</article>';
   }
@@ -1093,7 +1099,7 @@
     }
     const v = fosse.verse, kiki = '<table class="kiki"><tr><th></th><th>Dégâts</th><th>Protégé</th><th>Traits</th><th>Soins</th></tr>' + C.eq.map(m => '<tr><td>' + esc(m.nom.split(',')[0]) + '</td><td>' + m.kiki.deg + '</td><td>' + m.kiki.prot + '</td><td>' + m.kiki.traits + '</td><td>' + m.kiki.soin + '</td></tr>').join('') + '</table>';
     return '<article class="pane defi-pane fosse fin"><div class="res ' + (win ? 'ok' : 'ko') + '">' + (win ? 'Victoire !' : 'Défaite') + '</div>'
-      + '<p style="line-height:1.6">' + (win ? esc(C.boss.nom) + ' est vaincu en ' + C.tour + ' tours. <b>+' + v.po + ' PO</b> · <b>+' + v.fr + ' fragment' + (v.fr > 1 ? 's' : '') + '</b>' + (v.trophee === true ? ' · <b class="or">nouveau trophée !</b>' : '') : 'L’équipe a été repoussée. ' + (FO.entree(etat().defis, fosse.jour, fosse.n, 99).ok ? 'Une seconde chance est possible aujourd’hui (prix ×2).' : 'Revenez demain.')) + '</p>'
+      + '<p style="line-height:1.6">' + (win ? esc(C.boss.nom) + ' est vaincu en ' + C.tour + ' tours.</p><div class="infos" style="justify-content:center">' + bulle('+' + v.po + ' PO', 'or', 'po', OR) + bulle('+' + v.fr + ' fragment' + (v.fr > 1 ? 's' : ''), 'cy', 'fragment', '#22d3ee') + (v.trophee === true ? bulle('nouveau trophée !', 'vio') : '') + '</div><p>' : 'L’équipe a été repoussée. ' + (FO.entree(etat().defis, fosse.jour, fosse.n, 99).ok ? 'Une seconde chance est possible aujourd’hui (prix ×2).' : 'Revenez demain.')) + '</p>'
       + (v.trophee === true ? '<div class="trophees">' + tropheeHtml(C.boss.id, fosse.n) + '</div>' : '')
       + '<span class="lbl-m">Votre équipe (récapitulatif)</span>' + kiki
       + '<button class="cta" data-f-retour style="margin-top:12px">Remonter</button></article>';

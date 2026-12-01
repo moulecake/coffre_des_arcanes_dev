@@ -536,6 +536,33 @@ html.perf-lite .fleau-portrait .halo,html.perf-lite .fleau-portrait .sc-tour,htm
 .curseur-set{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;margin:0 0 10px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid var(--bd)}
 .curseur-set button{padding:6px 4px;border-radius:8px;color:var(--dim);font:600 11px Inter;letter-spacing:.06em;text-transform:uppercase;transition:background var(--t),color var(--t)} .curseur-set button small{opacity:.6} .curseur-set button.on{background:rgba(232,176,74,.14);color:var(--or2)}
 .chips-cat{display:flex;gap:6px;margin:0 0 6px} .chips-cat button{padding:5px 12px;border-radius:99px;border:1px solid var(--bd2);color:var(--dim);font-size:12px} .chips-cat button.on{border-color:rgba(232,176,74,.6);color:var(--or2);background:rgba(232,176,74,.1)}
+/* ---------- Bulles colorées + Antre « boss de la semaine » (2026-12-01) ---------- */
+.tag.ok{border-color:rgba(74,222,128,.45);color:var(--ok,#4ade80)} .tag.cy{border-color:rgba(34,211,238,.45);color:#67e8f9}
+.tag .ti{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:4px} .tag .ti svg{width:100%;height:100%}
+.antre-hero{position:relative;overflow:hidden;border-radius:14px;border:1px solid rgba(239,68,68,.35);padding:12px 12px 14px;margin:-2px 0 10px;min-height:210px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.antre-hero .vn-decor{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.antre-hero .hero-voile{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,16,.1),rgba(6,8,16,.55) 55%,rgba(6,8,16,.92))}
+.antre-hero>*:not(.vn-decor):not(.hero-voile){position:relative}
+.hero-haut{position:absolute!important;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center}
+.badge-boss{font:800 9.5px Inter;letter-spacing:.2em;text-transform:uppercase;padding:4px 10px;border-radius:99px;color:#fff;background:linear-gradient(90deg,#b91c1c,#ef4444);box-shadow:0 0 18px -4px rgba(239,68,68,.8);animation:lum 2.6s ease-in-out infinite}
+.antre.tombe .badge-boss{background:linear-gradient(90deg,#a16207,var(--or2));box-shadow:0 0 18px -4px rgba(232,176,74,.8);animation:none}
+.hero-jour{font:700 10px Inter;letter-spacing:.12em;text-transform:uppercase;color:#fecaca}
+.hero-corps{display:flex;align-items:center;gap:12px}
+.hero-nom{display:block;font:900 21px/1.15 Cinzel,serif;color:#fecaca;text-shadow:0 2px 14px rgba(239,68,68,.6)} .antre.tombe .hero-nom{color:var(--or2);text-shadow:none}
+.hero-lieu{font-size:11px;letter-spacing:.06em;color:var(--dim)}
+.hero-pv{display:flex;align-items:baseline;gap:10px} .hero-pv b{font:900 34px/1 Cinzel,serif;color:#fca5a5} .hero-pv b small{font-size:15px;margin-left:2px} .hero-pv span{font-size:13px;color:#fecaca}
+.antre.tombe .hero-pv b{color:var(--or2)}
+.antre-hero .antre-barre{height:14px}
+.hero-texte{font-size:12.5px;line-height:1.6;color:var(--dim);font-style:italic;margin:0 2px 10px}
+.antre-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.antre-stats div{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--bd)}
+.antre-stats b{font:900 18px Cinzel,serif;color:var(--or2)} .antre-stats small{font-size:9.5px;color:var(--dim);text-align:center;line-height:1.25}
+.lots{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.lot{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px;border-radius:12px;border:1px solid var(--bd);background:rgba(0,0,0,.22);transition:border-color var(--t)}
+.lot .li{width:26px;height:26px} .lot .li svg{width:100%;height:100%} .lot b{font-size:13px} .lot b small{font-weight:400;color:var(--dim);font-size:10.5px}
+.lot.relique{border-color:rgba(249,115,22,.45);background:linear-gradient(160deg,rgba(249,115,22,.12),rgba(0,0,0,.22) 60%)} .lot.relique b{color:#fdba74}
+.lot.ok{border-color:rgba(74,222,128,.4)}
+html.perf-lite .badge-boss{animation:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- v2.a3.39 PERF (Mode optimisé = html.perf-lite, préférence partagée avec le Coffre et le Clicker) :
    toutes les animations INFINIES décoratives coupées ; les animations d'action (dé, page, révélation) restent ---------- */
