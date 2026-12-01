@@ -1,0 +1,90 @@
+'use strict';
+// Tests de la couche de données des Donjons (D1) : donjons/data.js (logique pure) + donjons/cloud.js (avec un faux Firebase en mémoire).
+// Usage : node scripts/tests/test-donjons-data.js   — code de sortie 1 au moindre écart.
+const path = require('path'), fs = require('fs'), vm = require('vm');
+const ROOT = path.join(__dirname, '..', '..');
+const DJ = require(path.join(ROOT, 'donjons/data.js'));
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m); } };
+const T0 = Date.UTC(2026, 11, 7, 12);   // lundi 7 décembre 2026, midi
+
+// --- normalisation : jamais d'exception, jamais de valeur négative
+ok(DJ.norm(null).fr.earned === 0 && DJ.norm({ po: -5, fr: 'x', best: 3 }).po === 0, 'norm : état abîmé remis d’aplomb');
+ok(DJ.lire({ json: '{pas du json' }) === null && DJ.lire(null) === null, 'lire : JSON abîmé → null');
+const r0 = DJ.lire(DJ.corps(Object.assign(DJ.vide(T0), { po: 7 }), T0)); ok(r0.po === 7 && r0.rev === 1, 'corps → lire : aller-retour');
+
+// --- fusion sans base : gains au max, bourse = plus récent
+let A = DJ.vide(T0), C = DJ.vide(T0);
+A.fr.earned = 5; A.po = 10; A.ts = T0 + 1; C.fr.earned = 8; C.po = 3; C.ts = T0;
+let M = DJ.fusion(A, C); ok(M.fr.earned === 8 && M.po === 10, 'sans base : fragments max, bourse du plus récent');
+
+// --- fusion à 3 voies : gains ET dépenses des deux appareils s'additionnent
+const Bz = DJ.vide(T0); Bz.po = 100; Bz.fr.earned = 4; Bz.best.crabe = { r: 2, v: 1, a: 0 };
+A = JSON.parse(JSON.stringify(Bz)); C = JSON.parse(JSON.stringify(Bz));
+A.po += 30; A.fr.earned += 4; A.best.crabe.v += 2; A.ts = T0 + 5;       // appareil A : +30 PO, +4 fragments, 2 victoires
+C.po -= 50; C.fr.earned += 1; C.best.crabe.r += 1; C.best.crabe.a = 1; C.ts = T0 + 9;   // appareil B (déjà au cloud) : −50 PO (achat), +1 fragment, 1 rencontre albinos
+M = DJ.fusion(A, C, Bz);
+ok(M.po === 80, '3 voies : bourse 100 + 30 − 50 = 80 (' + M.po + ')');
+ok(M.fr.earned === 9, '3 voies : fragments 4 + 4 + 1 = 9 (' + M.fr.earned + ')');
+ok(M.best.crabe.v === 3 && M.best.crabe.r === 3 && M.best.crabe.a === 1, '3 voies : Bestiaire additionné, albinos gardé');
+
+// --- recharges : la plus tardive gagne ; journée ; calendrier
+A = DJ.vide(T0); C = DJ.vide(T0); A.cd['obj-0001'] = T0 + 5e3; C.cd['obj-0001'] = T0 + 9e3; C.cd['obj-0002'] = T0 + 1;
+M = DJ.fusion(A, C); ok(M.cd['obj-0001'] === T0 + 9e3 && M.cd['obj-0002'] === T0 + 1, 'recharges : fin la plus tardive, union');
+A.jour = { d: '2026-12-07', essais: 2, quotidien: false }; C.jour = { d: '2026-12-07', essais: 1, quotidien: true };
+M = DJ.fusion(A, C); ok(M.jour.essais === 2 && M.jour.quotidien, 'même jour : essais max, quotidien OU');
+C.jour = { d: '2026-12-08', essais: 0, quotidien: false }; M = DJ.fusion(A, C); ok(M.jour.d === '2026-12-08' && M.jour.essais === 0, 'jour plus récent : remplace');
+const J = DJ.vide(T0); J.jour = { d: '2026-12-06', essais: 3, quotidien: true }; DJ.journee(J, T0); ok(J.jour.essais === 0 && !J.jour.quotidien, 'nouvelle journée : compteurs remis à zéro');
+ok(DJ.calendrier(T0).avant, 'calendrier : saison pas encore datée → chapitre 1 jour 1');
+DJ.SAISON.debut = '2026-12-07';
+ok(DJ.calendrier(T0).chapitre === 1 && DJ.calendrier(T0).jour === 1, 'calendrier : jour de lancement');
+ok(DJ.calendrier(T0 + 9 * 864e5).chapitre === 2 && DJ.calendrier(T0 + 9 * 864e5).jour === 3, 'calendrier : J+9 → chapitre 2 jour 3');
+ok(DJ.calendrier(T0 + 40 * 864e5).fini, 'calendrier : après 4 chapitres → saison finie');
+DJ.SAISON.debut = null;
+
+// --- accélération : une fois par objet, le reste garde son décompte
+const R = DJ.vide(T0); R.po = 1000; const o1 = { id: 'a', rarete: 'R' }, o2 = { id: 'b', rarete: 'C' };
+DJ.mettreEnRecharge(R, ['a', 'b'], T0);
+let x = DJ.accelerer(R, [o1], 3, T0); ok(x.ok && R.cdRed.a === 3 && DJ.resteMs(R, 'a', T0) === 8 * 3600e3, 'objet seul ÷3 : 8 h');
+x = DJ.accelerer(R, [o1, o2], 2, T0); ok(x.ok && x.n === 1 && DJ.resteMs(R, 'a', T0) === 8 * 3600e3 && DJ.resteMs(R, 'b', T0) === 12 * 3600e3, 'tout ÷2 : seul l’objet non accéléré change');
+ok(!DJ.accelerer(R, [o1, o2], 2, T0).ok, 'plus rien à accélérer');
+DJ.mettreEnRecharge(R, ['a'], T0); ok(!R.cdRed.a, 'nouvelle recharge : l’accélération redevient possible');
+
+// --- achats et gains
+const P = DJ.vide(T0); DJ.gagnerPO(P, 160); ok(DJ.acheter(P, 'fragment') && P.fr.earned === 1 && P.po === 10 && !DJ.acheter(P, 'tp'), 'comptoir : fragment acheté, pas assez pour un TP');
+
+// --- cloud.js avec un faux Firebase : deux appareils, transaction rejouée, aucun double gain
+const store = {};   // document players/{uid}
+function appareil(nom) {
+  const ls = {}, win = { CHANNEL: { lsk: k => 'ptu-' + k, col: c => 'ptu_' + c, ptu: true }, DjData: DJ, db: {}, auth: { currentUser: { uid: 'u1' } },
+    localStorage: { getItem: k => ls[k] == null ? null : ls[k], setItem: (k, v) => { ls[k] = v; } } };
+  let rejouer = 0;
+  win.doc = (db, col, id) => ({ col, id });
+  win.getDoc = async r => ({ exists: () => !!store.u1, data: () => JSON.parse(JSON.stringify(store.u1 || {})) });
+  win.runTransaction = async (db, fn) => {
+    const tx = { get: async () => ({ exists: () => !!store.u1, data: () => JSON.parse(JSON.stringify(store.u1 || {})) }), set: (r, v) => { tx._v = v; } };
+    if (rejouer > 0) { rejouer--; await fn(tx); }       // 1er essai « perdu » (Firebase rejoue la transaction)
+    tx._v = null; await fn(tx); store.u1 = Object.assign({}, store.u1, tx._v);
+  };
+  const ctx = vm.createContext(Object.assign({ console, setTimeout: () => 0, clearTimeout() {}, JSON, Math, Date }, { globalThis: null }));
+  ctx.globalThis = ctx; Object.assign(ctx, win, { window: undefined, document: undefined });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'donjons/cloud.js'), 'utf8').replace("typeof window !== 'undefined' ? window : globalThis", 'globalThis'), ctx);
+  return { api: ctx.DjCloud, rejoue: n => { rejouer = n; }, nom };
+}
+(async () => {
+  store.u1 = { state: { fragments: 0 } };   // compte PTU existant (créé par le Coffre)
+  const a = appareil('A'), b = appareil('B');
+  a.api.demarrer(); let ra = await a.api.charger({ uid: 'u1' }); ok(ra.ok, 'A : chargement');
+  b.api.demarrer(); let rb = await b.api.charger({ uid: 'u1' }); ok(rb.ok, 'B : chargement');
+  DJ.gagnerFragments(a.api.etat(), 4); DJ.gagnerPO(a.api.etat(), 40); a.api.modifie();
+  DJ.gagnerFragments(b.api.etat(), 1); DJ.gagnerPO(b.api.etat(), 7); b.api.modifie();
+  a.rejoue(1); await a.api.enregistrer(true);          // A écrit (transaction rejouée une fois)
+  b.rejoue(2); await b.api.enregistrer(true);          // B écrit après A : doit fusionner, pas écraser (rejouée deux fois)
+  const fin = DJ.lire(store.u1.donjons);
+  ok(fin.fr.earned === 5 && store.u1.donjons.earned === 5, 'cloud : fragments A + B = 5, sans double comptage (' + fin.fr.earned + ')');
+  ok(fin.po === 47, 'cloud : PO A + B = 47 (' + fin.po + ')');
+  ok(store.u1.state && store.u1.state.fragments === 0, 'cloud : le champ « state » du Coffre n’est jamais touché');
+  // compte PTU inexistant : rien n'est écrit
+  const vide = {}; Object.keys(store).forEach(k => delete store[k]);
+  const c = appareil('C'); c.api.demarrer(); const rc = await c.api.charger({ uid: 'u1' }); ok(!rc.ok && rc.raison === 'ptu' && !store.u1, 'PTU sans compte : aucune écriture');
+  console.log(fails ? '\n✗ ' + fails + ' échec(s)' : '✅ Données Donjons : tous les tests passent'); process.exit(fails ? 1 : 0);
+})();
