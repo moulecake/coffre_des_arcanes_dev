@@ -898,7 +898,7 @@
     const st = r.state || {}; let ck = null;
     try { ck = r.clicker && r.clicker.json ? JSON.parse(r.clicker.json) : null; } catch (e) {}
     const sp = (ck && ck.sp) || {}; ext.rang = Math.max(1, sp.rank | 0 || 1); ext.ecole = ECOLES[sp.school] ? sp.school : null;   // rang et école : ceux du Clicker
-    ext.frCoffre = st.fragments || 0; ext.claimed = st.donjonsClaimed || 0; ext.cast = ck && ck.st ? (ck.st.cast || 0) : null;   // sorts lancés au Grimoire (commandes)
+    ext.pseudo = st.pseudo || ext.pseudo || ''; ext.frCoffre = st.fragments || 0; ext.claimed = st.donjonsClaimed || 0; ext.cast = ck && ck.st ? (ck.st.cast || 0) : null;   // sorts lancés au Grimoire (commandes)
     const inv = st.inventory || {};   // inventaire du Coffre (obj-NNNN, chromatique obj-NNNNc = même objet, ancien slug)
     ext.nb = {}; Object.keys(inv).filter(k => inv[k] > 0).forEach(k => { const m = /^(obj-\d{4})c?$/.exec(k), id = m ? m[1] : (typeof objetDeSlug === 'function' ? objetDeSlug(k) : null); if (id && byId[id]) ext.nb[id] = (ext.nb[id] || 0) + inv[k]; });
     ext.coll = Object.keys(ext.nb);
@@ -1072,52 +1072,104 @@
     const cout = e.prix + 2 * FO.prixPnj(fosseNiv); if (etat().po < cout) return;
     const dj = FO.duJour(jour, ctxDefis().chapitre), cb = FO.creature(dj.id), N = FO.NIVEAUX[fosseNiv];
     ouvrir('Descendre dans la Fosse', '<div class="f-recap"><div class="fleau-portrait petit"><div class="halo"></div><div class="fleau-gly">' + portraitBoss(dj.id, '#f97316') + '</div></div><div><b>' + esc(cb.nom) + '</b><div class="infos" style="margin:4px 0 0">' + bulle(N.nom, 'or') + bulle('Phase 2 · ' + FO.MECA[dj.meca[1]].nom, '') + bulle('Phase 3 · ' + FO.MECA[dj.meca[2]].nom, '') + '</div></div></div>'
-      + '<ol class="etapes"><li><b>Le boss annonce son prochain coup</b> (et qui il vise).</li><li><b>Vous choisissez une action</b> : attaquer, protéger un allié, soigner, ou lancer le trait d’un allié. Un <em>conseil</em> vous guide.</li><li><b>Vos deux alliés frappent seuls.</b> Le boss change de phase à 66 % puis à 33 % de ses PV.</li></ol>'
+      + (fosseNiv === 0 ? '<ol class="etapes"><li><b>Chacun joue à son tour</b>, dans l’ordre d’initiative affiché sous la scène.</li><li><b>Vous ne jouez que votre mage</b> : attaquer, protéger, soigner ou attaque spéciale. En Novice, un <em>conseil</em> vous guide.</li><li><b>Vos alliés jouent seuls</b>, mais vous pouvez leur donner un <b>ordre</b> à chaque tour. Le boss change de phase à 66 % puis à 33 % de ses PV.</li></ol>' : '')
       + '<div class="infos">' + bulle('Égide ' + e.prix + ' PO', 'vio', 'po', '#c4b5fd') + bulle('2 étudiants ' + (2 * FO.prixPnj(fosseNiv)) + ' PO', '', 'po', '#cbd5e1') + (e.rattrapage ? bulle('seconde chance (×2)', 'ko') : '') + (e.test ? bulle('test illimité (PTU)', 'cy') : '') + '</div>'
       + '<p class="dim sm">Le combat se joue d’une traite : quitter la page compte comme une défaite.</p><div class="mpied"><button class="btn" data-fermer>Annuler</button><button class="btn pri" data-oui>Descendre · ' + cout + ' PO</button></div>',
       { click: ev => { if (!ev.target.closest('[data-oui]')) return; fermer();
       etat().po -= cout; FO.entrer(etat().defis, jour, fosseNiv, e.rattrapage); DF.noterJour(etat().defis, Date.now(), 'fosse'); DJ.stat(etat(), 'fosse.entree.' + FO.NIVEAUX[fosseNiv].k); DJ.stat(etat(), 'achat.fosse', cout); sauver();
       const allies = fossePnj.map(k => FO.pnj(fosseNiv, k)).map(a => Object.assign(a, { f: FO.voile(a.f, FO.NIVEAUX[fosseNiv].plafond) }));
-      fosse = { c: new FO.Combat(FO.bossDe(dj.id, fosseNiv, dj.meca), [{ nom: 'Vous', f, joueur: true }].concat(allies)), n: fosseNiv, jour, sous: null, lu: 0 };
-      Son.coup(); rDefis(); window.scrollTo(0, 0); } });
+      fosse = { c: new FO.Combat(FO.bossDe(dj.id, fosseNiv, dj.meca), [{ nom: (ext.pseudo || 'Mage') + ' (vous)', f, joueur: true }].concat(allies)), n: fosseNiv, jour, sous: null, file: [], ev: null, novice: fosseNiv === 0 };
+      Son.coup(); window.scrollTo(0, 0); fileFosse(fosse.c.demarrer()); } });
   }
-  // ---- COMBAT : lecture en 3 temps — 1) ce que prépare le boss (+ conseil), 2) votre équipe, 3) votre action ----
-  const ACT_F = { attaquer: ['Attaquer', 'frapper le boss'], proteger: ['Protéger', 'prendre le coup d’un allié · DEF +2'], objet: ['Soigner', 'un soin de la besace, sur le plus blessé'], trait: ['Trait d’allié', 'un allié frappe fort · 1 fois chacun'] };
-  const COUP_F = { frappe: ['Frappe', 'un coup'], charge: ['Charge', 'dégâts doublés'], balayage: ['Balayage', 'toute l’équipe'], souffle: ['Souffle', 'jet de sauvegarde pour tous'] };
-  function conseilF(C) {
-    const k = C.actionAuto(), m = C.eq[k.cible], n = m ? m.nom.split(',')[0] : '';
-    return { k, txt: k.type === 'proteger' ? 'Protégez ' + n + ' : la charge est pour lui.' : k.type === 'objet' ? 'Quelqu’un est très blessé : soignez.' : k.type === 'trait' ? (C.boss.faiblesse.includes(m.trait) ? n + ' connaît son point faible : lancez son trait !' : 'Le boss faiblit : lancez le trait de ' + n + '.') : 'Rien de dangereux : frappez !' };
+  // ---- COMBAT (v2, tour par tour) : scène « visual novel » qui change de couleur à chaque phase, ordre d'initiative, cartes d'équipe qui
+  // s'illuminent quand elles agissent et tremblent / rougissent quand elles sont touchées, dés animés pour VOS jets, ordres aux alliés.
+  // Les évènements du moteur sont joués un par un (file) ; toucher la scène accélère.
+  const COUP_F = { frappe: 'Frappe', charge: 'Charge ×2', balayage: 'Balayage', souffle: 'Souffle' };
+  const PH_TEINTE = { 1: '#f5c08a', 2: '#fb923c', 3: '#f87171' };
+  const ACT_F = { attaquer: ['Attaquer', 'frapper le boss'], proteger: ['Protéger', 'prendre le coup d’un allié'], soigner: ['Soigner', 'un soin de la besace'], special: ['Attaque spéciale', 'avantage + 1 dé'] };
+  const DUREE_EV = { att: 1000, soin: 800, garde: 750, phase: 2000, annonce: 1100, ordre: 900, obeit: 700, refus: 1000, recharge: 900, regen: 800, ko: 1000, jds: 650, fin: 700, tour: 380, round: 450, 'a-vous': 0 };
+  function fileFosse(evts) { if (!evts) return; fosse.file = fosse.file.concat(evts); if (!fosse.ev) suiteFosse(); }
+  function suiteFosse() {
+    if (!fosse) return; const ev = fosse.file.shift();
+    if (!ev) { fosse.ev = null; fosse.vite = false; rDefis(); return; }
+    fosse.ev = ev; rDefis(); const d = (DUREE_EV[ev.t] == null ? 600 : DUREE_EV[ev.t]) * (fosse.vite ? 0.25 : 1);
+    if (ev.t === 'att' && ev.src === 0 && !fosse.vite) {   // VOS jets : le dé de l'Expédition
+      lancerDe({ des: ev.des, n: ev.d, mode: ev.mode, crit: ev.d === 20 ? 'ok' : ev.d === 1 ? 'ko' : null, cl: ev.touche ? 'ok' : 'ko', verdict: (ev.touche ? (ev.crit ? 'Critique ! ' : 'Touché ! ') + '−' + ev.deg + ' PV' : 'Raté') + ' · ' + ev.d + ' + ' + ev.atq + ' = ' + ev.total + ' contre DEF ' + ev.def }, () => setTimeout(suiteFosse, 350));
+      return; }
+    if (ev.t === 'att') (ev.touche ? Son.coup : Son.echec)(); else if (ev.t === 'phase') Son.albinos(); else if (ev.t === 'soin' || ev.t === 'recharge') Son.reussite();
+    setTimeout(suiteFosse, d);
   }
+  const nomF = m => m.nom.split(',')[0];
   function combatFosse() {
-    const C = fosse.c, b = C.boss, moi = C.eq[0];
-    if (C.fin) return finFosse();
-    const barre = (v, m, cls) => '<div class="barre ' + (cls || '') + '"><i style="transform:scaleX(' + Math.max(0, v / m).toFixed(3) + ')"></i></div>';
-    const a = C.annonce, vise = a.type === 'frappe' || a.type === 'charge' ? (C.eq[a.cible].ko ? null : a.cible) : null, cs = conseilF(C), choix = fosse.sous;
-    const meca = [2, 3].filter(ph => b.phase >= ph).map(ph => bulle(FO.MECA[b.meca[ph - 1]].nom, 'ko')).join('');
-    // 1) le boss
-    let h = '<article class="pane defi-pane fosse combat">'
-      + '<div class="f-boss"><div class="fleau-portrait petit"><div class="halo"></div><div class="fleau-gly">' + portraitBoss(b.id, '#f97316') + '</div></div><div class="f-boss-txt"><b class="or">' + esc(b.nom) + '</b>'
-      + '<div class="pips">' + [1, 2, 3].map(ph => '<i class="' + (ph < b.phase ? 'fait' : ph === b.phase ? 'ici' : '') + '">' + ph + '</i>').join('') + '<span>phase ' + b.phase + '/3 · tour ' + (C.tour + 1) + '</span></div>'
-      + barre(b.pv, b.pvMax, 'boss') + (meca ? '<div class="infos" style="margin:4px 0 0">' + meca + '</div>' : '') + '</div></div>'
-      + '<div class="intention"><span class="lbl-m" style="margin:0">Il prépare</span><b>' + COUP_F[a.type][0] + (vise != null ? ' sur ' + esc(C.eq[vise].nom.split(',')[0]) : '') + '</b><small>' + COUP_F[a.type][1] + '</small>'
-      + '<div class="conseil"><i>ᛟ</i>' + esc(cs.txt) + '</div></div>';
-    // 2) l'équipe (en mode « choisir un allié », les cartes deviennent des boutons)
-    const cible = m => choix && m.i > 0 && !m.ko && (choix === 'proteger' || !m.traitUtilise);
-    h += (choix ? '<p class="choisir">' + (choix === 'proteger' ? 'Qui protéger ? Touchez un allié.' : 'Quel allié lance son trait ? Touchez-le.') + '</p>' : '') + '<div class="equipe">'
-      + C.eq.map(m => { const tag = cible(m) ? 'button' : 'div';
-        return '<' + tag + ' class="membre' + (m.joueur ? ' moi' : '') + (m.ko ? ' ko' : '') + (vise === m.i ? ' vise' : '') + (cible(m) ? ' cible' : '') + '"' + (cible(m) ? ' data-f-act="' + choix + '" data-f-cible="' + m.i + '"' : '') + '>'
-          + '<b>' + esc(m.nom.split(',')[0]) + (vise === m.i ? ' <span class="cible-ic">visé</span>' : '') + '</b>' + barre(m.pv, m.pvMax) + '<small>' + (m.ko ? 'hors de combat' : m.pv + ' / ' + m.pvMax + ' PV') + (m.trait ? ' · trait « ' + T_(m.trait) + ' »' + (m.traitUtilise ? ' (utilisé)' : '') : '') + '</small></' + tag + '>'; }).join('') + '</div>';
-    // 3) les actions (la conseillée brille)
-    if (choix) h += '<button class="btn" data-f-sous="" style="width:100%;margin-top:8px">Annuler</button>';
-    else { const dispo = { attaquer: true, proteger: C.eq.some(m => m.i > 0 && !m.ko), objet: !!C.soinDispo(), trait: C.eq.some(m => m.i > 0 && !m.ko && !m.traitUtilise) };
-      h += '<span class="lbl-m">Votre action</span><div class="f-actions">' + Object.keys(ACT_F).map(k => { const dir = k === 'proteger' || k === 'trait', on = cs.k.type === k;
-        return '<button class="f-act' + (on ? ' conseil' : '') + '" ' + (dir ? 'data-f-sous="' + k + '"' : 'data-f-act="' + k + '"') + (dispo[k] ? '' : ' disabled') + '><b>' + ACT_F[k][0] + '</b><small>' + ACT_F[k][1] + (k === 'attaquer' ? ' · dé ' + moi.f.de : '') + '</small>' + (on ? '<span class="badge-c">conseillé</span>' : '') + '</button>'; }).join('') + '</div>'; }
-    // journal du dernier tour, coloré (vert = coups portés, rouge = coups reçus)
-    const L = C.log, deb = L.map(l => /^— Tour/.test(l)).lastIndexOf(true), tour = deb >= 0 ? L.slice(deb + 1) : L;
-    h += '<details class="journal-f"' + (C.tour ? ' open' : '') + '><summary>' + (C.tour ? 'Dernier tour' : 'Début du combat') + '</summary>' + tour.map(l => '<div class="journal-l ' + (/rate|manque|tient bon/.test(l) ? '' : new RegExp('^(Vous|' + C.eq.slice(1).map(m => m.nom.split(',')[0]).join('|') + ').* touche ').test(l) || /déchaîne|récupère/.test(l) ? 'bon' : /: −\d+ PV|hors de combat|désavantage/.test(l) ? 'mal' : '') + '">' + esc(l) + '</div>').join('') + '</details>'
-      + '<details class="aide-f"><summary>Comment jouer ?</summary><p><b>Attaquer</b> : vous frappez le boss. <b>Protéger</b> : vous prenez à la place d’un allié le coup qui le vise (votre DEF +2). <b>Soigner</b> : un soin de votre besace sur le membre le plus blessé. <b>Trait d’allié</b> : l’allié frappe avec l’avantage et un dé de plus (deux s’il touche le point faible), et vous aussi ; une fois par allié. Si vous tombez, le combat est perdu ; un allié à terre ne frappe plus.</p></details>'
-      + '</article>';
-    return h;
+    const C = fosse.c, b = C.boss, ev = fosse.ev || {}, anim = !!fosse.ev, sous = fosse.sous;
+    if (C.fin && !anim) return finFosse();
+    const qui = ev.t === 'tour' ? ev.qui : ev.src != null ? ev.src : C.attente && !anim ? 0 : null, touche = ev.t === 'att' && ev.touche ? ev.cib : null;
+    const a = C.annonce, vise = (a.type === 'frappe' || a.type === 'charge') && C.eq[a.cible] && !C.eq[a.cible].ko ? a.cible : null, tous = a.type === 'balayage' || a.type === 'souffle';
+    const cs = fosse.novice && C.attente && !anim ? C.conseil() : null, col = PH_TEINTE[b.phase];
+    const barre = (v, m) => '<div class="barre"><i style="transform:scaleX(' + Math.max(0, v / m).toFixed(3) + ')"></i></div>';
+    // --- la scène ---
+    let h = '<div class="scene-vn fosse-vn"><div class="scene-fond ciel-fosse fp' + b.phase + '" data-f-vite>' + G.decor('fosse', col) + '<div class="brume"></div>'
+      + '<div class="hud"><div class="pv boss">' + barre(b.pv, b.pvMax) + '<small>' + esc(b.nom) + '</small></div><div class="droite"><div class="pips">' + [1, 2, 3].map(n => '<i class="' + (n < b.phase ? 'fait' : n === b.phase ? 'ici' : '') + '">' + n + '</i>').join('') + '</div><small>tour ' + Math.max(1, C.tour) + '</small></div></div>'
+      + '<div class="creature fosse-cr' + (touche === 'B' ? ' touche' : '') + (qui === 'B' ? ' agit' : '') + '"><div class="halo"></div>' + portraitBoss(b.id, col) + (touche === 'B' ? '<span class="flottant">−' + ev.deg + '</span>' : '') + '</div>'
+      + (C.fin ? '' : '<div class="intention-vn' + (a.type === 'charge' ? ' fort' : '') + '"><small>prépare</small><b>' + COUP_F[a.type] + '</b><span>' + (tous ? 'toute l’équipe' : vise != null ? '→ ' + esc(nomF(C.eq[vise])) : '') + '</span></div>')
+      + (b.phase > 1 ? '<div class="meca-vn">' + [2, 3].filter(n => b.phase >= n).map(n => '<span>' + FO.MECA[b.meca[n - 1]].nom + '</span>').join('') + '</div>' : '')
+      + (ev.t === 'phase' ? '<div class="phase-ban"><b>Phase ' + ev.n + '</b><span>' + FO.MECA[ev.meca].nom + '</span><small>' + esc(FO.MECA[ev.meca].txt) + '</small></div>' : '')
+      + '</div></div>';
+    // --- l'ordre d'initiative ---
+    h += '<div class="initiative">' + C.ordre.map((k, n) => { const m = k === 'B' ? null : C.eq[k];
+      return '<span class="' + (n === C.pos ? 'ici ' : '') + (k === 'B' ? 'boss' : m.joueur ? 'moi' : '') + (m && m.ko ? ' ko' : '') + '">' + esc(k === 'B' ? b.nom.replace(/^(Le |La |L’)/, '') : m.joueur ? 'Vous' : nomF(m)) + '</span>'; }).join('<i>›</i>') + '</div>';
+    // --- l'équipe ---
+    const cibleOk = m => { if (!sous || m.ko) return false;
+      if (sous.etape === 'qui') return m.i > 0 && (sous.type !== 'special' || m.spe) && (sous.type !== 'soigner' || m.fioles > 0);
+      if (sous.type === 'proteger') return m.i !== (sous.qui == null ? 0 : sous.qui);
+      if (sous.type === 'soigner') return m.pv < m.pvMax; return false; };
+    h += (sous ? '<p class="choisir">' + esc(sous.invite) + '</p>' : '') + '<div class="equipe-f">' + C.eq.map(m => {
+      const ok = cibleOk(m), tag = ok ? 'button' : 'div', soin = ev.t === 'soin' && ev.cib === m.i, garde = C.eq.find(x => !x.ko && x.garde === m.i && x.i !== m.i);
+      return '<' + tag + ' class="carte-f' + (m.joueur ? ' moi' : '') + (m.ko ? ' ko' : '') + (qui === m.i ? ' agit' : '') + (touche === m.i ? ' touche' : '') + (soin ? ' soigne' : '') + (vise === m.i || (tous && !m.ko) ? ' vise' : '') + (ok ? ' cible' : '') + (sous && !ok ? ' grise' : '') + '"' + (ok ? ' data-fc="' + m.i + '"' : '') + '>'
+        + '<b>' + esc(nomF(m)) + '</b>' + barre(m.pv, m.pvMax) + '<small>' + (m.ko ? 'hors de combat' : m.pv + '/' + m.pvMax + ' PV') + '</small>'
+        + '<span class="etats"><i class="spe' + (m.spe ? ' pret' : '') + '" title="' + (m.spe ? 'attaque spéciale prête' : 'attaque spéciale : se recharge sur un 6 (d6)') + '">✦</i>' + (garde ? '<i class="bouclier" title="protégé par ' + esc(nomF(garde)) + '">⛉</i>' : '') + (m.ordre ? '<i class="ordre-ic" title="ordre reçu">!</i>' : '') + (!m.joueur ? '<i class="fio" title="fiole de soin">' + m.fioles + '</i>' : '') + '</span>'
+        + (touche === m.i ? '<span class="flottant">−' + ev.deg + '</span>' : '') + (soin ? '<span class="flottant vert">+' + ev.v + '</span>' : '') + '</' + tag + '>'; }).join('') + '</div>';
+    // --- le texte (comme l'Expédition) ---
+    const plaque = qui === 'B' ? b.nom : qui != null && C.eq[qui] ? (qui === 0 ? 'Vous' : nomF(C.eq[qui])) : ev.t === 'phase' ? 'Phase ' + ev.n : '';
+    const texte = anim ? (ev.txt || C.texteAnnonce()) : C.fin ? '' : 'À vous de jouer. ' + C.texteAnnonce();
+    h += '<div class="dialogue-f"><span class="plaque' + (qui === 'B' ? ' ko' : '') + '">' + esc(plaque || 'La Fosse') + '</span><div class="texte">' + esc(texte) + '</div>' + (cs ? '<div class="conseil"><i>ᛟ</i>' + esc(cs.txt) + '</div>' : '') + '</div>';
+    // --- vos actions (seulement à votre tour) ---
+    if (C.attente && !anim && !C.fin) {
+      const moi = C.eq[0];
+      if (sous && sous.etape === 'ordre') h += '<div class="f-actions">' + [['attaquer', 'Attaquez !'], ['proteger', 'Protégez !'], ['soigner', 'Soignez !'], ['special', 'Attaque spéciale !']].map(([k, l]) => {
+          const dispo = k === 'special' ? C.eq.some(m => m.i > 0 && !m.ko && m.spe) : k === 'soigner' ? C.eq.some(m => m.i > 0 && !m.ko && m.fioles > 0) : C.eq.some(m => m.i > 0 && !m.ko);
+          return '<button class="f-act ordre" data-fot="' + k + '"' + (dispo ? '' : ' disabled') + '><b>' + l + '</b></button>'; }).join('') + '<button class="btn large" data-fx>Annuler</button></div>';
+      else if (sous) h += '<div class="f-actions">' + (sous.etape === 'qui' && sous.type === 'special' && C.eq.filter(m => m.i > 0 && !m.ko && m.spe).length > 1 ? '<button class="f-act ordre large" data-fq="tous"><b>Les deux alliés</b></button>' : '') + '<button class="btn large" data-fx>Annuler</button></div>';
+      else { const dispo = { attaquer: true, proteger: C.eq.some(m => m.i > 0 && !m.ko), soigner: !!C.soinDispo(), special: moi.spe };
+        h += '<div class="f-actions">' + Object.keys(ACT_F).map(k => '<button class="f-act' + (cs && cs.a.type === k ? ' conseil' : '') + '" data-fa="' + k + '"' + (dispo[k] ? '' : ' disabled') + '><b>' + ACT_F[k][0] + '</b><small>' + (k === 'attaquer' ? 'dé ' + moi.f.de : k === 'special' && !moi.spe ? 'se recharge sur un 6' : k === 'soigner' && !dispo.soigner ? 'aucun soin en besace' : ACT_F[k][1]) + '</small>' + (cs && cs.a.type === k ? '<span class="badge-c">conseillé</span>' : '') + '</button>').join('')
+          + '<button class="f-act ordre large" data-fo' + (C.ordreDonne ? ' disabled' : '') + '><b>Ordre</b><small>' + (C.ordreDonne ? 'ordre donné pour ce tour' : 'gratuit · un par tour · les alliés peuvent préférer leur stratégie') + '</small></button></div>'; }
+    } else if (anim) h += '<p class="dim sm" style="text-align:center;margin:10px 0">Touchez la scène pour accélérer.</p>';
+    // --- historique (fermé à chaque action) ---
+    h += '<details class="journal-f"><summary>Historique</summary>' + C.log.slice(-30).map(l => '<div class="journal-l' + (/^— /.test(l) ? ' t' : '') + '">' + esc(l) + '</div>').join('') + '</details>';
+    return '<article class="pane defi-pane fosse combat">' + h + '</article>';
+  }
+  // clics du combat
+  function clicCombat(e) {
+    const C = fosse && fosse.c; if (!C) return false;
+    if (e.target.closest('[data-f-vite]') && fosse.ev) { fosse.vite = true; return true; }
+    if (fosse.ev || !C.attente) return !!e.target.closest('.fosse.combat');
+    const jouer = act => { fosse.sous = null; fileFosse(C.jouer(act)); };
+    const fa = e.target.closest('[data-fa]'); if (fa) { const k = fa.dataset.fa;
+      if (k === 'attaquer' || k === 'special') { jouer({ type: k }); return true; }
+      if (k === 'proteger') { const ok = C.eq.filter(m => m.i > 0 && !m.ko); if (ok.length === 1) jouer({ type: k, cible: ok[0].i }); else { fosse.sous = { type: k, etape: 'cible', invite: 'Qui protéger ? Touchez un allié.' }; rDefis(); } return true; }
+      if (k === 'soigner') { fosse.sous = { type: k, etape: 'cible', invite: 'Qui soigner ? Touchez une carte.' }; rDefis(); return true; } }
+    if (e.target.closest('[data-fo]')) { fosse.sous = { etape: 'ordre', invite: 'Quel ordre donner ?' }; rDefis(); return true; }
+    if (e.target.closest('[data-fx]')) { fosse.sous = null; rDefis(); return true; }
+    const fot = e.target.closest('[data-fot]'); if (fot) { const k = fot.dataset.fot;
+      if (k === 'attaquer') { fosse.sous = null; fileFosse(C.ordonner({ type: k, qui: 'tous' })); return true; }
+      fosse.sous = { type: k, etape: 'qui', ordre: true, invite: k === 'special' ? 'Quel allié lance son attaque spéciale ?' : 'Quel allié reçoit l’ordre ?' }; rDefis(); return true; }
+    const fq = e.target.closest('[data-fq]'); if (fq && fosse.sous) { fosse.sous = null; fileFosse(C.ordonner({ type: 'special', qui: 'tous' })); return true; }
+    const fc = e.target.closest('[data-fc]'); if (fc && fosse.sous) { const i = +fc.dataset.fc, s = fosse.sous;
+      if (s.ordre && s.etape === 'qui') { if (s.type === 'special') { fosse.sous = null; fileFosse(C.ordonner({ type: 'special', qui: i })); return true; }
+        fosse.sous = { type: s.type, etape: 'cible', ordre: true, qui: i, invite: (s.type === 'proteger' ? 'Qui ' + nomF(C.eq[i]) + ' doit-il protéger ?' : 'Qui ' + nomF(C.eq[i]) + ' doit-il soigner ?') }; rDefis(); return true; }
+      if (s.ordre) { fosse.sous = null; fileFosse(C.ordonner({ type: s.type, qui: s.qui, cible: i })); return true; }
+      jouer({ type: s.type, cible: i }); return true; }
+    return false;
   }
   function finFosse() {
     const C = fosse.c, win = C.fin === 'victoire';
@@ -1149,11 +1201,7 @@
     const fp = e.target.closest('[data-f-pnj]'); if (fp) { const i = +fp.dataset.fPnj, autre = fossePnj[1 - i]; let k = (fossePnj[i] + 1) % 6; if (k === autre) k = (k + 1) % 6; fossePnj[i] = k; rDefis(); return; }
     if (e.target.closest('[data-f-mage]')) { curseurSet = 'fosse'; aller('mage'); return; }
     if (e.target.closest('[data-f-entrer]')) { entrerFosse(); return; }
-    const fs = e.target.closest('[data-f-sous]'); if (fs && fosse) { const k = fs.dataset.fSous || null, C = fosse.c;
-      const ok = k ? C.eq.filter(m => m.i > 0 && !m.ko && (k === 'proteger' || !m.traitUtilise)) : [];
-      if (ok.length === 1) { if (C.agir({ type: k, cible: ok[0].i })) Son.coup(); fosse.sous = null; rDefis(); return; }   // un seul allié possible : pas d'étape de choix
-      fosse.sous = k; rDefis(); return; }
-    const fa = e.target.closest('[data-f-act]'); if (fa && fosse) { if (fosse.c.agir({ type: fa.dataset.fAct, cible: fa.dataset.fCible == null ? undefined : +fa.dataset.fCible })) { fosse.sous = null; Son.coup(); } rDefis(); return; }
+    if (fosse && clicCombat(e)) return;
     if (e.target.closest('[data-f-retour]')) { fosse = null; rDefis(); return; }
     if (e.target.closest('[data-antre-recl]')) { reclamerAntre(); return; }
     if (e.target.closest('[data-antre-ill]')) {
