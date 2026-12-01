@@ -531,6 +531,11 @@
       + (o ? img(o) + (o.harmonisation !== false ? '<span class="h">H</span>' : '') + (cd ? '<span class="cd">⏳</span>' : '') : '<span class="vide">' + G.SLOT[ic]('#7c8aa0') + '</span>') + (lk ? BADGE_LK : '') + '<span class="lbl">' + lbl + '</span></button>';
   }
   const setIcone = s => { const o = byId[s.icone] || byId[SL.map(k => s.eq[k]).find(Boolean)] || byId[s.besace[0]]; return o ? '<img src="../data/svg/' + o.id + '.svg#fige" alt="" style="--rc:' + RC[o.rarete] + '">' : ''; };
+  // PANOPLIES (Défis, 2026-12-01) : chaque équipement enregistré a une ou plusieurs catégories (Donjon, Fosse, Arène) ; le curseur filtre la liste.
+  const CAT_SET = [['donjon', 'Donjon'], ['fosse', 'Fosse'], ['arene', 'Arène']];
+  const catsDe = s => Array.isArray(s.cat) && s.cat.length ? s.cat : ['donjon'];
+  let curseurSet = 'donjon';
+  const chipsCat = cats => '<div class="chips-cat">' + CAT_SET.map(([k, l]) => '<button data-cat="' + k + '" class="' + (cats.includes(k) ? 'on' : '') + '" aria-pressed="' + cats.includes(k) + '">' + l + '</button>').join('') + '</div>';
   function rMage() {
     const e = equip(), f = fiche(), nLk = enTuto ? 0 : Object.values(S.lk).filter(Boolean).length;
     const med = (v, l, sous) => '<div class="medaillon"><b>' + v + '</b><span>' + l + '</span><small>' + sous + '</small></div>';
@@ -540,11 +545,11 @@
       + '<div class="pane" id="poupee-pane"><div class="mage-barre"><h2>Équipement</h2><span class="aide-lk" data-info="<b>Verrouiller un emplacement</b><br>Restez appuyé sur un emplacement pour le verrouiller (ou le déverrouiller) : il ne peut plus être changé par erreur, et « Tout retirer » le laisse en place.">' + CADENAS(nLk > 0) + (nLk ? nLk + ' verrouillé' + (nLk > 1 ? 's' : '') : 'appui long : verrouiller') + '</span></div>'
       + '<div class="poupee" id="poupee"><div class="sil">' + SILHOUETTE + '</div>' + POUPEE.map(([k, cls, lbl, ic]) => slotHtml(k, cls, lbl, ic, e[k])).join('') + '</div>'
       + '<div class="besace" id="besace">' + [0, 1, 2].map(i => slotHtml('b' + i, '', 'Besace', 'besace', e.besace[i])).join('') + '</div>'
-      + '<div class="effets" style="justify-content:center;margin-top:18px"><span class="tag' + (f.harmo > 3 ? ' ko' : ' or') + '" data-info="Objets harmonisés (H) : 3 au maximum.">harmonisés ' + f.harmo + ' / 3</span><span class="tag">' + (ECOLES[S.ecole] ? '★ ' + ECOLES[S.ecole] : 'sans école') + '</span>'
+      + '<div class="effets" style="justify-content:center;margin-top:18px"><span class="tag' + (f.harmo > 3 ? ' ko' : ' or') + '" data-info="Objets harmonisés (H) : 3 au maximum.">harmonisés ' + f.harmo + ' / 3</span><span class="tag">' + (ECOLES[S.ecole] ? '★ ' + ECOLES[S.ecole] : 'sans école') + '</span>' + (window.DjFosse ? '<span class="tag vio" data-info="<b>Puissance</b><br>Résumé de la force de votre Mage (attaque, défense, JdS, PV, traits). Elle ouvre les niveaux de la Fosse et sert au Voile égalisateur.">Puissance ' + DjFosse.puissance(f) + '</span>' : '')
       + '<button class="tag" data-act="couleur-de" style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;display:inline-block">' + G.D20(couleurDe()) + '</i>dé : ' + (dEc ? 'mon école' : 'neutre') + '</button>' + [...f.traits].map(t => '<span class="b-trait">' + T(t) + '</span>').join('') + '</div>'
       + '<p class="erreur">' + esc(f.erreurs.join(' · ')) + '</p></div>'
-      + '<div class="pane" id="sets-pane"><h2>Mes équipements</h2><div class="sets" id="sets">' + (S.sets.map((s, i) => { const ids = SL.map(k => s.eq[k]).filter(Boolean).concat(s.besace), att = Math.max(0, ...ids.map(recharge));
-        return '<button class="set' + (att ? '' : ' ok') + '" data-set="' + i + '">' + setIcone(s) + '<span>' + esc(s.nom) + '<small>' + (att ? '⏳ ' + att + ' h' : 'disponible') + ' · ' + ids.length + ' obj.</small></span></button>'; }).join('') || '<span class="dim sm">Enregistrez plusieurs équipements pour enchaîner les sorties sur l’Île Maudite.</span>') + '</div>'
+      + '<div class="pane" id="sets-pane"><h2>Mes équipements</h2><div class="curseur-set" role="tablist">' + CAT_SET.map(([k, l]) => '<button role="tab" data-cs="' + k + '" class="' + (curseurSet === k ? 'on' : '') + '">' + l + ' <small>' + S.sets.filter(s => catsDe(s).includes(k)).length + '</small></button>').join('') + '</div><div class="sets" id="sets">' + (S.sets.map((s, i) => [s, i]).filter(([s]) => catsDe(s).includes(curseurSet)).map(([s, i]) => { const ids = SL.map(k => s.eq[k]).filter(Boolean).concat(s.besace), att = Math.max(0, ...ids.map(recharge));
+        return '<button class="set' + (att ? '' : ' ok') + '" data-set="' + i + '">' + setIcone(s) + '<span>' + esc(s.nom) + '<small>' + (att ? '⏳ ' + att + ' h' : 'disponible') + ' · ' + ids.length + ' obj.</small></span></button>'; }).join('') || '<span class="dim sm">' + (curseurSet === 'donjon' ? 'Enregistrez plusieurs équipements pour enchaîner les sorties sur l’Île Maudite.' : 'Aucun équipement rangé dans « ' + CAT_SET.find(c => c[0] === curseurSet)[1] + ' ». Enregistrez celui que vous portez, ou ajoutez cette catégorie à un équipement existant.') + '</span>') + '</div>'
       + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn mini" data-act="set">+ Enregistrer cet équipement</button><button class="btn mini" data-act="vider">Tout retirer' + (nLk ? ' (sauf verrouillés)' : '') + '</button></div></div>'
       + '<div class="pane" id="porte"><h2>Équipement porté</h2><div class="equipe-liste">' + (lignes.map(([k, o]) => '<button class="eq-ligne" data-slot="' + k + '" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b>' + esc(o.nom) + '</b><span>' + NOM_SLOT(k) + ' · ' + o.rarete + (o.harmonisation !== false ? ' · H' : '') + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span><span class="bonus">'
         + (k[0] === 'b' && k.length === 2 ? '' : bonusDe(o, k).map(b => '<span class="b-stat">' + b + '</span>').join('')) + o.quete.traits.map(t => '<span class="b-trait">' + T(t) + '</span>').join('') + '</span></button>').join('') || '<p class="dim sm">Touchez un emplacement pour équiper un objet.</p>') + '</div></div>';
@@ -554,6 +559,7 @@
     const a = e.target.closest('[data-act]'), s = e.target.closest('[data-slot]'), st = e.target.closest('[data-set]');
     if (s) { if (appuiLongFait) { appuiLongFait = false; return; } if (s.classList.contains('slot') && verrouille(s.dataset.slot)) { info(s, '<b>Emplacement verrouillé</b><br>Restez appuyé dessus pour le déverrouiller.'); return; } if (verrouille(s.dataset.slot)) { info(s, '<b>Emplacement verrouillé</b><br>Déverrouillez-le d’un appui long sur la poupée.'); return; } choisirObjet(s.dataset.slot); return; }
     if (st) { ouvrirSet(+st.dataset.set); return; }
+    const cs = e.target.closest('[data-cs]'); if (cs) { curseurSet = cs.dataset.cs; rMage(); return; }
     if (!a) return;
     switch (a.dataset.act) {
       case 'vider': confirmer('Tout retirer', 'Retirer tous les objets de votre Mage' + (nbLk() ? ', sauf les emplacements verrouillés' : '') + ' ?', 'Tout retirer', () => {
@@ -609,21 +615,24 @@
     if (S.sets.length >= 8) { ouvrir('Mes équipements', '<p>8 équipements au maximum. Supprimez-en un pour en enregistrer un nouveau.</p>'); return; }
     const objs = objetsEquipes(); if (!objs.length) { ouvrir('Mes équipements', '<p>Équipez d’abord au moins un objet.</p>'); return; }
     const pris = S.sets.map(s => s.nom), libres = NOMS_SET.filter(n => !pris.includes(n)), tirer = () => (libres.length ? libres : NOMS_SET)[Math.floor(Math.random() * (libres.length || NOMS_SET.length))];
-    let icone = objs[0].id;
+    let icone = objs[0].id; const cats = [curseurSet];
     ouvrir('Enregistrer cet équipement', '<label class="lbl-m" for="set-nom">Nom de l’équipement</label><div class="champ"><input class="recherche" id="set-nom" maxlength="32" value="' + esc(tirer()) + '"><button class="btn" data-de title="Autre nom" aria-label="Proposer un autre nom">↻</button></div>'
-      + '<span class="lbl-m">Icône</span><div class="icones">' + objs.map(o => '<button data-ic="' + o.id + '" class="' + (o.id === icone ? 'on' : '') + '" style="--rc:' + RC[o.rarete] + '" aria-label="' + esc(o.nom) + '">' + img(o) + '</button>').join('') + '</div>'
+      + '<span class="lbl-m">Catégories (plusieurs possibles)</span>' + chipsCat(cats) + '<span class="lbl-m">Icône</span><div class="icones">' + objs.map(o => '<button data-ic="' + o.id + '" class="' + (o.id === icone ? 'on' : '') + '" style="--rc:' + RC[o.rarete] + '" aria-label="' + esc(o.nom) + '">' + img(o) + '</button>').join('') + '</div>'
       + '<div class="mpied"><button class="btn" data-fermer>Annuler</button><button class="btn pri" data-ok>Enregistrer</button></div>', {
       click: e => {
         if (e.target.closest('[data-de]')) { $('set-nom').value = tirer(); return; }
+        const ct = e.target.closest('[data-cat]'); if (ct) { const k = ct.dataset.cat, i = cats.indexOf(k); if (i >= 0 && cats.length > 1) cats.splice(i, 1); else if (i < 0) cats.push(k); document.querySelectorAll('.chips-cat button').forEach(b => { const on = cats.includes(b.dataset.cat); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
         const ic = e.target.closest('[data-ic]'); if (ic) { icone = ic.dataset.ic; document.querySelectorAll('.icones button').forEach(b => b.classList.toggle('on', b === ic)); return; }
-        if (e.target.closest('[data-ok]')) { const nom = $('set-nom').value.trim() || tirer(); S.sets.push({ nom, icone, eq: Object.assign({}, S.eq), besace: S.besace.slice() }); sauver(); fermer(); rMage(); }
+        if (e.target.closest('[data-ok]')) { const nom = $('set-nom').value.trim() || tirer(); S.sets.push({ nom, icone, cat: cats.slice(), eq: Object.assign({}, S.eq), besace: S.besace.slice() }); sauver(); fermer(); rMage(); }
       } });
   }
   function ouvrirSet(i) {
     const s = S.sets[i], objs = SL.map(k => s.eq[k]).filter(Boolean).concat(s.besace).map(id => byId[id]).filter(Boolean);
-    ouvrir(s.nom, '<div class="mpied haut"><button class="btn dng" data-suppr>Supprimer</button><button class="btn pri" data-equiper>Équiper</button></div>' + (nbLk() ? '<p class="sm" style="color:var(--or2);margin:-4px 0 10px">Le charger remplace tout, même les emplacements verrouillés, et retire les verrous.</p>' : '') + '<div class="equipe-liste">' + objs.map(o => '<div class="eq-ligne" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b>' + esc(o.nom) + '</b><span>' + o.rarete + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span></div>').join('') + '</div>'
+    ouvrir(s.nom, '<div class="mpied haut"><button class="btn dng" data-suppr>Supprimer</button><button class="btn pri" data-equiper>Équiper</button></div><span class="lbl-m">Catégories</span>' + chipsCat(catsDe(s)) + (nbLk() ? '<p class="sm" style="color:var(--or2);margin:-4px 0 10px">Le charger remplace tout, même les emplacements verrouillés, et retire les verrous.</p>' : '') + '<div class="equipe-liste">' + objs.map(o => '<div class="eq-ligne" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b>' + esc(o.nom) + '</b><span>' + o.rarete + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span></div>').join('') + '</div>'
       , {
       click: e => {
+        const ct = e.target.closest('[data-cat]'); if (ct) { const c = catsDe(s).slice(), k = ct.dataset.cat, j = c.indexOf(k); if (j >= 0 && c.length > 1) c.splice(j, 1); else if (j < 0) c.push(k); s.cat = c; sauver();
+          document.querySelectorAll('.chips-cat button').forEach(b => { const on = c.includes(b.dataset.cat); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); rMage(); return; }
         if (e.target.closest('[data-equiper]')) { S.eq = Object.assign({}, s.eq); S.besace = s.besace.slice(); S.lk = {}; sauver(); fermer(); rMage(); }
         if (e.target.closest('[data-suppr]')) confirmer('Supprimer « ' + s.nom + ' »', 'Supprimer cet équipement enregistré ? Vos objets ne sont pas touchés.', 'Supprimer', () => { S.sets.splice(i, 1); sauver(); rMage(); }, true);
       } });
@@ -921,7 +930,7 @@
   // Réservoir commun : antre/{lundi} (ptu_antre en PTU) = { degats, vac, parties }, lu au plus 1 fois par minute, incrémenté 1 fois par partie.
   // =====================================================================
   const DF = window.DjDefis;   // absent si la page est encore l'ancienne (mélange de versions) : l'onglet Défis ne s'affiche alors pas
-  const ctxDefis = () => { const c = cal(); return { saison: c.saison || 1, chapitre: c.chapitre || 1, fosseOuverte: false }; };
+  const ctxDefis = () => { const c = cal(); return { saison: c.saison || 1, chapitre: c.chapitre || 1, fosseOuverte: !!window.DjFosse }; };
   const antre = { sem: '', doc: null, prec: 0, lu: 0, err: false };
   let defisSel = 'antre', antreLecture = false, envoiEnCours = false;
   const refAntre = k => window.doc(window.db, CHANNEL.col('antre'), k);
@@ -959,13 +968,14 @@
   function rDefis() {
     const el = $('defis-corps'); if (!el || !DF) return; if (!charge) { el.innerHTML = ''; return; }
     lireAntre(); envoyerAntre();
+    const pane = defisSel === 'antre' ? paneAntre() : defisSel === 'fosse' && FO ? paneFosse() : paneScelle(defisSel);   // AVANT les portes : la fin d'un combat met à jour l'étiquette de la Fosse
     // porte de l'Antre : elle perd sa couleur du haut vers le bas à mesure que le Fléau est blessé (voile « saturation », une seule transformation)
     const ea = DF.etat(antre.doc, antre.prec, Date.now(), ctxDefis()), pa = Math.floor(ea.pct * 100);
     const porte = k => '<button class="porte ciel-' + k + (defisSel === k ? ' on' : '') + (k === 'antre' && ea.tombe ? ' terrasse' : '') + '" data-defi="' + k + '">' + G.decor(k, TEINTE_DEFI[k])
-      + (k === 'antre' ? '<i class="usure" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i><i class="usure voile" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i>' + (ea.tombe || !pa ? '' : '<i class="front" style="top:' + (ea.pct * 100).toFixed(1) + '%"></i>') + '<span class="vtag blesse">' + (ea.tombe ? 'terrassé' : pa + ' %') + '</span>' : '<span class="vtag scel">bientôt</span>')
+      + (k === 'antre' ? '<i class="usure" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i><i class="usure voile" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i>' + (ea.tombe || !pa ? '' : '<i class="front" style="top:' + (ea.pct * 100).toFixed(1) + '%"></i>') + '<span class="vtag blesse">' + (ea.tombe ? 'terrassé' : pa + ' %') + '</span>' : k === 'fosse' && FO ? '<span class="vtag' + (fosseJour().gagne ? ' fait">vaincu' : '">' + (fosseJour().essais ? 'tentée' : 'ouverte')) + '</span>' : '<span class="vtag scel">bientôt</span>')
       + '<b>' + PORTES_DEFIS[k][0] + '</b><span>' + PORTES_DEFIS[k][1] + '</span></button>';
     el.innerHTML = '<div class="portes defis">' + porte('fosse') + porte('antre') + '<div class="sep-joutes" aria-hidden="true"><i></i><span>⟡ Joutes ⟡</span><i></i></div>' + porte('arene') + '</div>'
-      + (defisSel === 'antre' ? paneAntre() : paneScelle(defisSel));
+      + pane;
   }
   function paneScelle(k) {
     const t = k === 'fosse' ? 'Chaque jour, une menace différente attend au fond de la Fosse. Vous y descendrez à trois : vous et deux mages engagés au Registre de la Tour (ou des étudiants soudoyés). Quatre niveaux, de Novice à Archimage.'
@@ -1006,6 +1016,88 @@
     + '<circle cx="50" cy="50" r="47" fill="url(#sc-g)" stroke="' + c + '" stroke-opacity=".5" stroke-width=".8"/><circle cx="50" cy="50" r="34" fill="none" stroke="' + c + '" stroke-opacity=".3" stroke-width=".6" stroke-dasharray="1 3"/>'
     + '<g class="sc-tour"><text font-size="7.4" font-family="serif" fill="' + c + '" fill-opacity=".7" letter-spacing="2.2"><textPath href="#sc-rond">ᚠᛚᛖᚨᚢ · ᛞᛖ · ᛚᚨ · ᛋᛖᛗᚨᛁᚾᛖ · ᚠᛚᛖᚨᚢ · ᛞᛖ · ᛚᚨ ·</textPath></text></g>'
     + [0, 90, 180, 270].map(a => '<path d="M50 1.5 l2 4 -2 2.6 -2 -2.6 z" fill="' + c + '" fill-opacity=".8" transform="rotate(' + a + ' 50 50)"/>').join('') + '</svg>';
+  // =====================================================================
+  // LA FOSSE (Défis, phase 3a) — boss du jour en équipe de 3 : vous + 2 alliés (étudiants soudoyés ; le Registre de la Tour viendra en 3b).
+  // Entrée payée = Égide (aucune recharge d'objet). 1 entrée par jour, + 1 rattrapage (×2) après une défaite. Combat : fosse.js (DjFosse).
+  // =====================================================================
+  const FO = window.DjFosse;
+  let fosseNiv = 0, fossePnj = [0, 1], fosse = null;   // fosse = { c: Combat, n, prix, sous } pendant le combat (non sauvegardé : quitter = défaite)
+  const fosseJour = () => FO.journee(etat().defis, DJ.jourCle(Date.now()));
+  const portraitBoss = (id, col) => { const c = FO.creature(id); return (G.FLEAU[id] || G.FAM[c && c.famille] || G.INCONNU)(col); };
+  function paneFosse() {
+    if (fosse) return combatFosse();
+    const jour = DJ.jourCle(Date.now()), dj = FO.duJour(jour, ctxDefis().chapitre), c = FO.creature(dj.id), f = fiche(), p = FO.puissance(f), F = fosseJour();
+    const N = FO.NIVEAUX[fosseNiv], e = FO.entree(etat().defis, jour, fosseNiv, p), allies = fossePnj.map((k, i) => FO.pnj(fosseNiv, k)), cout = e.ok ? e.prix + fossePnj.reduce((x) => x + FO.prixPnj(fosseNiv), 0) : 0;
+    const niv = FO.NIVEAUX.map((x, n) => '<button class="niv' + (n === fosseNiv ? ' on' : '') + (p < x.pmin ? ' bloque' : '') + '" data-fniv="' + n + '"><b>' + x.nom + '</b><small>' + x.prix + ' PO · conseillé ' + x.conseil + '</small></button>').join('');
+    const T = etat().defis.trophees || {}, troph = Object.keys(T).filter(k => T[k] >= 0);
+    return '<article class="pane defi-pane fosse">'
+      + '<div class="fleau"><div class="fleau-portrait"><div class="halo"></div>' + sceauFleau('#f97316') + '<div class="fleau-gly">' + portraitBoss(dj.id, '#f97316') + '</div></div>'
+      + '<div class="fleau-txt"><span class="dim sm">Menace du jour · La Fosse</span><b class="or">' + esc(c.nom) + '</b><p>' + esc(c.description) + '</p></div></div>'
+      + '<div class="strat"><span class="lbl-m" style="margin:0 0 4px">Stratégie du jour</span><span class="tag">Phase 2 · ' + FO.MECA[dj.meca[1]].nom + '</span><span class="tag">Phase 3 · ' + FO.MECA[dj.meca[2]].nom + '</span>'
+      + (c.faiblesses && c.faiblesses.length ? '<span class="tag vio">faible : ' + c.faiblesses.map(T_).join(', ') + '</span>' : '') + '</div>'
+      + '<span class="lbl-m">Niveau</span><div class="niveaux">' + niv + '</div>'
+      + '<div class="puiss"><span>Votre Puissance</span><b class="' + (p >= N.conseil ? 'ok' : p >= N.pmin ? 'or' : 'ko') + '">' + p + '</b><small>conseillé ' + N.conseil + ' · minimum ' + N.pmin + ' · Voile : alliés plafonnés à ' + (N.plafond > 90 ? '—' : N.plafond) + '</small><button class="btn mini" data-f-mage>Équiper mon mage ›</button></div>'
+      + '<span class="lbl-m">Votre équipe</span><div class="equipe">' + membreHtml({ nom: 'Vous', f, joueur: true }, p)
+      + allies.map((a, i) => membreHtml(a, FO.puissance(a.f), i)).join('') + '</div>'
+      + '<p class="dim sm" style="margin:6px 0 10px">Le Registre de la Tour (engager le mage d’un autre joueur) ouvrira bientôt. Pour l’instant, deux étudiants se laissent soudoyer (' + FO.prixPnj(fosseNiv) + ' PO chacun).</p>'
+      + '<button class="cta" data-f-entrer' + (e.ok && !f.erreurs.length && etat().po >= cout ? '' : ' disabled') + '>' + (e.ok ? (e.rattrapage ? 'Seconde chance · ' : 'Descendre · ') + cout + ' PO' : 'Fosse fermée') + '</button>'
+      + '<p class="erreur">' + esc(!e.ok ? e.raison : f.erreurs.length ? 'Fiche invalide : ' + f.erreurs[0] : etat().po < cout ? 'Il vous manque ' + (cout - etat().po) + ' PO.' : '') + '</p>'
+      + '<p class="dim sm">L’entrée paie l’<b>Égide</b> : vos objets ne partent pas en recharge. Victoire : ' + Math.round(N.prix * FO.GAIN_PO) + ' PO et ' + N.fr + ' fragment' + (N.fr > 1 ? 's' : '') + (fosseNiv === 3 ? ', trophée assuré (1re victoire de la semaine)' : fosseNiv === 2 ? ', parfois un trophée' : '') + '. Une défaite sans butin ouvre une seconde chance (prix ×2).</p>'
+      + (troph.length ? '<span class="lbl-m">Trophées</span><div class="trophees">' + troph.map(k => tropheeHtml(k, T[k])).join('') + '</div>' : '')
+      + '</article>';
+  }
+  const T_ = t => String(t).replace(/_/g, ' ');
+  function membreHtml(m, p, iPnj) {
+    return '<div class="membre' + (m.joueur ? ' moi' : '') + '"><b>' + esc(m.nom) + '</b><small>Puissance ' + p + (m.trait ? ' · trait « ' + T_(m.trait) + ' »' : '') + '</small>'
+      + (iPnj != null ? '<button class="btn mini" data-f-pnj="' + iPnj + '">Changer</button>' : '') + '</div>';
+  }
+  // trophée : sceau unique (rune du chapitre + rune de la saison), couleur du chapitre, liseré selon le niveau vaincu (bronze, argent, or, irisé)
+  function tropheeHtml(id, n) {
+    const c = FO.creature(id), sem = (c && c.sem) || 1, col = coulChap(SAISONS[0].h, sem), lis = ['#cd7f32', '#cbd5e1', '#e8b04a', 'url(#tr-iris)'][n];
+    return '<div class="trophee" title="' + esc((c ? c.nom : id) + ' · ' + FO.NIVEAUX[n].nom) + '"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="tr-iris" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>'
+      + '<path d="M24 3 L42 12 V28 Q42 40 24 46 Q6 40 6 28 V12 Z" fill="rgba(10,14,26,.92)" stroke="' + lis + '" stroke-width="2"/><path d="M24 8 L37 15 V27 Q37 36 24 41 Q11 36 11 27 V15 Z" fill="none" stroke="' + col + '" stroke-opacity=".6" stroke-width="1"/>'
+      + '<text x="17" y="30" text-anchor="middle" font-size="11" font-family="serif" fill="' + col + '">' + 'ᚠᚢᚦᚨ'[(sem - 1) % 4] + '</text><text x="31" y="30" text-anchor="middle" font-size="11" font-family="serif" fill="' + col + '" fill-opacity=".75">ᛋ</text></svg><small>' + esc(c ? c.nom.replace(/^(Le |La |L’)/, '') : id) + '</small></div>';
+  }
+  function entrerFosse() {
+    const jour = DJ.jourCle(Date.now()), f = fiche(), p = FO.puissance(f), e = FO.entree(etat().defis, jour, fosseNiv, p); if (!e.ok || f.erreurs.length) return;
+    const cout = e.prix + 2 * FO.prixPnj(fosseNiv); if (etat().po < cout) return;
+    confirmer('Descendre dans la Fosse', 'Niveau ' + FO.NIVEAUX[fosseNiv].nom + ' · ' + cout + ' PO (Égide ' + e.prix + ' PO + 2 étudiants). Le combat se joue d’une traite : quitter la page compte comme une défaite.', 'Descendre', () => {
+      etat().po -= cout; FO.entrer(etat().defis, jour, fosseNiv, e.rattrapage); DF.noterJour(etat().defis, Date.now(), 'fosse'); DJ.stat(etat(), 'fosse.entree.' + FO.NIVEAUX[fosseNiv].k); DJ.stat(etat(), 'achat.fosse', cout); sauver();
+      const dj = FO.duJour(jour, ctxDefis().chapitre), allies = fossePnj.map(k => FO.pnj(fosseNiv, k)).map(a => Object.assign(a, { f: FO.voile(a.f, FO.NIVEAUX[fosseNiv].plafond) }));
+      fosse = { c: new FO.Combat(FO.bossDe(dj.id, fosseNiv, dj.meca), [{ nom: 'Vous', f, joueur: true }].concat(allies)), n: fosseNiv, jour, sous: null };
+      Son.coup(); rDefis(); window.scrollTo(0, 0);
+    });
+  }
+  function combatFosse() {
+    const C = fosse.c, b = C.boss, moi = C.eq[0];
+    if (C.fin) return finFosse();
+    const barre = (v, m, cls) => '<div class="barre ' + (cls || '') + '"><i style="transform:scaleX(' + Math.max(0, v / m).toFixed(3) + ')"></i></div>';
+    const eq = C.eq.map(m => '<div class="membre' + (m.joueur ? ' moi' : '') + (m.ko ? ' ko' : '') + (C.annonce.cible === m.i && C.annonce.type !== 'balayage' && C.annonce.type !== 'souffle' ? ' vise' : '') + '"><b>' + esc(m.nom) + '</b>' + barre(m.pv, m.pvMax) + '<small>' + m.pv + ' / ' + m.pvMax + ' PV' + (m.trait ? ' · « ' + T_(m.trait) + ' »' + (m.traitUtilise ? ' ✓' : '') : '') + '</small></div>').join('');
+    const allies = C.eq.slice(1).filter(m => !m.ko);
+    let actions;
+    if (fosse.sous === 'proteger' || fosse.sous === 'trait') actions = '<div class="actions">' + allies.filter(m => fosse.sous === 'proteger' || !m.traitUtilise).map(m => '<button class="btn" data-f-act="' + fosse.sous + '" data-f-cible="' + m.i + '">' + (fosse.sous === 'proteger' ? 'Protéger ' : 'Trait de ') + esc(m.nom.split(',')[0]) + '</button>').join('') + '<button class="btn" data-f-sous="">Retour</button></div>';
+    else actions = '<div class="actions"><button class="btn att" data-f-act="attaquer">Attaquer · ' + moi.f.de + '</button><button class="btn" data-f-sous="proteger"' + (allies.length ? '' : ' disabled') + '>Protéger</button>'
+      + '<button class="btn" data-f-act="objet"' + (C.soinDispo() ? '' : ' disabled') + '>Objet</button><button class="btn" data-f-sous="trait"' + (allies.some(m => !m.traitUtilise) ? '' : ' disabled') + '>Trait d’allié</button></div>';
+    return '<article class="pane defi-pane fosse combat">'
+      + '<div class="fleau"><div class="fleau-portrait petit"><div class="halo"></div><div class="fleau-gly">' + portraitBoss(b.id, '#f97316') + '</div></div><div class="fleau-txt"><span class="dim sm">' + FO.NIVEAUX[fosse.n].nom + ' · phase ' + b.phase + ' / 3 · tour ' + C.tour + '</span><b class="or">' + esc(b.nom) + '</b>' + barre(b.pv, b.pvMax, 'boss') + '</div></div>'
+      + '<div class="annonce">' + esc(C.texteAnnonce()) + '</div>'
+      + '<div class="equipe">' + eq + '</div>' + actions
+      + '<div class="journal-f">' + C.log.slice(-6).map(l => '<div class="journal-l' + (/^— /.test(l) ? ' t' : '') + '">' + esc(l) + '</div>').join('') + '</div></article>';
+  }
+  function finFosse() {
+    const C = fosse.c, win = C.fin === 'victoire';
+    if (!fosse.verse) {
+      fosse.verse = win ? FO.recompense(etat().defis, fosse.jour, fosse.n, C.boss.id, DF.semaineCle(Date.now())) : { po: 0, fr: 0 };
+      if (win) { DJ.gagnerPO(etat(), fosse.verse.po); DJ.gagnerFragments(etat(), fosse.verse.fr); Son.critique(); } else Son.echec();
+      DJ.stat(etat(), 'fosse.fin.' + (win ? 'victoire' : 'defaite')); DJ.stat(etat(), 'fosse.tours', C.tour); sauver();
+    }
+    const v = fosse.verse, kiki = '<table class="kiki"><tr><th></th><th>Dégâts</th><th>Protégé</th><th>Traits</th><th>Soins</th></tr>' + C.eq.map(m => '<tr><td>' + esc(m.nom.split(',')[0]) + '</td><td>' + m.kiki.deg + '</td><td>' + m.kiki.prot + '</td><td>' + m.kiki.traits + '</td><td>' + m.kiki.soin + '</td></tr>').join('') + '</table>';
+    return '<article class="pane defi-pane fosse fin"><div class="res ' + (win ? 'ok' : 'ko') + '">' + (win ? 'Victoire !' : 'Défaite') + '</div>'
+      + '<p style="line-height:1.6">' + (win ? esc(C.boss.nom) + ' est vaincu en ' + C.tour + ' tours. <b>+' + v.po + ' PO</b> · <b>+' + v.fr + ' fragment' + (v.fr > 1 ? 's' : '') + '</b>' + (v.trophee === true ? ' · <b class="or">nouveau trophée !</b>' : '') : 'L’équipe a été repoussée. ' + (FO.entree(etat().defis, fosse.jour, fosse.n, 99).ok ? 'Une seconde chance est possible aujourd’hui (prix ×2).' : 'Revenez demain.')) + '</p>'
+      + (v.trophee === true ? '<div class="trophees">' + tropheeHtml(C.boss.id, fosse.n) + '</div>' : '')
+      + '<span class="lbl-m">Votre équipe (récapitulatif)</span>' + kiki
+      + '<button class="cta" data-f-retour style="margin-top:12px">Remonter</button></article>';
+  }
   function reclamerAntre() {
     const now = Date.now(), r = DF.reclamer(etat().defis, now, ctxDefis(), OBJETS); if (!r) return;
     DJ.gagnerFragments(etat(), r.fr); DJ.gagnerPO(etat(), r.po); DJ.stat(etat(), 'antre.recu'); if (r.objet) DJ.stat(etat(), 'antre.relique'); sauver(); Son.critique();
@@ -1017,7 +1109,14 @@
     rDefis();
   }
   if ($('defis-corps')) $('defis-corps').addEventListener('click', e => {
-    const d = e.target.closest('[data-defi]'); if (d) { defisSel = d.dataset.defi; rDefis(); return; }
+    const d = e.target.closest('[data-defi]'); if (d) { if (!fosse) defisSel = d.dataset.defi; rDefis(); return; }
+    const fn = e.target.closest('[data-fniv]'); if (fn) { fosseNiv = +fn.dataset.fniv; rDefis(); return; }
+    const fp = e.target.closest('[data-f-pnj]'); if (fp) { const i = +fp.dataset.fPnj, autre = fossePnj[1 - i]; let k = (fossePnj[i] + 1) % 6; if (k === autre) k = (k + 1) % 6; fossePnj[i] = k; rDefis(); return; }
+    if (e.target.closest('[data-f-mage]')) { curseurSet = 'fosse'; aller('mage'); return; }
+    if (e.target.closest('[data-f-entrer]')) { entrerFosse(); return; }
+    const fs = e.target.closest('[data-f-sous]'); if (fs && fosse) { fosse.sous = fs.dataset.fSous || null; rDefis(); return; }
+    const fa = e.target.closest('[data-f-act]'); if (fa && fosse) { if (fosse.c.agir({ type: fa.dataset.fAct, cible: fa.dataset.fCible == null ? undefined : +fa.dataset.fCible })) { fosse.sous = null; Son.coup(); } rDefis(); return; }
+    if (e.target.closest('[data-f-retour]')) { fosse = null; rDefis(); return; }
     if (e.target.closest('[data-antre-recl]')) { reclamerAntre(); return; }
     if (e.target.closest('[data-antre-ill]')) {
       const p = DF.prixIllusion(etat().defis, Date.now());

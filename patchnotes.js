@@ -7,7 +7,23 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.45', name: 'Correctif : pages toujours à jour', date: '2026-12-01',
+    v: '2.a3.46', name: 'La Fosse ouvre ses grilles', date: '2026-12-01',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚔️ Nouveauté : La Fosse (onglet Défis)', items: [
+        '**Une menace par jour** : chaque jour, un boss différent attend au fond de la Fosse, avec sa stratégie du jour (une mécanique par phase).',
+        '**En équipe de trois** : vous et deux alliés. Pour l’instant, deux étudiants se laissent soudoyer ; le Registre de la Tour (engager le mage d’un autre joueur) arrive bientôt.',
+        '**Quatre niveaux**, de Novice à Archimage. Votre **Puissance** (onglet Mage) ouvre les niveaux ; le **Voile égalisateur** ramène les alliés trop forts au niveau choisi.',
+        '**Un vrai combat d’équipe** : le boss annonce son prochain coup. Attaquez, protégez un allié menacé, utilisez un objet ou déchaînez le trait d’un allié. Trois phases, et un récapitulatif de l’équipe à la fin.',
+        '**L’Égide** : l’entrée se paie en PO, mais vos objets ne partent pas en recharge. Une entrée par jour, et une seconde chance (prix doublé) après une défaite.',
+        '**Trophées** : en Maître (parfois) et en Archimage (première victoire de la semaine), un sceau du boss rejoint votre collection.',
+        '**Mes équipements** : rangez-les par catégorie (Donjon, Fosse, Arène) ; le bouton « Équiper mon mage » de la Fosse ouvre directement la bonne catégorie.',
+        '**L’Antre** compte désormais vos jours de Fosse pour la relique légendaire.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.45', fold: true, name: 'Correctif : pages toujours à jour', date: '2026-12-01',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🛠️ Correctif', items: [

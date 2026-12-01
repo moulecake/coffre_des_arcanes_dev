@@ -79,7 +79,22 @@
       + '<path d="M8 26 Q20 24 36 26 L40 30 Q24 30 10 30 Z" fill="' + DARK + '" ' + T(c) + '/>'
       + '<path d="M12 22 L13 25 M16 22 L17 25 M20 22 L21 25 M24 22 L25 25 M28 22 L29 25" ' + T(c, .7) + '/>'
       + '<path d="M14 34 Q24 30 34 34 M16 38 Q24 35 32 38 M19 42 Q24 40 29 42" fill="none" ' + T(c, .55) + '/><path d="M24 30 V44" ' + T(c, .35) + '/>'
-      + '<circle cx="15" cy="17" r="2.6" fill="ACC"/>' + rune(36, 44, 'ᛚᛖ', c))
+      + '<circle cx="15" cy="17" r="2.6" fill="ACC"/>' + rune(36, 44, 'ᛚᛖ', c)),
+    // ---- boss propres à la FOSSE ----
+    // pêcheur sans visage : capuche de ciré, vide brumeux à la place du visage, canne et filet
+    'pecheur-sans-visage': c => wrap(c, '<path d="M14 44 L16 24 Q16 10 25 9 Q34 10 34 24 L36 44 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M19 22 Q25 14 31 22 Q31 30 25 31 Q19 30 19 22 Z" fill="#000" fill-opacity=".85" ' + T(c, .4) + '/>'
+      + '<ellipse cx="25" cy="25" rx="4" ry="3" fill="ACC" fill-opacity=".55"/><path d="M34 30 L44 6 M44 6 Q46 16 44 22" ' + T(c, .7) + '/><path d="M44 22 q2 2 0 4 q-2 1 -2 -1" fill="none" ' + T(c, .7) + '/>'
+      + '<path d="M4 34 L14 30 M4 40 L15 36 M6 30 L8 44 M11 29 L12 44" ' + T(c, .4) + '/>'),
+    // marchande de vœux : silhouette voilée derrière son étal, trois flacons de vœux (un qui brille)
+    'marchande-voeux': c => wrap(c, '<path d="M16 30 Q14 14 24 8 Q34 14 32 30 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M20 18 Q24 22 28 18" fill="none" ' + T(c, .5) + '/><circle cx="21" cy="17" r=".9" fill="' + c + '"/><circle cx="27" cy="17" r=".9" fill="' + c + '"/>'
+      + '<path d="M6 30 H42 V36 H6 Z M9 36 V44 M39 36 V44" fill="' + DARK + '" ' + T(c) + '/>'
+      + '<path d="M11 30 V25 Q11 22 13 22 Q15 22 15 25 V30 M33 30 V26 Q33 23 35 23 Q37 23 37 26 V30" fill="' + DARK + '" ' + T(c, .7) + '/><path d="M22 30 V24 Q22 21 24 21 Q26 21 26 24 V30 Z" fill="ACC"/>' + rune(24, 42, 'ᚹᛟ', c)),
+    // gardien de la lanterne noire : automate de cuivre, tête ronde à hublot, lanterne à flamme d'ombre
+    'gardien-lanterne-noire': c => wrap(c, '<circle cx="20" cy="12" r="6" fill="' + DARK + '" ' + T(c) + '/><circle cx="20" cy="12" r="2.4" fill="ACC"/><path d="M12 20 H28 V36 H12 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M16 24 H24 M16 28 H24 M16 32 H24" ' + T(c, .35) + '/>'
+      + '<path d="M14 36 V44 M26 36 V44 M28 22 L36 26" ' + T(c, .7) + '/><path d="M33 26 H41 V38 H33 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M37 29 Q35 32 37 35 Q39 32 37 29 Z" fill="#000" ' + T(c, .6) + '/><path d="M35 26 L37 23 L39 26" fill="none" ' + T(c, .6) + '/>'),
+    // grue de fer : mât rivé, flèche, chaîne arrachée, crochet qui cherche
+    'grue-de-fer': c => wrap(c, '<path d="M10 44 H22 L18 40 H14 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M14 40 V10 M18 40 V10 M14 16 L18 22 M18 16 L14 22 M14 26 L18 32 M18 26 L14 32" ' + T(c, .7) + '/>'
+      + '<path d="M10 10 H42 L40 14 H12 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M38 14 V22" ' + T(c, .6) + ' stroke-dasharray="2 1.5"/><path d="M38 22 Q34 28 38 31 Q42 31 41 27" fill="none" stroke="ACC" stroke-width="2.4" stroke-linecap="round"/>' + rune(28, 8, 'ᛁᚱ', c))
   };
   root.QuetesGlyphes = { SLOT, FAM, INCONNU, ICO, D20, FLEAU };
 })(typeof window !== 'undefined' ? window : globalThis);
