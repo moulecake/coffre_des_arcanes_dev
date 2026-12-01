@@ -2,7 +2,7 @@
 // le Cache Storage est PARTAGÉ par toute l'origine, chaque version ne doit donc jamais supprimer le cache de l'autre.
 const IS_PTU = !(self.location.hostname === 'moulecake.github.io' && /^[/]coffre_des_arcanes[/]/.test(self.location.pathname));
 const CACHE_PREFIX = IS_PTU ? 'ptu-arcane-vault-cache-' : 'arcane-vault-cache-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.a3.44';
+const CACHE_NAME = CACHE_PREFIX + 'v2.a3.45';
 // Chemin de base DÉDUIT de l'emplacement du Service Worker (scope) : aucun préfixe de dépôt écrit en dur
 // → fonctionne à l'identique sur /coffre_des_arcanes/ (officiel) et /coffre_des_arcanes_dev/ (test) sans rien changer.
 const BASE = self.registration.scope;                     // ex. https://moulecake.github.io/coffre_des_arcanes/
@@ -79,7 +79,12 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (IS_LOCAL || event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then(cached => {
+    // v2.a3.45 : les PAGES (navigation) passent d'abord par le réseau : une page neuve charge ses scripts neufs. Avant, une page ancienne
+    // servie depuis le cache pouvait se retrouver avec un script déjà rafraîchi (mélange de versions : onglet Défis vide en 2.a3.44).
+    event.request.mode === 'navigate' && event.request.url.startsWith(BASE)
+      ? fetch(event.request, { cache: 'no-cache' }).then(r => { if (r && r.ok && r.type === 'basic') { const c = r.clone(); caches.open(CACHE_NAME).then(ca => ca.put(event.request, c)); } return r; })
+          .catch(() => caches.match(event.request).then(c => c || caches.match(BASE + 'index.html')))
+      : caches.match(event.request).then(cached => {
       // v2.a3.43 : « cache puis mise à jour en arrière-plan » pour les fichiers de l'appli (même origine) : réponse immédiate depuis le cache,
       // puis copie fraîche rangée pour la prochaine ouverture. Sans ça, un fichier encore ancien sur le CDN de GitHub Pages au moment de
       // l'installation (ex. app.js de la 2.a3.42) restait figé jusqu'à la version suivante.
@@ -93,8 +98,7 @@ self.addEventListener('fetch', event => {
       return fetch(event.request).catch(() => {
         if (event.request.mode === 'navigate') return caches.match(BASE + 'index.html');
       });
-    })
-  );
+    }));
 });
 
 // ============================================================

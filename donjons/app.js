@@ -161,7 +161,7 @@
     majStk();
   }
   $('b-son').addEventListener('click', () => { S.son = !S.son; sauver(); majTete(); if (S.son) Son.reussite(); });
-  const NAV = [['expedition', 'Expédition', () => G.D20(OR)], ['mage', 'Mage', () => G.SLOT.armure(OR)], ['comptoir', 'Comptoir', () => G.ICO.po(OR)], ['bestiaire', 'Bestiaire', () => G.FAM['bête'](OR)], ['defis', 'Défis', () => G.ICO.defi(OR)]];
+  const NAV = [['expedition', 'Expédition', () => G.D20(OR)], ['mage', 'Mage', () => G.SLOT.armure(OR)], ['comptoir', 'Comptoir', () => G.ICO.po(OR)], ['bestiaire', 'Bestiaire', () => G.FAM['bête'](OR)]].concat(window.DjDefis && $('e-defis') ? [['defis', 'Défis', () => G.ICO.defi(OR)]] : []);
   $('nav').innerHTML = NAV.map(([k, l, ic]) => '<button class="pastille" data-nav="' + k + '"><i>' + ic() + '</i>' + l + '</button>').join('');
   $('nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) aller(b.dataset.nav); });
   function aller(k) {
@@ -302,7 +302,7 @@
   function nouvellePartie(donjon, opts) { partie = new D.Partie(fiche(), opts.rng || Math.random, donjon, opts); partie.immortel = S.pvInf; partie._lu = 0; partie._journal = []; ui = { texteFini: false }; }
   function partir() {
     if (blocage()) return;
-    if (S.mode === 'entrainement') S.essais = S.essais + 1; if (S.mode === 'quotidien') { S.quotidienFait = true; DjDefis.noterJour(etat().defis, Date.now(), 'quotidien'); } DJ.stat(etat(), 'sortie.' + S.mode);
+    if (S.mode === 'entrainement') S.essais = S.essais + 1; if (S.mode === 'quotidien') { S.quotidienFait = true; if (window.DjDefis) DjDefis.noterJour(etat().defis, Date.now(), 'quotidien'); } DJ.stat(etat(), 'sortie.' + S.mode);
     const inf = S.mode === 'infini';
     const opts = Object.assign(inf ? { tp: S.tp, fioles: S.fioles } : {}, crochets(), { appeau: S.appeauArme, albinosForce: S.albinosForce });
     if (S.appeauArme) { S.appeauArme = null; S.appeaux = Math.max(0, S.appeaux - 1); } S.albinosForce = false;
@@ -920,7 +920,7 @@
   // Phase 2 : L'ANTRE (Fléau de la semaine, commun) ; La Fosse et L'Arène restent scellées (« bientôt »).
   // Réservoir commun : antre/{lundi} (ptu_antre en PTU) = { degats, vac, parties }, lu au plus 1 fois par minute, incrémenté 1 fois par partie.
   // =====================================================================
-  const DF = DjDefis;
+  const DF = window.DjDefis;   // absent si la page est encore l'ancienne (mélange de versions) : l'onglet Défis ne s'affiche alors pas
   const ctxDefis = () => { const c = cal(); return { saison: c.saison || 1, chapitre: c.chapitre || 1, fosseOuverte: false }; };
   const antre = { sem: '', doc: null, prec: 0, lu: 0, err: false };
   let defisSel = 'antre', antreLecture = false, envoiEnCours = false;
@@ -939,11 +939,11 @@
   }
   // dégâts d'une partie Quotidien / Île Maudite → part du joueur (plafond du jour) ; l'envoi suit (les dégâts non envoyés attendent la prochaine fois)
   function noterDefis(p) {
-    if (!p || enTuto || !(p.d.mode === 'quotidien' || p.d.infini)) return;
+    if (!DF || !p || enTuto || !(p.d.mode === 'quotidien' || p.d.infini)) return;
     const n = DF.noterDegats(etat().defis, Date.now(), p.degatsInfliges); if (n) DJ.stat(etat(), 'antre.deg', n);
   }
   async function envoyerAntre() {
-    const u = window.auth && auth.currentUser; if (envoiEnCours || !u || !DjCloud.pret() || !window.setDoc || !window.increment) return;
+    const u = window.auth && auth.currentUser; if (!DF || envoiEnCours || !u || !DjCloud.pret() || !window.setDoc || !window.increment) return;
     const now = Date.now(), n = DF.aEnvoyer(etat().defis, now); if (!n) return;
     envoiEnCours = true;
     try {
@@ -957,7 +957,7 @@
   const TEINTE_DEFI = { fosse: '#f5c08a', antre: '#f4a6a6', arene: '#c9b8f5' };   // traits teintés : la porte de l'Antre peut perdre sa couleur de façon visible
   const PORTES_DEFIS = { fosse: ['La Fosse', 'Menace du jour'], antre: ['L’Antre', 'Fléau de la semaine'], arene: ['L’Arène', 'Joutes de l’Académie'] };
   function rDefis() {
-    const el = $('defis-corps'); if (!charge) { el.innerHTML = ''; return; }
+    const el = $('defis-corps'); if (!el || !DF) return; if (!charge) { el.innerHTML = ''; return; }
     lireAntre(); envoyerAntre();
     // porte de l'Antre : elle perd sa couleur du haut vers le bas à mesure que le Fléau est blessé (voile « saturation », une seule transformation)
     const ea = DF.etat(antre.doc, antre.prec, Date.now(), ctxDefis()), pa = Math.floor(ea.pct * 100);
@@ -1016,7 +1016,7 @@
       + '<p class="dim sm">Les fragments et la relique sont récupérés par le Coffre à sa prochaine ouverture.</p><div class="mpied"><button class="btn pri" data-fermer>Merveilleux</button></div>');
     rDefis();
   }
-  $('defis-corps').addEventListener('click', e => {
+  if ($('defis-corps')) $('defis-corps').addEventListener('click', e => {
     const d = e.target.closest('[data-defi]'); if (d) { defisSel = d.dataset.defi; rDefis(); return; }
     if (e.target.closest('[data-antre-recl]')) { reclamerAntre(); return; }
     if (e.target.closest('[data-antre-ill]')) {
