@@ -241,17 +241,51 @@
     const lieu = S.mode === 'infini' ? 'L’Île Maudite' : sl.nom, sous = S.mode === 'infini' ? 'Ziggourat · ' + sl.ile : S.mode === 'entrainement' ? 'Salle des illusions · ' + sl.nom + ' recréés' : 'Porto-Libré · scénario du jour';
     const rec = S.mode === 'entrainement' ? '1 fragment par victoire' : S.mode === 'quotidien' ? '4 fragments · 2 si partielle · 1 si gardien atteint' : 'butin en PO';
     const vign = objetsEquipes().map(o => '<img loading="lazy" src="../data/svg/' + o.id + '.svg#fige" alt="" title="' + esc(o.nom) + '" style="--rc:' + RC[o.rarete] + '">').join('');
-    const cmd = [['Tour des Bêtes', 'Vaincre 3 créatures des quais', 1, 3], ['Tour des Ruines', 'Rapporter 2 objets anciens', 0, 2], ['Tour de ' + (ECOLES[S.ecole] || 'votre école'), 'Réussir 2 épreuves de votre école', 1, 2]];
+    const C = commandesDuJour();
     $('avant').innerHTML = (S.titreExp === 'portes' ? bandeauSaison('portes') : '') + '<div class="portes">' + portes + '</div>'
       + '<article class="pane quete">' + (S.titreExp === 'carte' ? bandeauSaison('carte') : '') + '<div class="dim sm">' + sous + '</div><div class="lieu">' + lieu + '</div><p class="resume">' + esc(d.resume.replace(' (Même scénario toute la semaine.)', '')) + '</p>'
       + '<div class="infos"><span class="tag or">' + rec + '</span>' + (S.mode === 'infini' ? '<span class="tag ko">équipement en recharge 24 h au retour</span>' : '<span class="tag vio">équipement surchargé : rien ne s’épuise</span>') + '</div>'
       + '<div class="pane" style="background:rgba(0,0,0,.2);margin-bottom:12px;padding:10px"><div class="mini-mage"><div class="vignettes">' + (vign || '<span class="dim sm">Aucun objet équipé.</span>') + '</div><div class="mini-stats"><span>' + f.pvMax + '<small>PV</small></span><span>+' + f.atq + '<small>ATQ</small></span><span>' + f.def + '<small>DEF</small></span><span>+' + f.jds + '<small>JdS</small></span></div></div>'
       + '<div style="margin-top:8px;text-align:right"><button class="btn mini" data-nav-to="mage">Préparer mon Mage ›</button></div></div>'
       + '<button class="cta" id="b-partir"' + (err ? ' disabled' : '') + '>Partir</button><p class="erreur">' + esc(err) + '</p></article>'
-      + '<article class="pane"><h2>Commandes de l’Académie <span class="tag vio" style="margin-left:6px">aperçu</span></h2>' + cmd.map(([t, x, a, b]) => '<div class="commande"><div class="ico">' + G.ICO.tp('#a78bfa') + '</div><div class="txt"><b>' + t + '</b> · ' + x + '<div class="barre"><i style="transform:scaleX(' + (a / b) + ')"></i></div></div><span class="sm dim">' + a + '/' + b + '</span></div>').join('')
-      + '<p class="dim sm" style="margin-top:6px">Récompenses en PO. 1 relance gratuite par jour. (Non fonctionnel dans la maquette.)</p></article>';
+      + tableauCommandes(C);
   }
+  // ---------------- COMMANDES DE L'ACADÉMIE (tableau des Tours) ----------------
+  // Ce ne sont PAS des « quêtes » (mot réservé à une future catégorie) : les maîtres des Tours affichent leurs commandes du jour au tableau.
+  const ctxCmd = () => ({ uid: (window.auth && auth.currentUser && auth.currentUser.uid) || '', ecole: ext.ecole, cast: ext.cast == null ? null : ext.cast, familles: BE.FAMILLES });
+  function commandesDuJour() {
+    if (enTuto) return etat().cmd; const ctx = ctxCmd(), C = etat().cmd;
+    if (!ctx.uid || !DjCloud.pret()) return C && C.j === DJ.jourCle(Date.now()) ? C : null;   // avant la synchro : jamais de tirage (la graine dépend du compte)
+    if (DJ.commandes(etat(), Date.now(), ctx)) DjCloud.modifie(); return etat().cmd;
+  }
+  const ICO_TOUR = { betes: () => G.FAM['bête']('#fbbf24'), cartes: () => G.D20('#22d3ee'), ruines: () => G.ICO.po(OR), ecole: () => G.ICO.tp('#a78bfa'), intendance: () => G.ICO.fiole('#f87171') };
+  function ligneCmd(c, i, C) {
+    const T = DJ.CMD[c.type] || DJ.HEBDO[c.type], fini = c.prog >= c.n, hebdo = i === 'hebdo';
+    const nomE = ext.ecole ? ECOLES[ext.ecole] : '', tour = c.type === 'sorts' || c.type === 'ecole' ? (nomE ? 'Tour de ' + (/^[AÉEIOU]/.test(nomE) ? 'l’' : 'la ') + nomE : 'Tour de ton école') : DJ.TOURS[T.tour];
+    const gain = hebdo ? '+' + c.fr + ' fragment' + (c.fr > 1 ? 's' : '') : '+' + c.po + ' PO';
+    const action = c.rendu ? '<span class="cmd-ok">' + 'reçu' + '</span>'
+      : fini ? '<button class="btn mini pri" data-cmd-rendre="' + i + '">' + gain + '</button>'
+      : '<span class="cmd-gain">' + gain + '</span>' + (!hebdo && !C.relance ? '<button class="cmd-relance" data-cmd-relance="' + i + '" title="Relancer (gratuit, 1 par jour)" aria-label="Relancer cette commande">↻</button>' : '');
+    return '<div class="commande' + (c.rendu ? ' rendue' : '') + (hebdo ? ' hebdo' : '') + '"><div class="ico">' + (ICO_TOUR[T.tour] || ICO_TOUR.cartes)() + '</div><div class="txt"><b>' + esc(tour) + '</b> · ' + esc(DJ.texteCmd(c))
+      + '<div class="barre"><i style="transform:scaleX(' + Math.min(1, c.prog / c.n).toFixed(3) + ')"></i></div></div><span class="sm dim cmd-n">' + Math.min(c.prog, c.n) + '/' + c.n + '</span>' + action + '</div>';
+  }
+  function tableauCommandes(C) {
+    if (!C || !C.liste) return '';
+    return '<article class="pane" id="commandes"><h2>Commandes de l’Académie</h2><p class="dim sm" style="margin:-4px 0 6px">Les maîtres des Tours affichent leurs commandes au tableau de l’Académie. Renouvelées chaque jour à minuit.</p>'
+      + C.liste.map((c, i) => ligneCmd(c, i, C)).join('')
+      + (C.hebdo ? '<div class="lbl-m" style="margin-top:10px">Commande de la semaine</div>' + ligneCmd(C.hebdo, 'hebdo', C) : '')
+      + '<p class="dim sm" style="margin-top:6px">' + (C.relance ? 'Relance du jour utilisée.' : '1 relance gratuite par jour (↻).') + (ext.cast == null ? '' : ' Les sorts lancés au Grimoire comptent à la prochaine ouverture des Donjons.') + '</p></article>';
+  }
+  // évènement de jeu → commandes (hors tutoriel) ; une commande remplie l'annonce discrètement
+  function cmdEv(type, v, meta) {
+    if (enTuto || !partieReelle()) return;
+    const f = DJ.cmdEvent(etat(), type, v, meta); if (f.length) { Son.reussite(); f.forEach(c => toastCmd('Commande remplie : ' + DJ.texteCmd(c))); }
+  }
+  const partieReelle = () => !partie || partie.d.mode !== 'tuto';
+  function toastCmd(t) { const el = document.createElement('div'); el.className = 'toast-cmd'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.classList.add('on'), 20); setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); }, 3200); }
   $('avant').addEventListener('click', e => {
+    const cr = e.target.closest('[data-cmd-rendre]'); if (cr) { const i = cr.dataset.cmdRendre, c = DJ.cmdRendre(etat(), i === 'hebdo' ? 'hebdo' : +i); if (c) { Son.critique(); sauver(); rExpedition(); } return; }
+    const cl = e.target.closest('[data-cmd-relance]'); if (cl) { confirmer('Relancer cette commande', 'Remplacer cette commande par une autre ? Une seule relance gratuite par jour.', 'Relancer', () => { if (DJ.cmdRelancer(etat(), +cl.dataset.cmdRelance, ctxCmd(), Date.now())) { sauver(); rExpedition(); } }); return; }
     const m = e.target.closest('[data-mode]'); if (m) { S.mode = m.dataset.mode; sauver(); rExpedition(); return; }
     if (e.target.closest('[data-nav-to]')) { aller(e.target.closest('[data-nav-to]').dataset.navTo); return; }
     if (e.target.id === 'b-partir') partir();
@@ -263,7 +297,7 @@
   const albinosEnAttente = [];
   function crochets() {
     const b = cid => S.best[cid] = S.best[cid] || { r: 0, v: 0, a: 0 };
-    return { onRencontre: (c, a) => { const x = b(c), nouveau = a && !x.a; x.r++; if (a) { x.a = 1; albinosEnAttente.push({ cid: c, nouveau }); } }, onVictoire: c => { b(c).v++; } };
+    return { onRencontre: (c, a) => { const x = b(c), nouveau = a && !x.a; x.r++; if (a) { x.a = 1; albinosEnAttente.push({ cid: c, nouveau }); } }, onVictoire: c => { b(c).v++; cmdEv('vaincre', 1); const bc = BE.parId[c]; if (bc) cmdEv('famille', 1, { famille: bc.famille }); } };
   }
   function nouvellePartie(donjon, opts) { partie = new D.Partie(fiche(), opts.rng || Math.random, donjon, opts); partie.immortel = S.pvInf; partie._lu = 0; partie._journal = []; ui = { texteFini: false }; }
   function partir() {
@@ -359,12 +393,12 @@
     const p = partie, g = p.recompense();
     if (p.d.mode === 'tuto') return { txt: 'Essai guidé terminé.' };
     if (p.d.infini) {
-      const e = p.etagesFinis(), rap = p.poRapportes(); DJ.gagnerPO(etat(), rap);
+      const e = p.etagesFinis(), rap = p.poRapportes(); DJ.gagnerPO(etat(), rap); if (rap) cmdEv('butin', rap); cmdEv('etage', e);
       S.tp = Math.max(0, S.tp - (p.tpDepart - p.tp)); S.fioles = Math.max(0, S.fioles - Math.max(0, p.fiolesDepart - p.potions));
       DJ.mettreEnRecharge(etat(), objetsEquipes().map(o => o.id), Date.now()); if (e > S.record) S.record = e; DJ.stat(etat(), 'etages', e);   // recharge 24 h : Île Maudite SEULEMENT
       return { txt: (p.fin === 'retour' ? 'Rentré sain et sauf : <b>' + rap + ' PO</b> rapportés.' : p.po ? 'Ramené, réanimé et soigné : taxe de résurrection −' + Math.round(p.taxe * 100) + ' % → <b>' + rap + ' PO</b> sur ' + p.po + '.' : 'Ramené, réanimé et soigné. Vous n’aviez pas encore de butin à perdre.') + '<br><span class="dim sm">' + e + ' étage(s) terminé(s) · équipement en recharge 24 h</span>' };
     }
-    DJ.gagnerFragments(etat(), g); if (!g) return { txt: '<span class="dim">Aucun fragment' + (p.d.mode === 'entrainement' ? ' : à l’entraînement, seule la victoire sur le gardien rapporte.' : '.') + '</span>' };
+    DJ.gagnerFragments(etat(), g); if (p.d.mode === 'quotidien' && p.fin === 'reussite') cmdEv('quotidiens', 1); if (!g) return { txt: '<span class="dim">Aucun fragment' + (p.d.mode === 'entrainement' ? ' : à l’entraînement, seule la victoire sur le gardien rapporte.' : '.') + '</span>' };
     return { txt: '<b>+' + g + ' fragment' + (g > 1 ? 's' : '') + '</b>' + (p.fin === 'echec' && p.gardienAtteint ? ' (gardien atteint)' : '') };
   }
   // ----- historique / carnet -----
@@ -451,6 +485,9 @@
     }
     const lignes = p.log.slice(n0), de = infoDe(lignes);
     if (de) { STATS_DE.n++; STATS_DE.v[de.n]++; if (de.des.length > 1) STATS_DE.deux++; de.des.forEach(d => { STATS_DE.brut++; STATS_DE.b[d]++; }); }
+    if (p.i > i0) cmdEv('salles', p.i - i0);
+    if (cJet && cJet.jet && de && de.ok) { cmdEv('epreuves', 1); if (cJet.ecole && cJet.ecole === S.ecole) cmdEv('ecole', 1); }
+    if (act === 'fouiller') cmdEv('fouille', 1);
     const changeSalle = p.i !== i0 || p.fin || (s0.type === 'combat' && !p.combat) || act === 'choix' || act === 'fouiller' || act === 'passer';
     const effets = []; if (p.pv !== pv0) effets.push([(p.pv > pv0 ? '+' : '') + (p.pv - pv0) + ' PV', p.pv > pv0 ? 'or' : 'ko']); if (p.po !== po0) effets.push(['+' + (p.po - po0) + ' PO', 'or']);
     let msgs = lignes.filter(l => !/d20 |^— Tour/.test(l)).slice(0, 6);
@@ -619,10 +656,10 @@
   }
   $('e-comptoir').addEventListener('click', e => {
     let ok = false;
-    const a = e.target.closest('[data-acheter]'); if (a && !a.disabled) { if (DJ.acheter(etat(), a.dataset.acheter)) { Son.reussite(); ok = true; } }
+    const a = e.target.closest('[data-acheter]'); if (a && !a.disabled) { if (DJ.acheter(etat(), a.dataset.acheter)) { Son.reussite(); ok = true; if (a.dataset.acheter === 'fiole' || a.dataset.acheter === 'tp') cmdEv('comptoir', 1); } }
     // ACCÉLÉRER : payable UNE fois par objet. « Tout l'équipement » ne touche que les objets pas encore accélérés ; les autres gardent leur décompte.
-    const r = e.target.closest('[data-recharger]'); if (r && !r.disabled && DJ.accelerer(etat(), objetsEquipes(), +r.dataset.recharger, Date.now()).ok) { Son.reussite(); ok = true; }
-    const r1 = e.target.closest('[data-rch]'); if (r1 && !r1.disabled) { const [id, d] = r1.dataset.rch.split('|'); if (byId[id] && DJ.accelerer(etat(), [byId[id]], +d, Date.now()).ok) { Son.reussite(); ok = true; } }
+    const r = e.target.closest('[data-recharger]'); if (r && !r.disabled && DJ.accelerer(etat(), objetsEquipes(), +r.dataset.recharger, Date.now()).ok) { Son.reussite(); ok = true; cmdEv('recharge', 1); }
+    const r1 = e.target.closest('[data-rch]'); if (r1 && !r1.disabled) { const [id, d] = r1.dataset.rch.split('|'); if (byId[id] && DJ.accelerer(etat(), [byId[id]], +d, Date.now()).ok) { Son.reussite(); ok = true; cmdEv('recharge', 1); } }
     if (e.target.id === 'b-armer' && S.appeaux > 0) { choisirFamille('Armer l’appeau sur…', null, v => { if (!v || S.appeaux <= 0) return; S.appeauArme = v; sauver(); Son.reussite(); rendre(); }); return; }
     if (ok) { sauver(); rendre(); }   // pas de rendu sur un simple clic (sinon le menu déroulant se referme)
   });
@@ -851,7 +888,7 @@
     const st = r.state || {}; let ck = null;
     try { ck = r.clicker && r.clicker.json ? JSON.parse(r.clicker.json) : null; } catch (e) {}
     const sp = (ck && ck.sp) || {}; ext.rang = Math.max(1, sp.rank | 0 || 1); ext.ecole = ECOLES[sp.school] ? sp.school : null;   // rang et école : ceux du Clicker
-    ext.frCoffre = st.fragments || 0; ext.claimed = st.donjonsClaimed || 0;
+    ext.frCoffre = st.fragments || 0; ext.claimed = st.donjonsClaimed || 0; ext.cast = ck && ck.st ? (ck.st.cast || 0) : null;   // sorts lancés au Grimoire (commandes)
     const inv = st.inventory || {};   // inventaire du Coffre (obj-NNNN, chromatique obj-NNNNc = même objet, ancien slug)
     ext.nb = {}; Object.keys(inv).filter(k => inv[k] > 0).forEach(k => { const m = /^(obj-\d{4})c?$/.exec(k), id = m ? m[1] : (typeof objetDeSlug === 'function' ? objetDeSlug(k) : null); if (id && byId[id]) ext.nb[id] = (ext.nb[id] || 0) + inv[k]; });
     ext.coll = Object.keys(ext.nb);
@@ -862,6 +899,18 @@
     const vu = new Set(); SL.forEach(k => { const id = E.eq[k]; if (id && vu.has(id)) delete E.eq[k]; else if (id) vu.add(id); }); E.besace = E.besace.filter(id => !vu.has(id) && vu.add(id));
     Object.keys(E.cd).forEach(id => { const n = ext.nb[id] || 0; if (!n) delete E.cd[id]; else if (E.cd[id].length > n) E.cd[id] = E.cd[id].slice(0, n); });
   }
+  // AFFICHAGE IMMÉDIAT : la dernière lecture (rang, école, objets possédés, fragments) est gardée sur l'appareil, par compte ;
+  // la page s'affiche tout de suite avec elle, puis se met à jour discrètement quand Firebase répond (rien n'est écrit avant).
+  const CLE_EXT = () => CHANNEL.lsk('coffre-donjons-ext');
+  function garderExt(uid) { try { localStorage.setItem(CLE_EXT(), JSON.stringify({ uid, rang: ext.rang, ecole: ext.ecole, nb: ext.nb, frCoffre: ext.frCoffre, claimed: ext.claimed, cast: ext.cast })); } catch (e) {} }
+  function reprendreExt() {
+    let c = null; try { c = JSON.parse(localStorage.getItem(CLE_EXT()) || 'null'); } catch (e) {}
+    let l = null; try { l = JSON.parse(localStorage.getItem(CHANNEL.lsk('coffre-donjons')) || 'null'); } catch (e) {}
+    if (!c || !c.uid || !l || l.uid !== c.uid) return false;   // jamais l'état d'un autre compte
+    Object.assign(ext, { rang: c.rang || 1, ecole: c.ecole || null, nb: c.nb || {}, frCoffre: c.frCoffre || 0, claimed: c.claimed || 0, cast: c.cast == null ? null : c.cast }); ext.coll = Object.keys(ext.nb);
+    return true;
+  }
+  const synchro = on => { const el = $('synchro'); if (el) el.hidden = !on; };
   function horsLigne(titre, txt) {
     $('avant').hidden = false; $('partie').hidden = true;
     $('avant').innerHTML = '<article class="pane" style="text-align:center;padding:26px 18px"><h2 style="color:var(--or2)">' + titre + '</h2><p class="dim" style="margin:10px 0 16px;line-height:1.6">' + txt + '</p><a class="btn pri" href="../">Retour au Coffre</a></article>';
@@ -870,15 +919,18 @@
   function demarrer() {
     if (!window.auth || !window.onAuthStateChanged) { setTimeout(demarrer, 80); return; }
     window.onAuthStateChanged(window.auth, async u => {
-      if (!u) { horsLigne('Connexion requise', 'Connectez-vous depuis le Coffre des Arcanes (compte Google), puis revenez aux Donjons.'); return; }
+      if (!u) { charge = false; synchro(false); horsLigne('Connexion requise', 'Connectez-vous depuis le Coffre des Arcanes (compte Google), puis revenez aux Donjons.'); return; }
       try { CHANNEL.verifTesteur(u.uid); } catch (e) {}
       try {
         const r = await DjCloud.charger(u);
-        if (!r.ok) { horsLigne('Compte de test à créer', 'Ouvrez d’abord le Coffre de la version de test pour créer votre compte de test, puis revenez.'); return; }
-        lireExt(r); charge = true; aller(ecran);
-        if (!S.tutoFait) setTimeout(lancerTuto, 500);
-      } catch (e) { console.warn('[donjons] chargement', e); horsLigne('Connexion impossible', 'Vérifiez votre connexion internet, puis rechargez la page.'); }
+        if (!r.ok) { charge = false; synchro(false); horsLigne('Compte de test à créer', 'Ouvrez d’abord le Coffre de la version de test pour créer votre compte de test, puis revenez.'); return; }
+        lireExt(r); garderExt(u.uid); const dejaAffiche = charge; charge = true; synchro(false);
+        if (!dejaAffiche || !partie) aller(ecran); else majTete();   // en pleine sortie : on ne redessine pas la scène, seulement l'en-tête
+        if (!S.tutoFait && !enTuto && !partie) setTimeout(lancerTuto, 500);
+      } catch (e) { console.warn('[donjons] chargement', e); synchro(false); if (charge) return; horsLigne('Connexion impossible', 'Vérifiez votre connexion internet, puis rechargez la page.'); }
     });
   }
-  aller('expedition'); horsLigne('Chargement…', 'Ouverture des portes de l’Académie…'); demarrer();
+  if (reprendreExt()) { charge = true; synchro(true); aller('expedition'); }
+  else { aller('expedition'); horsLigne('Chargement…', 'Ouverture des portes de l’Académie…'); }
+  demarrer();
 })();

@@ -112,6 +112,18 @@ nav.pastilles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-to
 .commande .txt{flex:1;font-size:12.5px}
 .commande .barre{height:5px;border-radius:3px;background:rgba(255,255,255,.07);margin-top:4px;overflow:hidden}
 .commande .barre i{display:block;height:100%;background:var(--or);transform-origin:left}
+/* Commandes de l'Académie (D5) */
+.commande .ico svg{width:100%;height:100%}
+.commande .cmd-n{min-width:34px;text-align:right}
+.commande .cmd-gain{font:700 11px Inter;color:var(--or2);white-space:nowrap}
+.commande .cmd-ok{font:700 10px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--ok)}
+.commande .btn.mini{white-space:nowrap}
+.commande.rendue{opacity:.55} .commande.rendue .barre i{background:var(--ok)}
+.commande.hebdo{border:1px solid rgba(34,211,238,.25);border-radius:12px;padding:8px;background:rgba(34,211,238,.04)} .commande.hebdo .barre i{background:#22d3ee} .commande.hebdo .cmd-gain{color:#67e8f9}
+.cmd-relance{width:26px;height:26px;flex:0 0 26px;border-radius:50%;border:1px solid var(--bd2);color:var(--dim);font-size:14px;line-height:1}
+.cmd-relance:hover{color:var(--or2);border-color:rgba(232,176,74,.5)}
+.toast-cmd{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));z-index:95;max-width:min(360px,calc(100vw - 24px));padding:9px 14px;border-radius:12px;font:600 12.5px Inter;color:#f5d98a;background:rgba(14,12,6,.96);border:1px solid rgba(212,175,55,.5);box-shadow:0 8px 24px rgba(0,0,0,.5);transform:translate(-50%,-140%);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .35s}
+.toast-cmd.on{transform:translate(-50%,0);opacity:1}
 
 /* ---------- Partie : scène « visual novel » ---------- */
 .scene-vn{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--bd2);background:var(--surf)}
@@ -472,6 +484,9 @@ nav.pastilles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-to
 html.perf-lite .vn-lum,html.perf-lite .vn-eau,html.perf-lite .vn-faisceau,html.perf-lite .vn-illusion,html.perf-lite .brume,
 html.perf-lite .scene-fond.illusion::after,html.perf-lite .creature.albinos .halo,html.perf-lite .albinos-rev .rayons,
 html.perf-lite .albinos-rev .eclat,html.perf-lite .dialogue .texte .curseur{animation:none!important}
+/* synchronisation discrète : petit anneau qui tourne près du titre tant que Firebase n'a pas répondu */
+.logo{position:relative} .synchro{position:absolute;top:2px;right:-16px;width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(245,217,138,.25);border-top-color:var(--or2);animation:tourne .9s linear infinite}
+html.perf-lite .synchro{animation:none;border-color:var(--or2);opacity:.6}
 /* étiquette de la version de test (comme le Clicker) */
 .ptu-badge{display:none}
 html.ptu .ptu-badge{display:block;position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;z-index:30;padding:3px 9px;border-radius:8px;font:900 10px Cinzel,serif;letter-spacing:2px;color:#ffedd5;background:linear-gradient(135deg,#c2410c,#f97316);border:1px solid rgba(255,237,213,.55);box-shadow:0 2px 12px rgba(249,115,22,.45),inset 0 1px 0 rgba(255,255,255,.3);pointer-events:none}
@@ -519,7 +534,7 @@ html.ciel-off *,html.ciel-off *::before,html.ciel-off *::after{animation-play-st
       <path class="cb-sp cb-s2" d="M100 34l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" fill="#a5f3fc"/>
     </svg>
     </a>
-    <div class="logo">Donjons<small id="contexte">Saison 1</small></div>
+    <div class="logo">Donjons<small id="contexte">Saison 1</small><i id="synchro" class="synchro" title="Synchronisation…" aria-label="Synchronisation en cours" hidden></i></div>
     <div class="bourse" id="bourse"></div>
     <button class="son aide" id="b-aide" title="Lexique et aide" aria-label="Lexique et aide">?</button>
     <button class="son" id="b-son" title="Sons" aria-label="Activer ou couper les sons">♪</button>
