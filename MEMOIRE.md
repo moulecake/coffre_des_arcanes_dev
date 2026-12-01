@@ -39,8 +39,15 @@
 - **Avant le push Live** (sur accord) : retirer la mention « (test) » des saisons S02/S03 (`donjons/app.js`, SAISONS : garder les pages scellées en teasing) ; fixer `SAISON.debut` (donjons/data.js) ; sauvegarde `scripts/backup-players.js` + `scripts/check-migration-objets.js` ; sauvegarde automatique quotidienne (tâche planifiée Windows, proposée, à valider) ; guide de remise en état ; manifest_LIVE.json ; routine de version.
 - **PTU** : encore fermé sauf Eliéta (voir mémoire ptu-ferme) ; rouvrir aux bêta-testeurs quand l'utilisateur le décide.
 - **STATS-COFFRE** (dans SA session) : compteurs `chroma*`, `ov.*`, `djFr`, et stats Donjons `players/{uid}.donjons.json → st`.
-- **Plus tard** : boss commun de la semaine + compagnons empruntés ; transmutation des doublons chromatiques ; panel MJ (générateur de scénarios) ; future catégorie « Quêtes » à part entière ; retirer `data.js` du dépôt après validation Live ; espacer l'enregistrement du Clicker si le quota Firestore approche (~150-200 joueurs réguliers).
+- **EN COURS : chantier « Défis »** (voir section 🏟️ ci-dessous).
+- **Plus tard** : transmutation des doublons chromatiques ; panel MJ (générateur de scénarios) ; future catégorie « Quêtes » à part entière ; retirer `data.js` du dépôt après validation Live ; espacer l'enregistrement du Clicker si le quota Firestore approche (~150-200 joueurs réguliers).
 - **Côté utilisateur** : réparer le serveur MCP chrome-devtools.
+
+## 🏟️ CHANTIER « DÉFIS » (validé 2026-12-01) — La Fosse · L'Antre · L'Arène
+- Conception complète : **CONCEPTION_QUETES.md §34**. Plan : `C:\Users\moule\.claude\plans\purring-fluttering-cerf-of-2e4ccfa9-2002-4762-91cd-1a8be4fc500a.md`.
+- Phases : 0 consigner (FAIT) → 1 socle (onglet Défis, `puissance()`, panoplies par catégorie, `defis` dans `DjData.vide()`, brouillon firestore.rules) → 2 **Antre** → 3a moteur de boss Fosse + PNJ → 3b Registre/Livret/notes → 4 Arène → 5 notifications. Arrêt validation + push PTU (sur accord) à chaque phase. Rien sur le Live.
+- **firestore.rules** : nouvelles collections partagées (`antre`, `mages` + sous-collections, miroirs `ptu_*`). Déployer les règles touche le Firebase COMMUN au Live → accord explicite + sauvegarde des règles actuelles + guide de retour arrière AVANT.
+- **Comptes de test PTU** (autorisés par l'utilisateur, modifiables/cassables librement, recréés par lui au besoin) : **Eliéta** et **pub killer** (uid `ZjnCVWvL0rTVorvimZREv1v6mwC2`). Un seul connecté à la fois → tests asynchrones en alternant les comptes.
 
 ## 🗺️ PLAN DONJONS RÉELS (validé 2026-12-01) — après le test PTU de la 2.a3.39 (poussée sur dev le 2026-12-01, commit be3b3bb)
 - **Test PTU 2.a3.39 en ligne OK (2026-12-01, Eliéta, `?testeur`)** : nouveau code servi, coffre ouvert et synchronisé, carte + inclinaison, carte chromatique, inventaire (51/489), aucune erreur hormis les avertissements COOP de la connexion Google (connus, sans effet). Live NON touché.
