@@ -242,7 +242,7 @@ const serializeState = () => serializeStateOf(state);
 const unpackState = cs => Object.assign({}, cs, { inventory: unpackInventory(cs.inventory) });
 const snapLocal = () => Object.assign({}, state, { inventory: copyInv(state.inventory) });
 const freshState = () => ({ version: CURRENT_VERSION, keys: MAX_KEYS, lastRegen: Date.now(), inventory: {}, chestsOpened: 0, fragments: 0, pseudo: '' });
-const snapBase = st => ({ uid: st.uid || '', rev: st.rev || 0, inv: copyInv(st.inventory), keys: st.keys || 0, fragments: st.fragments || 0, clickerClaimed: st.clickerClaimed || 0, chestsOpened: st.chestsOpened || 0, spGot: st.spGot || 0, spUsed: st.spUsed || 0 });
+const snapBase = st => ({ uid: st.uid || '', rev: st.rev || 0, inv: copyInv(st.inventory), keys: st.keys || 0, fragments: st.fragments || 0, clickerClaimed: st.clickerClaimed || 0, donjonsClaimed: st.donjonsClaimed || 0, chestsOpened: st.chestsOpened || 0, spGot: st.spGot || 0, spUsed: st.spUsed || 0 });
 function loadBase() { try { const b = JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); if (b) b.inv = unpackInventory(b.inv); return b; } catch (e) { return null; } }
 function storeBase(b) { _base = b; try { localStorage.setItem(BASE_KEY, JSON.stringify(Object.assign({}, b, { inv: packInventory(b.inv) }))); } catch (e) {} }
 function ensureSuperset(inv, ref) { for (const k in (ref || {})) if (ref[k] > 0 && !(inv[k] > 0)) inv[k] = ref[k]; return inv; }
@@ -277,6 +277,7 @@ function mergeStates(base, L, C) {
   while (frag >= FRAGS_PER_KEY) { frag -= FRAGS_PER_KEY; keys++; }
   M.keys = keys; M.fragments = frag;
   M.clickerClaimed = Math.max(L.clickerClaimed || 0, C.clickerClaimed || 0);
+  if (L.donjonsClaimed != null || C.donjonsClaimed != null) M.donjonsClaimed = Math.max(L.donjonsClaimed || 0, C.donjonsClaimed || 0);   // pont Donjons → Coffre (idempotent, comme le Clicker)
   if (L.chromaLast != null || C.chromaLast != null) M.chromaLast = Math.max(L.chromaLast || 0, C.chromaLast || 0);   // garantie des chromatiques : repère le plus récent
   M.patchSeen = newerVer(L.patchSeen, C.patchSeen);                        // dernier patchnote lu : le plus récent des deux
   M.lastRegen = keys >= MAX_KEYS ? Date.now() : (base ? Math.min(L.lastRegen || Date.now(), C.lastRegen || Date.now()) : (C.lastRegen || Date.now()));
@@ -321,7 +322,7 @@ async function syncState(reason) {
       if (merged.pseudo) { body.pseudo = merged.pseudo; fields.push('pseudo'); }
       Object.keys(bk).forEach(k => fields.push('backups.' + k)); if (Object.keys(bk).length) body.backups = bk;
       tx.set(ref, body, { mergeFields: fields });
-      res = { merged, mode, hadBase: !!base, foreign, clickerEarned: data.clicker && data.clicker.earned, backups: Object.keys(bk), ck: data.clicker && data.clicker.json };
+      res = { merged, mode, hadBase: !!base, foreign, clickerEarned: data.clicker && data.clicker.earned, donjonsEarned: data.donjons && data.donjons.earned, backups: Object.keys(bk), ck: data.clicker && data.clicker.json };
     });
     if (res.foreign) { try {                                                                     // copie de sécurité locale de l'état de l'autre compte (3 max)
       localStorage.setItem(LOCALBK_KEY + '-' + Date.now(), JSON.stringify(serializeStateOf(L0)));
@@ -1411,6 +1412,7 @@ async function loadGameDataFromCloud(uid) {
     applyVersionUpdate();
     syncLeaderboardDoc();
     claimClickerFragments(res ? res.clickerEarned : 0);
+    claimDonjonsFragments(res ? res.donjonsEarned : 0);
   } catch (e) {
     console.error("Erreur lors du chargement des données Cloud :", e);
   }
@@ -1562,6 +1564,23 @@ function claimClickerFragments(cloudEarned) {
   saveState(); updateTimer();
   if (k) document.getElementById('open-btn').disabled = false;
   showToast('✦ Clicker : +' + d + ' fragment(s)' + (k ? ' → +' + k + ' clé(s) !' : ''), k ? 7000 : 5000);
+  if (k) { _pendingKeyFx += k; if (_booted) setTimeout(runPendingKeyFx, 400); }
+}
+
+// PONT DONJONS → COFFRE (D1, 2026-12-01) : la page Donjons cumule ses fragments gagnés dans players/{uid}.donjons.earned (+ copie locale
+// « coffre-donjons »). Le Coffre en crédite la différence avec state.donjonsClaimed (idempotent : rejouable sans double gain ; fusion = max).
+function claimDonjonsFragments(cloudEarned) {
+  let earned = cloudEarned || 0;
+  try { const c = JSON.parse(localStorage.getItem(CHANNEL.lsk('coffre-donjons')) || '{}'); if (c && c.uid && c.uid === (window.auth?.currentUser?.uid || '')) earned = Math.max(earned, (c.D && c.D.fr && c.D.fr.earned) || 0); } catch (e) {}
+  const d = earned - (state.donjonsClaimed || 0);
+  if (d <= 0) return;
+  state.donjonsClaimed = earned; cst('djFr', d);
+  state.fragments = (state.fragments || 0) + d;
+  let k = 0;
+  while (state.fragments >= FRAGS_PER_KEY) { state.fragments -= FRAGS_PER_KEY; state.keys++; k++; }
+  saveState(); updateTimer();
+  if (k) document.getElementById('open-btn').disabled = false;
+  showToast('⚔ Donjons : +' + d + ' fragment(s)' + (k ? ' → +' + k + ' clé(s) !' : ''), k ? 7000 : 5000);
   if (k) { _pendingKeyFx += k; if (_booted) setTimeout(runPendingKeyFx, 400); }
 }
 
