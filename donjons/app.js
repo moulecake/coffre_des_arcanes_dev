@@ -958,7 +958,11 @@
   function rDefis() {
     const el = $('defis-corps'); if (!charge) { el.innerHTML = ''; return; }
     lireAntre(); envoyerAntre();
-    const porte = k => '<button class="porte ciel-' + k + (defisSel === k ? ' on' : '') + '" data-defi="' + k + '">' + G.decor(k) + (k !== 'antre' ? '<span class="vtag scel">bientôt</span>' : '') + '<b>' + PORTES_DEFIS[k][0] + '</b><span>' + PORTES_DEFIS[k][1] + '</span></button>';
+    // porte de l'Antre : elle perd sa couleur du haut vers le bas à mesure que le Fléau est blessé (voile « saturation », une seule transformation)
+    const ea = DF.etat(antre.doc, antre.prec, Date.now(), ctxDefis()), pa = Math.floor(ea.pct * 100);
+    const porte = k => '<button class="porte ciel-' + k + (defisSel === k ? ' on' : '') + (k === 'antre' && ea.tombe ? ' terrasse' : '') + '" data-defi="' + k + '">' + G.decor(k)
+      + (k === 'antre' ? '<i class="usure" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i><i class="usure voile" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i>' + (ea.tombe || !pa ? '' : '<i class="front" style="top:' + (ea.pct * 100).toFixed(1) + '%"></i>') + '<span class="vtag blesse">' + (ea.tombe ? 'terrassé' : pa + ' %') + '</span>' : '<span class="vtag scel">bientôt</span>')
+      + '<b>' + PORTES_DEFIS[k][0] + '</b><span>' + PORTES_DEFIS[k][1] + '</span></button>';
     el.innerHTML = '<div class="portes defis">' + porte('fosse') + porte('antre') + '<div class="sep-joutes" aria-hidden="true"><i></i><span>⟡ Joutes ⟡</span><i></i></div>' + porte('arene') + '</div>'
       + (defisSel === 'antre' ? paneAntre() : paneScelle(defisSel));
   }
@@ -978,7 +982,7 @@
     else if (e.tombe) action = '<p class="dim sm">Le Fléau est tombé sans vous cette fois : jouez le Quotidien ou l’Île Maudite pour prendre part au prochain.</p>';
     const ill = !c.destin && !c.recu && (c.q < 7 || c.f < 7) ? DF.prixIllusion(etat().defis, now) : 0;
     return '<article class="pane defi-pane antre' + (e.tombe ? ' tombe' : '') + '">'
-      + '<div class="fleau"><div class="fleau-portrait"><div class="halo"></div>' + sceauFleau(e.tombe ? '#94a3b8' : '#ef4444') + '<div class="fleau-gly">' + (G.FAM[F.famille] || G.INCONNU)(e.tombe ? '#64748b' : '#ef4444') + '</div></div>'
+      + '<div class="fleau"><div class="fleau-portrait"><div class="halo"></div>' + sceauFleau(e.tombe ? '#94a3b8' : '#ef4444') + '<div class="fleau-gly">' + (G.FLEAU[F.id] || G.INCONNU)(e.tombe ? '#64748b' : '#ef4444') + '</div></div>'
       + '<div class="fleau-txt"><span class="dim sm">Fléau de la semaine · ' + esc(F.lieu) + '</span><b>' + esc(F.nom) + '</b><p>' + esc(F.texte) + '</p></div></div>'
       + '<div class="antre-barre' + (e.vacille ? ' vacille' : '') + '"><i style="transform:scaleX(' + e.pct.toFixed(3) + ')"></i></div>'
       + '<div class="antre-etat"><span>' + esc(e.txt) + '</span><span class="dim sm">blessures ' + pct + ' % · jour ' + e.jour + '/7</span></div>'
