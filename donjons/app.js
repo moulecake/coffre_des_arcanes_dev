@@ -954,13 +954,14 @@
     } catch (e) { console.warn('[defis] envoi vers l’Antre', e && (e.code || e.message)); }
     finally { envoiEnCours = false; }
   }
+  const TEINTE_DEFI = { fosse: '#f5c08a', antre: '#f4a6a6', arene: '#c9b8f5' };   // traits teintés : la porte de l'Antre peut perdre sa couleur de façon visible
   const PORTES_DEFIS = { fosse: ['La Fosse', 'Menace du jour'], antre: ['L’Antre', 'Fléau de la semaine'], arene: ['L’Arène', 'Joutes de l’Académie'] };
   function rDefis() {
     const el = $('defis-corps'); if (!charge) { el.innerHTML = ''; return; }
     lireAntre(); envoyerAntre();
     // porte de l'Antre : elle perd sa couleur du haut vers le bas à mesure que le Fléau est blessé (voile « saturation », une seule transformation)
     const ea = DF.etat(antre.doc, antre.prec, Date.now(), ctxDefis()), pa = Math.floor(ea.pct * 100);
-    const porte = k => '<button class="porte ciel-' + k + (defisSel === k ? ' on' : '') + (k === 'antre' && ea.tombe ? ' terrasse' : '') + '" data-defi="' + k + '">' + G.decor(k)
+    const porte = k => '<button class="porte ciel-' + k + (defisSel === k ? ' on' : '') + (k === 'antre' && ea.tombe ? ' terrasse' : '') + '" data-defi="' + k + '">' + G.decor(k, TEINTE_DEFI[k])
       + (k === 'antre' ? '<i class="usure" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i><i class="usure voile" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i>' + (ea.tombe || !pa ? '' : '<i class="front" style="top:' + (ea.pct * 100).toFixed(1) + '%"></i>') + '<span class="vtag blesse">' + (ea.tombe ? 'terrassé' : pa + ' %') + '</span>' : '<span class="vtag scel">bientôt</span>')
       + '<b>' + PORTES_DEFIS[k][0] + '</b><span>' + PORTES_DEFIS[k][1] + '</span></button>';
     el.innerHTML = '<div class="portes defis">' + porte('fosse') + porte('antre') + '<div class="sep-joutes" aria-hidden="true"><i></i><span>⟡ Joutes ⟡</span><i></i></div>' + porte('arene') + '</div>'
@@ -1000,7 +1001,7 @@
       + '</article>';
   }
   // sceau runique du Fléau (anneau gravé qui tourne lentement autour de la créature ; arrêté en Mode optimisé / mouvement réduit)
-  const sceauFleau = c => '<svg class="sceau" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="sc-rond" d="M50 50 m-40 0 a40 40 0 1 1 80 0 a40 40 0 1 1 -80 0"/>'
+  const sceauFleau = c => '<svg class="sceau-fl" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="sc-rond" d="M50 50 m-40 0 a40 40 0 1 1 80 0 a40 40 0 1 1 -80 0"/>'
     + '<radialGradient id="sc-g"><stop offset=".55" stop-color="' + c + '" stop-opacity="0"/><stop offset="1" stop-color="' + c + '" stop-opacity=".16"/></radialGradient></defs>'
     + '<circle cx="50" cy="50" r="47" fill="url(#sc-g)" stroke="' + c + '" stroke-opacity=".5" stroke-width=".8"/><circle cx="50" cy="50" r="34" fill="none" stroke="' + c + '" stroke-opacity=".3" stroke-width=".6" stroke-dasharray="1 3"/>'
     + '<g class="sc-tour"><text font-size="7.4" font-family="serif" fill="' + c + '" fill-opacity=".7" letter-spacing="2.2"><textPath href="#sc-rond">ᚠᛚᛖᚨᚢ · ᛞᛖ · ᛚᚨ · ᛋᛖᛗᚨᛁᚾᛖ · ᚠᛚᛖᚨᚢ · ᛞᛖ · ᛚᚨ ·</textPath></text></g>'

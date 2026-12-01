@@ -479,7 +479,7 @@ nav.pastilles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-to
 
 @media (min-width:760px){.wrap{max-width:760px}.etals{grid-template-columns:repeat(4,1fr)}.entrees{grid-template-columns:repeat(3,1fr)}}
 /* ---------- DÉFIS (2026-12-01) : 3 portes (La Fosse · L'Antre · ⟡ Joutes ⟡ · L'Arène) + L'Antre ---------- */
-.ciel-antre{background:linear-gradient(180deg,#22070c,#140810 60%,#09060a)} .ciel-fosse{background:linear-gradient(180deg,#1f1208,#140c08 60%,#0a0706)} .ciel-arene{background:linear-gradient(180deg,#140c2a,#0f0b1f 60%,#090714)}
+.ciel-antre{background:linear-gradient(180deg,#4a1019,#2a0b14 55%,#0b070a)} .ciel-fosse{background:linear-gradient(180deg,#3d2410,#21140a 55%,#0a0706)} .ciel-arene{background:linear-gradient(180deg,#2a1a52,#170f30 55%,#090714)}
 .portes.defis{grid-template-columns:1fr 1fr auto 1fr;align-items:stretch}
 .sep-joutes{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:16px;color:var(--dim)}
 .sep-joutes i{flex:1;width:1px;background:linear-gradient(180deg,transparent,rgba(196,181,253,.35),transparent)}
@@ -491,10 +491,11 @@ nav.pastilles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-to
 .porte .vtag.blesse{border-color:rgba(239,68,68,.5);color:#fca5a5;font-variant-numeric:tabular-nums} .porte.terrasse .vtag.blesse{border-color:rgba(232,176,74,.55);color:var(--or2)}
 .defi-pane h2 .sm{font-family:Inter;font-weight:500;letter-spacing:0}
 .fleau{display:flex;gap:12px;align-items:center;margin-bottom:12px}
-.fleau-portrait{position:relative;flex:0 0 84px;height:84px;margin:6px}
-.fleau-portrait .sceau{position:absolute;inset:-12%;width:124%;height:124%} .fleau-portrait .sc-tour{transform-origin:50px 50px;animation:scTour 60s linear infinite} @keyframes scTour{to{transform:rotate(360deg)}}
-.fleau-gly{position:absolute;inset:20%} .fleau-gly svg{width:100%;height:100%}
-.fleau-portrait .halo{position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(circle,rgba(239,68,68,.3),transparent 66%);animation:lum 3.6s ease-in-out infinite}
+/* portrait : halo, sceau et créature EMPILÉS dans la même case et centrés (aucun décalage) */
+.fleau-portrait{position:relative;flex:0 0 96px;width:96px;height:96px;display:grid;place-items:center} .fleau-portrait>*{grid-area:1/1}
+.fleau-portrait .sceau-fl{position:absolute;inset:0;width:100%;height:100%;display:block} .fleau-portrait .sc-tour{transform-origin:50px 50px;animation:scTour 60s linear infinite} @keyframes scTour{to{transform:rotate(360deg)}}
+.fleau-gly{width:58%;height:58%} .fleau-gly svg{width:100%;height:100%;display:block}
+.fleau-portrait .halo{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle,rgba(239,68,68,.3),transparent 66%);animation:lum 3.6s ease-in-out infinite}
 .antre.tombe .fleau-portrait .halo{background:radial-gradient(circle,rgba(148,163,184,.18),transparent 66%);animation:none}
 .fleau-txt b{display:block;font:900 16px Cinzel,serif;color:#fca5a5;margin:2px 0 4px} .antre.tombe .fleau-txt b{color:var(--dim);text-decoration:line-through rgba(232,176,74,.6)}
 .fleau-txt p{font-size:12px;line-height:1.55;color:var(--dim);margin:0}

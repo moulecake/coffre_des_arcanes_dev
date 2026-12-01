@@ -137,15 +137,24 @@
       + lanterne(140, 112, '#fbbf24') + lanterne(268, 108, '#f59e0b');
   };
   // ---------- DÉFIS (2026-12-01) : portes de La Fosse, L'Antre, L'Arène (Nocturne Runique : aplats sombres, traits fins, une source de lumière) ----------
-  // L'Antre : gueule de caverne dentelée, linteau gravé, deux yeux rouges qui s'allument dans le noir, brume au sol
-  DECOR.antre = c => '<path d="M0 220 V120 Q20 100 40 108 Q60 70 100 78 Q130 40 170 52 Q200 30 236 50 Q276 38 300 74 Q340 70 360 104 Q384 100 400 118 V220 Z" fill="' + D + '" ' + L(c, .45) + '/>'
-    + '<path d="M110 220 V150 Q110 92 200 88 Q290 92 290 150 V220 Z" fill="#030407" ' + L(c, .55) + '/>'
-    + '<path d="M122 112 L130 130 L138 106 L148 128 L158 98 L168 122 L178 94 L190 118 L200 92 L210 118 L222 94 L232 122 L242 98 L252 128 L262 106 L270 130 L278 112" fill="' + D + '" ' + L(c, .6) + '/>'
-    + '<path d="M150 220 L158 196 L166 220 M232 220 L240 194 L248 220" fill="' + D + '" ' + L(c, .45) + '/>'
-    + '<text x="200" y="80" text-anchor="middle" font-size="9" font-family="serif" fill="' + c + '" fill-opacity=".45" letter-spacing="7">ᚠᛚᛖᚨᚢ</text>'
-    + '<g class="vn-lum"><ellipse cx="180" cy="160" rx="7" ry="3" fill="#ef4444" fill-opacity=".9"/><ellipse cx="220" cy="160" rx="7" ry="3" fill="#ef4444" fill-opacity=".9"/></g>'
-    + '<ellipse cx="200" cy="160" rx="46" ry="14" fill="#ef4444" fill-opacity=".07"/>'
-    + '<path class="vn-eau" d="M60 206 Q110 196 160 206 T260 206 T360 206" ' + L(c, .25) + ' stroke-dasharray="2 5"/>';
+  // L'Antre : entrée d'un repaire taillée dans la falaise du port (JAMAIS de gueule ni de dents : ce n'est pas un Mimic) — pilastres et linteau gravés,
+  // escalier qui s'enfonce dans le noir, chaîne arrachée, deux braseros, une lueur rouge tout au fond (seule source de lumière), mer au pied de la falaise
+  DECOR.antre = c => '<path d="M0 220 V96 L22 88 L40 64 L66 58 L84 34 L118 40 L140 22 L176 30 L204 16 L236 28 L262 20 L292 40 L318 36 L340 60 L366 64 L384 84 L400 82 V220 Z" fill="' + D + '" ' + L(c, .5) + '/>'
+    + '<path d="M18 120 L60 112 M300 104 L352 114 M30 160 L70 150 M330 150 L384 158 M96 70 L120 76 M270 62 L300 70 M150 48 L176 56 M224 44 L252 52" ' + L(c, .25) + '/>'
+    // pilastres + linteau gravé + clé de voûte
+    + '<path d="M144 204 V118 H160 V204 Z M240 204 V118 H256 V204 Z" fill="' + D + '" ' + L(c, .7) + '/><path d="M136 118 H264 V102 H136 Z" fill="' + D + '" ' + L(c, .75) + '/><path d="M190 102 L200 88 L210 102" fill="' + D + '" ' + L(c, .75) + '/>'
+    + '<text x="200" y="114" text-anchor="middle" font-size="9" font-family="serif" fill="' + c + '" fill-opacity=".75" letter-spacing="6">ᚠᛚᛖᚨᚢ</text>'
+    // ouverture : le noir, un escalier qui descend, une lueur rouge tout au fond
+    + '<path d="M162 204 V140 Q162 122 200 122 Q238 122 238 140 V204 Z" fill="#020305" ' + L(c, .55) + '/>'
+    + '<ellipse cx="200" cy="158" rx="30" ry="22" fill="#ef4444" fill-opacity=".12"/><circle class="vn-lum" cx="200" cy="154" r="2.6" fill="#ef4444"/>'
+    + '<path d="M168 204 H232 M172 194 H228 M176 185 H224 M180 177 H220 M184 170 H216" ' + L(c, .45) + '/>'
+    // chaîne arrachée qui pend du linteau
+    + '<path d="M168 118 Q164 130 170 138 Q165 146 170 154" ' + L(c, .6) + ' stroke-dasharray="3 2" stroke-width="1.6"/><path d="M170 154 l-3 5 m3 -5 l4 4" ' + L(c, .6) + '/>'
+    // deux braseros sur le linteau (la couleur vive de la porte, en haut : c'est elle qui s'éteint en premier quand le Fléau faiblit)
+    + '<path d="M140 102 L144 94 H156 L160 102 Z M240 102 L244 94 H256 L260 102 Z" fill="' + D + '" ' + L(c, .7) + '/>'
+    + '<circle cx="150" cy="84" r="15" fill="#f97316" fill-opacity=".14"/><circle cx="250" cy="84" r="15" fill="#f97316" fill-opacity=".14"/>'
+    + '<path class="vn-lum" d="M150 94 Q142 84 150 70 Q152 80 157 76 Q160 88 150 94 Z M250 94 Q242 84 250 70 Q252 80 257 76 Q260 88 250 94 Z" fill="#fb923c"/>'
+    + '<path d="M150 93 Q147 87 150 81 Q152 87 150 93 Z M250 93 Q247 87 250 81 Q252 87 250 93 Z" fill="#fde68a"/>' + eau(c);
   // La Fosse : arène creusée vue en perspective, pieux, chaînes entre deux poteaux, lueur de braise au fond, runes sur la margelle
   DECOR.fosse = c => '<path d="M0 220 V150 H400 V220 Z" fill="' + D + '"/><path d="M0 150 H400" ' + L(c, .3) + '/>'
     + '<ellipse cx="200" cy="178" rx="150" ry="30" fill="#030407" ' + L(c, .6) + '/><ellipse cx="200" cy="184" rx="112" ry="20" ' + L(c, .3) + '/><ellipse cx="200" cy="190" rx="70" ry="11" fill="#f97316" fill-opacity=".08" ' + L('#f97316', .35) + '/>'
