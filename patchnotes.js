@@ -7,7 +7,16 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.42', name: 'Les Commandes de l’Académie', date: '2026-12-01',
+    v: '2.a3.43', name: 'Correctif : mises à jour plus sûres', date: '2026-12-01',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🛠️ Correctif', items: [
+        '**Mises à jour fiables** : l’appli se tient maintenant à jour toute seule en arrière-plan. Un fichier resté ancien lors d’une mise à jour est corrigé dès l’ouverture suivante (les Commandes de l’Académie pouvaient ne pas apparaître).'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.42', fold: true, name: 'Les Commandes de l’Académie', date: '2026-12-01',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '📜 Nouveauté : les Commandes de l’Académie', items: [
