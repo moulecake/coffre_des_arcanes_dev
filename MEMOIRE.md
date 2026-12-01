@@ -1,7 +1,7 @@
 # MEMOIRE — Le Coffre des Arcanes (ex-Arcane Vault) + Clicker
 
 > Handoff pour le Claude qui continue le dev. À lire en premier, à mettre à jour à la fin de chaque étape.
-> Dernière mise à jour : 2026-12-01. **Version : v2.a3.40** (code à jour = dossier de travail, pas le zip de handoff). Langue de travail : français. Utilisateur : MJ de JDR D&D, non-dev, colle les blocs à la main.
+> Dernière mise à jour : 2026-12-01. **Version : v2.a3.41** (code à jour = dossier de travail, pas le zip de handoff). Langue de travail : français. Utilisateur : MJ de JDR D&D, non-dev, colle les blocs à la main.
 
 ## 🔒 PTU FERMÉ depuis le 2026-11-28 (v2.a3.36) — À FAIRE À LA RÉOUVERTURE
 - **État** : en ligne, `channel.js` redirige toute page PTU (Coffre et Clicker) vers `ferme.html`. C'est une page sans base de données : pas de clé, pas de coffre, un message et un lien Discord. En local (localhost), le jeu reste utilisable pour développer. Le Live n'est jamais touché (condition `ptu`).
