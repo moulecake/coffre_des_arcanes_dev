@@ -42,6 +42,21 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['redeemedBy', 'redeemedDetails']);
     }
 
+    // DÉFIS — L'Antre (2026-12-01) : réservoir commun du Fléau de la semaine, un document par lundi (AAAA-MM-JJ).
+    // Lisible par les connectés ; chaque écriture ajoute au plus 1200 dégâts (et 1200 « vac ») et exactement 1 partie ; rien d'autre, jamais de baisse.
+    function antreCle(k) { return k.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function antreCreeOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['degats', 'vac', 'parties']) && d.degats is int && d.degats >= 0 && d.degats <= 1200
+        && d.get('vac', 0) is int && d.get('vac', 0) >= 0 && d.get('vac', 0) <= 1200 && d.parties == 1;
+    }
+    function antreMajOk() {
+      let d = request.resource.data; let a = resource.data;
+      return d.keys().hasOnly(['degats', 'vac', 'parties']) && d.degats is int && d.degats - a.degats >= 0 && d.degats - a.degats <= 1200
+        && d.get('vac', 0) is int && d.get('vac', 0) - a.get('vac', 0) >= 0 && d.get('vac', 0) - a.get('vac', 0) <= 1200
+        && d.parties == a.get('parties', 0) + 1;
+    }
+
     // ---- LIVE ----
     match /players/{uid} {                       // progression complète : visible et modifiable par son propriétaire uniquement (pas de suppression côté client)
       allow read: if me(uid);
@@ -60,6 +75,12 @@ service cloud.firestore {
       allow update: if signedIn() && promoNotExpired() && (promoIndividualOk() || promoUniversalOk());
     }
 
+    match /antre/{k} {                           // Défis : réservoir commun de l'Antre
+      allow read: if signedIn();
+      allow create: if signedIn() && antreCle(k) && antreCreeOk();
+      allow update: if signedIn() && antreCle(k) && antreMajOk();
+    }
+
     // ---- PTU (test public) : mêmes principes, collections préfixées ----
     match /ptu_players/{uid} {
       allow read, delete: if me(uid);            // suppression autorisée : bouton « Réinitialiser mon compte PTU »
@@ -74,6 +95,12 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if false;
       allow update: if signedIn() && promoNotExpired() && (promoIndividualOk() || promoUniversalOk());
+    }
+
+    match /ptu_antre/{k} {
+      allow read: if signedIn();
+      allow create: if signedIn() && antreCle(k) && antreCreeOk();
+      allow update: if signedIn() && antreCle(k) && antreMajOk();
     }
 
     // Tout le reste est fermé.

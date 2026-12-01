@@ -9,7 +9,7 @@
 // ============================================================
 // Adresse propre : on masque « index.html » dans la barre d'adresse (affichage seulement).
 if (/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
-const CURRENT_VERSION = "2.a3.43";
+const CURRENT_VERSION = "2.a3.44";
 document.querySelectorAll('[id="app-version"]').forEach(e => { e.textContent = CURRENT_VERSION; });   // 2 pieds de page (accueil + app)
 
 // DROP RATES — C:40 | PC:25 | R:20 | TR:8 | L:5 | A:2
@@ -278,6 +278,7 @@ function mergeStates(base, L, C) {
   M.keys = keys; M.fragments = frag;
   M.clickerClaimed = Math.max(L.clickerClaimed || 0, C.clickerClaimed || 0);
   if (L.donjonsClaimed != null || C.donjonsClaimed != null) M.donjonsClaimed = Math.max(L.donjonsClaimed || 0, C.donjonsClaimed || 0);   // pont Donjons → Coffre (idempotent, comme le Clicker)
+  { const bt = [...new Set([].concat(C.donjonsButin || [], L.donjonsButin || []))]; if (bt.length) M.donjonsButin = bt; }   // objets des Donjons déjà récupérés (clés k) : union, jamais retirés
   if (L.chromaLast != null || C.chromaLast != null) M.chromaLast = Math.max(L.chromaLast || 0, C.chromaLast || 0);   // garantie des chromatiques : repère le plus récent
   M.patchSeen = newerVer(L.patchSeen, C.patchSeen);                        // dernier patchnote lu : le plus récent des deux
   M.lastRegen = keys >= MAX_KEYS ? Date.now() : (base ? Math.min(L.lastRegen || Date.now(), C.lastRegen || Date.now()) : (C.lastRegen || Date.now()));
@@ -322,7 +323,7 @@ async function syncState(reason) {
       if (merged.pseudo) { body.pseudo = merged.pseudo; fields.push('pseudo'); }
       Object.keys(bk).forEach(k => fields.push('backups.' + k)); if (Object.keys(bk).length) body.backups = bk;
       tx.set(ref, body, { mergeFields: fields });
-      res = { merged, mode, hadBase: !!base, foreign, clickerEarned: data.clicker && data.clicker.earned, donjonsEarned: data.donjons && data.donjons.earned, backups: Object.keys(bk), ck: data.clicker && data.clicker.json };
+      res = { merged, mode, hadBase: !!base, foreign, clickerEarned: data.clicker && data.clicker.earned, donjonsEarned: data.donjons && data.donjons.earned, donjonsButin: data.donjons && data.donjons.butin, backups: Object.keys(bk), ck: data.clicker && data.clicker.json };
     });
     if (res.foreign) { try {                                                                     // copie de sécurité locale de l'état de l'autre compte (3 max)
       localStorage.setItem(LOCALBK_KEY + '-' + Date.now(), JSON.stringify(serializeStateOf(L0)));
@@ -1413,6 +1414,7 @@ async function loadGameDataFromCloud(uid) {
     syncLeaderboardDoc();
     claimClickerFragments(res ? res.clickerEarned : 0);
     claimDonjonsFragments(res ? res.donjonsEarned : 0);
+    claimDonjonsButin(res ? res.donjonsButin : null);
   } catch (e) {
     console.error("Erreur lors du chargement des données Cloud :", e);
   }
@@ -1582,6 +1584,23 @@ function claimDonjonsFragments(cloudEarned) {
   if (k) document.getElementById('open-btn').disabled = false;
   showToast('⚔ Donjons : +' + d + ' fragment(s)' + (k ? ' → +' + k + ' clé(s) !' : ''), k ? 7000 : 5000);
   if (k) { _pendingKeyFx += k; if (_booted) setTimeout(runPendingKeyFx, 400); }
+}
+
+// PONT DONJONS → COFFRE : OBJETS (Défis, 2026-12-01). La page Donjons liste les objets gagnés (relique de l'Antre…) dans
+// players/{uid}.donjons.butin = [{ k, id }] (k unique, id « obj-NNNN » ou « obj-NNNNc » chromatique). Le Coffre ajoute chaque objet UNE fois :
+// state.donjonsButin garde les k déjà récupérés (fusion = union). Rejouable sans double gain.
+function claimDonjonsButin(cloudButin) {
+  let liste = Array.isArray(cloudButin) ? cloudButin.slice() : [];
+  try { const c = JSON.parse(localStorage.getItem(CHANNEL.lsk('coffre-donjons')) || '{}'); if (c && c.uid && c.uid === (window.auth?.currentUser?.uid || '') && c.D && c.D.defis && Array.isArray(c.D.defis.butin)) liste = liste.concat(c.D.defis.butin); } catch (e) {}
+  const deja = new Set(state.donjonsButin || []), noms = [];
+  liste.forEach(b => {
+    if (!b || !b.k || deja.has(b.k)) return;
+    const line = LOOT_BY_ID[b.id]; if (!line) return;                       // objet inconnu de cette version : on réessaiera plus tard
+    deja.add(b.k); state.inventory[line] = (state.inventory[line] || 0) + 1; cst('djObj'); noms.push(line.split('|')[0] + (/c$/.test(b.id) ? ' ✦' : ''));
+  });
+  if (!noms.length) return;
+  state.donjonsButin = [...deja]; saveState();
+  showToast('⚔ Donjons : ' + noms.join(', ') + ' rejoint votre inventaire !', 7000);
 }
 
 // ============================================================

@@ -18,11 +18,11 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
   import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-  import { getFirestore, doc, setDoc, getDoc, runTransaction } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+  import { getFirestore, doc, setDoc, getDoc, runTransaction, increment } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
   const app = initializeApp({ apiKey: "AIzaSyBkwZIkmAAuYtZpoVokvhZd5MYlTfkLyww", authDomain: "coffre-des-arcanes.firebaseapp.com", projectId: "coffre-des-arcanes",
     storageBucket: "coffre-des-arcanes.firebasestorage.app", messagingSenderId: "905578088250", appId: "1:905578088250:web:38f331566593c3b485f203" });
   window.auth = getAuth(app); window.db = getFirestore(app);
-  window.onAuthStateChanged = onAuthStateChanged; window.doc = doc; window.getDoc = getDoc;
+  window.onAuthStateChanged = onAuthStateChanged; window.doc = doc; window.getDoc = getDoc; window.increment = increment;
   const FS = CHANNEL.wrapFirestore({ setDoc, runTransaction }); window.setDoc = FS.setDoc; window.runTransaction = FS.runTransaction;
 </script>
 <script src="../nav.js" defer></script>
@@ -65,7 +65,7 @@ header.top{position:relative;z-index:2;padding:12px 0 6px}
 .chip i{width:18px;height:18px;display:inline-block}
 .son{width:32px;height:32px;border-radius:50%;border:1px solid var(--bd);background:var(--glass);display:grid;place-items:center;font-size:14px;color:var(--dim)}
 [hidden]{display:none!important}
-nav.pastilles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+nav.pastilles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
 .pastille{display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;border-radius:10px;background:var(--glass);border:1px solid var(--bd);color:var(--dim);font:600 12px Inter;letter-spacing:.08em;text-transform:uppercase;transition:var(--t)}
 .pastille i{width:16px;height:16px;display:inline-block}
 .pastille:hover{color:var(--tx);border-color:rgba(168,85,247,.4);background:rgba(168,85,247,.1)}
@@ -478,6 +478,34 @@ nav.pastilles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-to
 .rembobine .spirale.s2{position:absolute;width:110px;height:110px;border-color:rgba(34,211,238,.5);animation-duration:.8s}
 
 @media (min-width:760px){.wrap{max-width:760px}.etals{grid-template-columns:repeat(4,1fr)}.entrees{grid-template-columns:repeat(3,1fr)}}
+/* ---------- DÉFIS (2026-12-01) : 3 portes (La Fosse · L'Antre · ⟡ Joutes ⟡ · L'Arène) + L'Antre ---------- */
+.ciel-antre{background:linear-gradient(180deg,#22070c,#140810 60%,#09060a)} .ciel-fosse{background:linear-gradient(180deg,#1f1208,#140c08 60%,#0a0706)} .ciel-arene{background:linear-gradient(180deg,#140c2a,#0f0b1f 60%,#090714)}
+.portes.defis{grid-template-columns:1fr 1fr auto 1fr;align-items:stretch}
+.sep-joutes{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:16px;color:var(--dim)}
+.sep-joutes i{flex:1;width:1px;background:linear-gradient(180deg,transparent,rgba(196,181,253,.35),transparent)}
+.sep-joutes span{writing-mode:vertical-rl;transform:rotate(180deg);font:700 8px Inter;letter-spacing:.2em;text-transform:uppercase;color:rgba(196,181,253,.6);white-space:nowrap}
+.porte .vtag.scel{border-color:rgba(148,163,184,.4);color:#94a3b8}
+.defi-pane h2 .sm{font-family:Inter;font-weight:500;letter-spacing:0}
+.fleau{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.fleau-portrait{position:relative;flex:0 0 84px;height:84px;margin:6px}
+.fleau-portrait .sceau{position:absolute;inset:-12%;width:124%;height:124%} .fleau-portrait .sc-tour{transform-origin:50px 50px;animation:scTour 60s linear infinite} @keyframes scTour{to{transform:rotate(360deg)}}
+.fleau-gly{position:absolute;inset:20%} .fleau-gly svg{width:100%;height:100%}
+.fleau-portrait .halo{position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(circle,rgba(239,68,68,.3),transparent 66%);animation:lum 3.6s ease-in-out infinite}
+.antre.tombe .fleau-portrait .halo{background:radial-gradient(circle,rgba(148,163,184,.18),transparent 66%);animation:none}
+.fleau-txt b{display:block;font:900 16px Cinzel,serif;color:#fca5a5;margin:2px 0 4px} .antre.tombe .fleau-txt b{color:var(--dim);text-decoration:line-through rgba(232,176,74,.6)}
+.fleau-txt p{font-size:12px;line-height:1.55;color:var(--dim);margin:0}
+.antre-barre{position:relative;height:12px;border-radius:99px;background:rgba(0,0,0,.45);border:1px solid rgba(239,68,68,.35);overflow:hidden}
+.antre-barre i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#7f1d1d,#ef4444 70%,#fca5a5);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.antre-barre.vacille i{animation:lum 1.6s ease-in-out infinite}
+.antre.tombe .antre-barre{border-color:rgba(232,176,74,.5)} .antre.tombe .antre-barre i{background:linear-gradient(90deg,#a16207,var(--or2))}
+.antre-etat{display:flex;justify-content:space-between;gap:8px;margin:6px 0 10px;font-size:13px}
+.antre-moi{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 8px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--bd)}
+.antre-moi b{font:900 20px Cinzel,serif;color:var(--or2)} .antre-moi small{grid-column:1/-1;color:var(--dim);font-size:11px}
+.antre-cond{list-style:none;margin:4px 0 12px;padding:0;display:grid;gap:5px}
+.antre-cond li{display:flex;gap:8px;font-size:12.5px;line-height:1.45;color:var(--dim)} .antre-cond li i{flex:0 0 14px;font-style:normal;color:var(--dim)}
+.antre-cond li.ok{color:var(--tx,#e2e8f0)} .antre-cond li.ok i{color:var(--ok,#4ade80)}
+.antre-recu{text-align:center;color:var(--or2);font:600 13px Inter}
+html.perf-lite .fleau-portrait .halo,html.perf-lite .fleau-portrait .sc-tour,html.perf-lite .antre-barre.vacille i{animation:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- v2.a3.39 PERF (Mode optimisé = html.perf-lite, préférence partagée avec le Coffre et le Clicker) :
    toutes les animations INFINIES décoratives coupées ; les animations d'action (dé, page, révélation) restent ---------- */
@@ -548,6 +576,7 @@ html.ciel-off *,html.ciel-off *::before,html.ciel-off *::after{animation-play-st
   <section class="ecran" id="e-mage"></section>
   <section class="ecran" id="e-comptoir"></section>
   <section class="ecran" id="e-bestiaire"></section>
+  <section class="ecran" id="e-defis"><div id="defis-corps"></div></section>
 </main>
 
 <!-- Éléments fixes : directement sous <body> -->
@@ -565,6 +594,7 @@ html.ciel-off *,html.ciel-off *::before,html.ciel-off *::after{animation-play-st
 <script src="contenu-s01.js"></script>
 <script src="donjon.js"></script>
 <script src="glyphes.js"></script>
+<script src="defis.js"></script>
 <script src="data.js"></script>
 <script src="cloud.js"></script>
 <script src="app.js"></script>

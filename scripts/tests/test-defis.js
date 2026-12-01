@@ -1,0 +1,72 @@
+'use strict';
+// Tests des Défis (L'Antre) : donjons/defis.js (logique pure) + intégration à donjons/data.js (fusion, corps).
+// Usage : node scripts/tests/test-defis.js   — code de sortie 1 au moindre écart.
+const path = require('path'), fs = require('fs'), vm = require('vm');
+const ROOT = path.join(__dirname, '..', '..');
+const DF = require(path.join(ROOT, 'donjons/defis.js'));
+global.DjDefis = DF;                                   // data.js le lit sur root (chargé avant, comme dans la page)
+const DJ = require(path.join(ROOT, 'donjons/data.js'));
+const ctxO = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data/objets.js'), 'utf8') + ';this.OBJETS=OBJETS', ctxO);
+const OBJ = ctxO.OBJETS;
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('✗ ' + m); } };
+const H = 3600e3, J = 24 * H, LUN = new Date(2026, 11, 7, 0, 0, 0).getTime();   // lundi 7 décembre 2026, 00:00 local
+const S1 = { saison: 1, chapitre: 1 }, S3 = { saison: 1, chapitre: 3 };
+
+// --- semaine
+ok(DF.semaineCle(LUN + 3 * J + 5 * H) === '2026-12-07' && DF.jourDeSemaine(LUN + 6 * J + 23 * H) === 7 && DF.jourDeSemaine(LUN + 2 * H) === 1, 'semaine : clé du lundi, jours 1-7');
+
+// --- courbe de destin (S01 sem. 1-2) : tombe le 6e jour quel que soit le volume, jamais avant, la barre ne recule jamais
+[0, 500, 6000, 1e6].forEach(tot => {
+  let prec = 0, monotone = true; for (let h = 0; h < 7 * 24; h++) { const e = DF.etat({ degats: tot }, 0, LUN + h * H, S1); if (e.pct + 1e-9 < prec) monotone = false; prec = e.pct; }
+  const j5 = DF.etat({ degats: tot }, 0, LUN + 5 * J - 1, S1), j6 = DF.etat({ degats: tot }, 0, LUN + 5 * J + 14 * H, S1);
+  ok(monotone && !j5.tombe && j5.pct <= 0.97 && j6.tombe && j6.destin, 'destin ' + tot + ' : monotone, pas avant le jour 6, tombé le jour 6');
+});
+{ const a = DF.etat({ degats: 0 }, 0, LUN + 3 * J, S1), b = DF.etat({ degats: 20000 }, 0, LUN + 3 * J, S1); ok(b.pct > a.pct && b.pct - a.pct < 0.25, 'destin : les vrais dégâts accélèrent un peu la barre'); }
+ok(DF.etat({ degats: 0 }, 0, LUN + 5 * J + 8 * H - 1, S1).tombe === false && DF.etat({ degats: 1e9 }, 0, LUN + 5 * J + 8 * H + 60e3, S1).tombe, 'destin : chute entre 8 h et 14 h le 6e jour');
+// --- semaine 3+ : PV = 0,8 × semaine précédente, seuil minimum, vacille
+{ const e = DF.etat({ degats: 7999 }, 10000, LUN + 2 * J, S3); ok(!e.destin && !e.tombe && DF.etat({ degats: 8000 }, 10000, LUN + 2 * J, S3).tombe, 'sem. 3 : PV = 0,8 × précédente'); }
+ok(!DF.etat({ degats: 2999 }, 0, LUN + 6 * J, S3).tombe && DF.etat({ degats: 3000 }, 0, LUN + 6 * J, S3).tombe, 'sem. 3 : seuil minimum (personne ne joue = pas de chute)');
+ok(DF.etat({ degats: 1000 }, 10000, LUN + 5 * J + H, S3).vacille && !DF.etat({ degats: 1000 }, 10000, LUN + 4 * J, S3).vacille && DF.etat({ degats: 4000, vac: 4000 }, 10000, LUN + 5 * J + H, S3).tombe, 'sem. 3 : vacille dès le jour 6 (vac compte double)');
+ok(DF.etat(null, 0, LUN, S1).fleau.nom === 'La Veuve des Amarres' && DF.etat(null, 0, LUN, { saison: 1, chapitre: 4 }).fleau.id === 'leviathan-ossements', 'un Fléau par chapitre');
+
+// --- dégâts du joueur : plafond par jour, envoi par paquets, confirmé seulement après écriture
+let X = DF.vide(); ok(DF.noterDegats(X, LUN + H, 700) === 700 && DF.noterDegats(X, LUN + 2 * H, 700) === 300 && DF.noterDegats(X, LUN + J + H, 280) === 280, 'plafond de 1000 par jour');
+ok(DF.aEnvoyer(X, LUN + J + 2 * H) === 1200, 'envoi borné à 1200'); DF.confirmer(X, LUN + J + 2 * H, 1200);
+ok(DF.aEnvoyer(X, LUN + J + 2 * H) === 80 && DF.sem(X, LUN).env === 1200, 'reste en attente après confirmation');
+
+// --- conditions et récompenses
+X = DF.vide(); for (let d = 0; d < 5; d++) { DF.noterJour(X, LUN + d * J + H, 'quotidien'); DF.noterDegats(X, LUN + d * J + H, 40); }
+let c = DF.conditions(X, LUN + 5 * J + 15 * H, S1);
+ok(c.exige === 5 && c.legendaire && c.cles === 2 && c.po === 50, 'S01 sem. 1 : 5/7 suffit (relique + 2 clés), PO au prorata');
+ok(DF.conditions(X, LUN + 5 * J + 15 * H, S3).exige === 7 && !DF.conditions(X, LUN + 5 * J + 15 * H, S3).legendaire, 'sem. 3 : 7/7 exigé');
+ok(DF.conditions(X, LUN, Object.assign({ fosseOuverte: true }, S1)).legendaire === false, 'relique : jours de Fosse quand elle est ouverte');
+{ const Y = DF.vide(); DF.noterDegats(Y, LUN, 1); ok(DF.conditions(Y, LUN, S1).po === 10, 'PO minimum 10'); const Z = DF.vide(); for (let d = 0; d < 7; d++) DF.noterDegats(Z, LUN + d * J, 1000); ok(DF.conditions(Z, LUN + 6 * J, S1).po === 1000, 'PO maximum 1000'); }
+const r = DF.reclamer(X, LUN + 5 * J + 15 * H, S1, OBJ, () => 0.5);
+ok(r && r.cles === 2 && r.fr === 13 && r.po === 50 && r.objet && /^obj-\d{4}$/.test(r.objet.id) && X.butin.length === 1, 'réclamer : relique + 2 clés (10 fr) + 3 fr + PO');
+ok(DF.reclamer(X, LUN + 6 * J, S1, OBJ) === null && X.butin.length === 1, 'réclamer : une seule fois par semaine');
+ok(OBJ.find(o => o.id === r.objet.id).rarete === 'L', 'la relique est légendaire');
+{ const Y = DF.vide(); DF.noterDegats(Y, LUN, 10); for (let d = 0; d < 5; d++) DF.noterJour(Y, LUN + d * J, 'quotidien'); ok(/c$/.test(DF.reclamer(Y, LUN + 6 * J, S1, OBJ, () => 0.01).objet.id), 'relique chromatique (3,5 %)'); }
+// Légendaires : 4 différents par saison, 8 différents sur le cycle de 2 saisons, puis remis en jeu
+{ const ids = [1, 2].flatMap(sa => [1, 2, 3, 4].map(ch => DF.legendaire(OBJ, sa, ch))); ok(new Set(ids).size === 8, 'cycle de 2 saisons : 8 reliques distinctes');
+  ok(DF.legendaire(OBJ, 1, 1) === DF.legendaire(OBJ, 1, 1), 'tirage reproductible'); }
+
+// --- illusionniste : pas pendant le destin, 300 puis 900 PO, 2 au plus
+{ const Y = DF.vide(); DF.noterDegats(Y, LUN, 10); let po = 2000; const payer = p => { if (po < p) return false; po -= p; return true; };
+  ok(DF.illusion(Y, LUN + J, S1, payer) === 0, 'illusion : jamais pendant la tolérance de lancement');
+  ok(DF.illusion(Y, LUN + J, S3, payer) === 300 && DF.illusion(Y, LUN + J, S3, payer) === 900 && DF.illusion(Y, LUN + J, S3, payer) === 0 && po === 800 && DF.sem(Y, LUN).ill === 2, 'illusion : 300 puis 900, 2 jours max'); }
+
+// --- fusion (deux appareils) + intégration DjData
+{ const B = DF.vide(); DF.noterDegats(B, LUN, 100); DF.noterJour(B, LUN, 'quotidien');
+  const L = JSON.parse(JSON.stringify(B)), C = JSON.parse(JSON.stringify(B));
+  DF.noterDegats(L, LUN + 2 * H, 50); DF.noterJour(L, LUN + J, 'quotidien'); DF.noterDegats(C, LUN + 3 * H, 30); DF.noterJour(C, LUN + 2 * J, 'quotidien');
+  C.butin.push({ k: 'antre-x', id: 'obj-0001' }); L.butin.push({ k: 'antre-x', id: 'obj-0001' });
+  const M = DF.fusion(L, C, B), s = M.antre['2026-12-07'];
+  ok(s.deg === 180 && s.q.length === 3 && M.butin.length === 1, 'fusion à 3 voies : dégâts additifs, jours unis, butin sans doublon'); }
+{ const A = DJ.vide(LUN), C = DJ.vide(LUN); DF.noterDegats(A.defis, LUN, 70); A.ts = LUN + 5; C.defis.butin.push({ k: 'antre-y', id: 'obj-0002c' });
+  const M = DJ.fusion(A, C, null); ok(M.defis.antre['2026-12-07'].deg === 70 && M.defis.butin.length === 1, 'DjData.fusion fusionne aussi les Défis');
+  const corps = DJ.corps(M, LUN); ok(corps.butin.length === 1 && DJ.lire(corps).defis.butin[0].id === 'obj-0002c', 'corps : butin exposé au Coffre');
+  ok(DJ.norm({}).defis && Array.isArray(DJ.norm({ defis: 5 }).defis.butin), 'norm : defis toujours présent'); }
+{ const Y = DF.vide(); ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07'].forEach(k => { Y.antre[k] = { deg: 1 }; }); ok(Object.keys(DF.norm(Y).antre).length === 3, 'norm : 3 semaines gardées'); }
+
+console.log(fails ? '✗ ' + fails + ' échec(s)' : '✓ Défis : tous les tests passent');
+process.exit(fails ? 1 : 0);

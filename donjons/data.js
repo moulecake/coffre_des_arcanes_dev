@@ -27,7 +27,7 @@
   function vide(now) {
     return { v: V, ts: now || 0, rev: 0, eq: {}, besace: [], sets: [], lk: {}, po: 0, tp: 0, fioles: 0, appeaux: 0, appeauArme: null, deCouleur: 'neutre',
       best: {}, cd: {}, cdRed: {}, record: 0, jour: { d: '', essais: 0, quotidien: false }, fr: { earned: 0 }, tutoFait: false, st: {},
-      cmd: { j: '', liste: [], relance: 0, s: '', hebdo: null } };
+      cmd: { j: '', liste: [], relance: 0, s: '', hebdo: null }, defis: { antre: {}, butin: [] } };   // defis : DjDefis (donjons/defis.js, chargé AVANT data.js)
   }
   // remet d'aplomb un état lu (ancien format, champ manquant, JSON abîmé) sans jamais perdre de progression
   function norm(D) {
@@ -38,6 +38,7 @@
     if (D.sets.length > SETS_MAX) D.sets = D.sets.slice(0, SETS_MAX);
     if (D.besace.length > 3) D.besace = D.besace.slice(0, 3);
     if (!Array.isArray(D.cmd.liste)) D.cmd.liste = [];
+    if (root.DjDefis) D.defis = root.DjDefis.norm(D.defis);
     Object.keys(D.cd).forEach(id => { const v = D.cd[id]; D.cd[id] = (Array.isArray(v) ? v : [v]).filter(t => typeof t === 'number' && t > 0).sort((a, b) => b - a); if (!D.cd[id].length) delete D.cd[id]; });
     return D;
   }
@@ -73,6 +74,7 @@
     const jl = L.jour, jc = C.jour;
     M.jour = jl.d === jc.d ? { d: jl.d, essais: Math.max(jl.essais, jc.essais), quotidien: jl.quotidien || jc.quotidien } : (jl.d > jc.d ? Object.assign({}, jl) : Object.assign({}, jc));
     M.cmd = fusionCmd(L.cmd, C.cmd, L.ts >= C.ts);
+    if (root.DjDefis) M.defis = root.DjDefis.fusion(L.defis, C.defis, B && B.defis);   // Défis : jours joués = union, dégâts additifs, butin = union
     M.ts = Math.max(L.ts, C.ts); M.rev = Math.max(L.rev, C.rev);
     return M;
   }
@@ -115,7 +117,7 @@
     const j = jourCle(now || Date.now()); const top = k.split('.')[0]; (D.st.d[j] = D.st.d[j] || {})[top] = (D.st.d[j][top] || 0) + n;
     const ks = Object.keys(D.st.d).sort(); while (ks.length > 60) delete D.st.d[ks.shift()]; }
   // ---- enregistrement : corps du champ « donjons » ----
-  const corps = (D, now) => { D.ts = now; D.rev = (D.rev || 0) + 1; return { json: JSON.stringify(D), earned: D.fr.earned, rev: D.rev, ts: now }; };
+  const corps = (D, now) => { D.ts = now; D.rev = (D.rev || 0) + 1; return { json: JSON.stringify(D), earned: D.fr.earned, butin: (D.defis && D.defis.butin) || [], rev: D.rev, ts: now }; };   // butin : objets gagnés (Antre…) réclamés par le Coffre
   const lire = champ => { if (!champ || !champ.json) return null; try { return norm(JSON.parse(champ.json)); } catch (e) { return null; } };
 
   // ============================================================

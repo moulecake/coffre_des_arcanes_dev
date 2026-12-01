@@ -43,6 +43,8 @@
     tp: c => wrap(c, '<path d="M12 10 H34 Q38 10 38 14 V36 Q38 40 34 40 H14 Q10 40 10 36 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M10 14 Q6 14 6 18 Q6 21 10 21 M38 33 Q42 33 42 37 Q42 40 38 40" fill="none" ' + T(c, .6) + '/><circle cx="24" cy="25" r="7" fill="none" ' + T(c) + ' stroke-dasharray="3 2"/><circle cx="24" cy="25" r="3" fill="ACC"/>'),
     fiole: c => wrap(c, '<path d="M20 5 H28 V15 Q37 19 37 30 Q37 43 24 43 Q11 43 11 30 Q11 19 20 15 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M14 30 Q24 26 34 30 Q34 40 24 40 Q14 40 14 30 Z" fill="ACC" fill-opacity=".85"/><path d="M19 5 H29" ' + T(c) + ' stroke-width="2.2"/>'),
     appeau: c => wrap(c, '<path d="M8 28 Q8 20 16 20 H32 L40 24 L32 28 H16 Q12 28 12 32 Q12 36 16 36" fill="' + DARK + '" ' + T(c) + '/><path d="M16 20 V36" ' + T(c, .3) + '/><circle cx="34" cy="24" r="2" fill="ACC"/><path d="M42 16 Q45 20 42 24 M42 24 Q45 28 42 32" fill="none" ' + T(c, .6) + '/>' + rune(22, 31, 'ᛉ', c)),
+    // Défis : deux lames croisées au trait, garde runique, gemme (UNE touche de couleur)
+    defi: c => wrap(c, '<path d="M10 38 L32 10 L36 8 L34 12 L12 40 Z M38 38 L16 10 L12 8 L14 12 L36 40 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M15 30 L21 36 M33 30 L27 36" ' + T(c) + ' stroke-width="2"/><path d="M8 42 L12 38 M40 42 L36 38" ' + T(c, .7) + ' stroke-width="2.4"/><circle cx="24" cy="24" r="3.2" fill="ACC"/><circle cx="24" cy="24" r="7" fill="none" ' + T(c, .3) + ' stroke-dasharray="1.5 2"/>'),
     recharge: c => wrap(c, '<circle cx="24" cy="24" r="15" fill="' + DARK + '" ' + T(c) + '/><path d="M24 12 A12 12 0 1 1 13 19" fill="none" ' + T(c) + ' stroke-width="1.8"/><path d="M13 12 V19 H20" fill="none" ' + T(c) + '/><path d="M24 16 V24 L29 28" fill="none" stroke="ACC" stroke-width="2.2" stroke-linecap="round"/>')
   };
 
@@ -107,6 +109,34 @@
       + '<path d="M250 132 l10 -8 h22 l-4 8" fill="' + D + '" ' + L('#22d3ee', .5) + '/><circle cx="268" cy="126" r="2" fill="#22d3ee"/>'
       + lanterne(140, 112, '#fbbf24') + lanterne(268, 108, '#f59e0b');
   };
+  // ---------- DÉFIS (2026-12-01) : portes de La Fosse, L'Antre, L'Arène (Nocturne Runique : aplats sombres, traits fins, une source de lumière) ----------
+  // L'Antre : gueule de caverne dentelée, linteau gravé, deux yeux rouges qui s'allument dans le noir, brume au sol
+  DECOR.antre = c => '<path d="M0 220 V120 Q20 100 40 108 Q60 70 100 78 Q130 40 170 52 Q200 30 236 50 Q276 38 300 74 Q340 70 360 104 Q384 100 400 118 V220 Z" fill="' + D + '" ' + L(c, .45) + '/>'
+    + '<path d="M110 220 V150 Q110 92 200 88 Q290 92 290 150 V220 Z" fill="#030407" ' + L(c, .55) + '/>'
+    + '<path d="M122 112 L130 130 L138 106 L148 128 L158 98 L168 122 L178 94 L190 118 L200 92 L210 118 L222 94 L232 122 L242 98 L252 128 L262 106 L270 130 L278 112" fill="' + D + '" ' + L(c, .6) + '/>'
+    + '<path d="M150 220 L158 196 L166 220 M232 220 L240 194 L248 220" fill="' + D + '" ' + L(c, .45) + '/>'
+    + '<text x="200" y="80" text-anchor="middle" font-size="9" font-family="serif" fill="' + c + '" fill-opacity=".45" letter-spacing="7">ᚠᛚᛖᚨᚢ</text>'
+    + '<g class="vn-lum"><ellipse cx="180" cy="160" rx="7" ry="3" fill="#ef4444" fill-opacity=".9"/><ellipse cx="220" cy="160" rx="7" ry="3" fill="#ef4444" fill-opacity=".9"/></g>'
+    + '<ellipse cx="200" cy="160" rx="46" ry="14" fill="#ef4444" fill-opacity=".07"/>'
+    + '<path class="vn-eau" d="M60 206 Q110 196 160 206 T260 206 T360 206" ' + L(c, .25) + ' stroke-dasharray="2 5"/>';
+  // La Fosse : arène creusée vue en perspective, pieux, chaînes entre deux poteaux, lueur de braise au fond, runes sur la margelle
+  DECOR.fosse = c => '<path d="M0 220 V150 H400 V220 Z" fill="' + D + '"/><path d="M0 150 H400" ' + L(c, .3) + '/>'
+    + '<ellipse cx="200" cy="178" rx="150" ry="30" fill="#030407" ' + L(c, .6) + '/><ellipse cx="200" cy="184" rx="112" ry="20" ' + L(c, .3) + '/><ellipse cx="200" cy="190" rx="70" ry="11" fill="#f97316" fill-opacity=".08" ' + L('#f97316', .35) + '/>'
+    + '<circle class="vn-lum" cx="200" cy="191" r="3" fill="#fb923c"/>'
+    + [70, 110, 150, 250, 290, 330].map((x, i) => '<path d="M' + x + ' ' + (160 - (i % 2) * 4) + ' L' + (x + 4) + ' ' + (140 - (i % 3) * 5) + ' L' + (x + 8) + ' ' + (160 - (i % 2) * 4) + '" fill="' + D + '" ' + L(c, .55) + '/>').join('')
+    + '<path d="M40 150 V62 M360 150 V62 M32 62 H48 M352 62 H368" ' + L(c, .55) + ' stroke-width="2.4"/>'
+    + '<path d="M48 70 Q200 128 352 70" ' + L(c, .5) + ' stroke-dasharray="5 3" stroke-width="1.6"/><path d="M48 84 Q200 136 352 84" ' + L(c, .3) + ' stroke-dasharray="5 3"/>'
+    + '<text x="200" y="168" text-anchor="middle" font-size="8" font-family="serif" fill="' + c + '" fill-opacity=".4" letter-spacing="9">ᚠ ᛟ ᛋ ᛋ ᛖ</text>'
+    + lanterne(40, 56, '#f97316') + lanterne(360, 56, '#f97316');
+  // L'Arène : gradins en arcs, deux bannières (une par camp), sable au centre avec un sceau de duel, lanternes violettes de l'Académie
+  DECOR.arene = c => '<path d="M0 120 Q200 60 400 120 V220 H0 Z" fill="' + D + '" ' + L(c, .45) + '/>'
+    + [0, 1, 2].map(i => '<path d="M' + (10 + i * 14) + ' ' + (128 + i * 14) + ' Q200 ' + (78 + i * 16) + ' ' + (390 - i * 14) + ' ' + (128 + i * 14) + '" ' + L(c, .3 - i * .06) + '/>').join('')
+    + '<ellipse cx="200" cy="190" rx="130" ry="22" fill="#0b0a12" ' + L(c, .45) + '/>'
+    + '<circle cx="200" cy="190" r="16" fill="none" ' + L('#a78bfa', .5) + ' transform="matrix(1 0 0 .32 0 129)"/><path d="M188 194 L212 186 M188 186 L212 194" ' + L('#c4b5fd', .55) + '/>'
+    + '<path d="M90 186 V96 M310 186 V96" ' + L(c, .55) + ' stroke-width="2"/>'
+    + '<path d="M90 98 H118 L112 112 L118 126 H90 Z" fill="' + D + '" ' + L('#22d3ee', .55) + '/><path d="M310 98 H282 L288 112 L282 126 H310 Z" fill="' + D + '" ' + L('#f472b6', .55) + '/>'
+    + '<text x="200" y="74" text-anchor="middle" font-size="8" font-family="serif" fill="' + c + '" fill-opacity=".4" letter-spacing="8">ᛃᛟᚢᛏᛖᛋ</text>'
+    + lanterne(150, 112, '#a78bfa') + lanterne(250, 112, '#a78bfa');
   const decor = (k, c) => '<svg class="vn-decor" viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + (DECOR[k] || DECOR.ile)(c || '#cbd5e1') + '</svg>';
   root.QuetesGlyphes.DECOR = DECOR; root.QuetesGlyphes.decor = decor;
 })(typeof window !== 'undefined' ? window : globalThis);
