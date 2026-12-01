@@ -5,6 +5,10 @@
 // (DA « Trait Runique » : traits fins translucides, runes en texte, ornements de plus en plus riches de C à A ; halo en CSS).
 // Fenêtre : position:fixed directement sous <body>, role="dialog", focus piégé, Échap / clic hors carte / retour natif (Nav) pour fermer.
 // Aucune dépendance à script.js : utilisable dans le jeu et dans le banc d'essai (maquettes/objets.html).
+// CHROMATIQUES : CarteObjet.ouvrir('obj-0459c') = même objet, version chromatique (voile irisé qui glisse avec l'inclinaison, filigrane,
+// cadre irisé, scintillements). INCLINAISON 3D de TOUTES les cartes : souris (PC) ou gyroscope (téléphone, autorisation iPhone au 1er toucher).
+// PERF (règles v2.a3.39) : seulement transform/opacity, mises à jour groupées par image (rAF), écouteurs retirés à la fermeture ;
+// coupé en Mode optimisé (html.perf-lite) et si l'appareil demande moins d'animations.
 // ============================================================
 const CarteObjet = (() => {
   const RGB = { C: '148,163,184', PC: '74,222,128', R: '34,211,238', TR: '168,85,247', L: '249,115,22', A: '225,29,72' };
@@ -68,7 +72,21 @@ const CarteObjet = (() => {
     elem: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 13 8 8 14 3 8z"/></svg>'
   };
 
-  function carteHtml(o) {
+  // filigrane : rosace de runes et volutes au trait, très pâle (statique)
+  function filigrane() {
+    let s = '<svg class="co-fili" viewBox="0 0 250 350" aria-hidden="true"><g fill="none" stroke="rgba(255,255,255,.07)" stroke-width=".8">';
+    for (let i = 0; i < 12; i++) s += '<path d="M125 175 C' + (125 + 70 * Math.cos(i / 12 * 6.283)) + ' ' + (175 + 70 * Math.sin(i / 12 * 6.283)) + ' ' + (125 + 120 * Math.cos((i + .5) / 12 * 6.283)) + ' ' + (175 + 120 * Math.sin((i + .5) / 12 * 6.283)) + ' ' + (125 + 150 * Math.cos((i + 1) / 12 * 6.283)) + ' ' + (175 + 150 * Math.sin((i + 1) / 12 * 6.283)) + '"/>';
+    s += '<circle cx="125" cy="175" r="58"/><circle cx="125" cy="175" r="96" stroke-dasharray="1 5"/></g>';
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; s += '<text x="' + (125 + 77 * Math.cos(a)).toFixed(1) + '" y="' + (178 + 77 * Math.sin(a)).toFixed(1) + '" text-anchor="middle" font-size="7" font-family="serif" fill="rgba(255,255,255,.08)">' + RUNES[(i * 7) % RUNES.length] + '</text>'; }
+    return s + '</svg>';
+  }
+  // cadre irisé (en plus du cadre de rareté) : un seul dégradé arc-en-ciel sur un filet, statique
+  const CADRE_CHROMA = '<svg class="co-frame co-frame-chroma" viewBox="0 0 250 350" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="co-irg" x1="0" y1="0" x2="1" y2="1">'
+    + '<stop offset="0" stop-color="#ff7ab8"/><stop offset=".25" stop-color="#ffd36e"/><stop offset=".5" stop-color="#7cffc4"/><stop offset=".75" stop-color="#6ec8ff"/><stop offset="1" stop-color="#c79bff"/></linearGradient></defs>'
+    + '<rect x="2.5" y="2.5" width="245" height="345" rx="16" fill="none" stroke="url(#co-irg)" stroke-width="1.6" stroke-opacity=".85"/>'
+    + '<path d="M125 2.5 l5 5 -5 5 -5 -5z M125 337.5 l5 5 -5 5 -5 -5z" fill="url(#co-irg)"/></svg>';
+  const ETINCELLES = [[18, 22], [80, 14], [86, 52], [12, 70], [64, 86], [30, 40]].map(([x, y], i) => '<i class="co-pt" style="left:' + x + '%;top:' + y + '%;animation-delay:' + (i * .55).toFixed(2) + 's"></i>').join('');
+  function carteHtml(o, chroma) {
     const forme = FORME[o.forme] || (o.forme ? o.forme.charAt(0).toUpperCase() + o.forme.slice(1) : '');
     const chips = [];
     if (o.harmonisation) chips.push('<span class="co-chip">' + ICO.harmo + 'Harmonisation' + (typeof o.harmonisation === 'string' ? ' · ' + esc(o.harmonisation) : '') + '</span>');
@@ -77,7 +95,9 @@ const CarteObjet = (() => {
     else chips.push('<span class="co-chip">' + ICO.perm + 'Permanent</span>');
     (o.elements || []).forEach(e => chips.push('<span class="co-chip co-el">' + ICO.elem + esc(ELEM[e] || e) + '</span>'));
     const droits = (meta && meta.droits && meta.droits[o.droits]) || 'Ashnard - © MCC';
-    return '<div class="co-card r-' + o.rarete + '" style="--rc:' + RGB[o.rarete] + '">' + cadreRune(o.rarete)
+    if (chroma) chips.unshift('<span class="co-chip co-chip-chroma">✦ Chromatique</span>');
+    return '<div class="co-card r-' + o.rarete + (chroma ? ' co-chroma' : '') + '" style="--rc:' + RGB[o.rarete] + '">' + (chroma ? filigrane() : '') + cadreRune(o.rarete)
+      + (chroma ? CADRE_CHROMA + '<div class="co-irisw" aria-hidden="true"><div class="co-iris"></div></div><div class="co-pts" aria-hidden="true">' + ETINCELLES + '</div>' : '')
       + '<div class="co-body">'
       + '<div class="co-art" data-id="' + o.id + '"><div class="co-art-wait" aria-hidden="true"></div></div>'
       + '<h2 class="co-nom" id="co-titre">' + esc(o.nom) + '</h2>'
@@ -85,7 +105,7 @@ const CarteObjet = (() => {
       + '<div class="co-chips">' + chips.join('') + '</div>'
       + '<p class="co-resume">' + esc(o.resume) + '</p>'
       + '<div class="co-desc" tabindex="0" aria-label="Description">' + esc(o.description) + '</div>'
-      + '<div class="co-foot"><span>' + esc(droits) + '</span><span>' + o.id + '</span></div>'
+      + '<div class="co-foot"><span>' + esc(droits) + '</span><span>' + o.id + (chroma ? ' ✦' : '') + '</span></div>'
       + '</div></div>';
   }
 
@@ -114,20 +134,50 @@ const CarteObjet = (() => {
     if (typeof Nav !== 'undefined') Nav.add('carte-objet', { open: () => ov && !ov.hidden, close: fermer });
   }
 
+  // ---------- Inclinaison 3D (toutes les cartes) ----------
+  const calme = () => document.documentElement.classList.contains('perf-lite') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let tl = { card: null, iris: null, rx: 0, ry: 0, raf: 0, g0: null, gyro: false };
+  function poser() { tl.raf = 0; if (!tl.card) return;
+    tl.card.style.transform = 'perspective(900px) rotateX(' + tl.rx.toFixed(2) + 'deg) rotateY(' + tl.ry.toFixed(2) + 'deg)';
+    if (tl.iris) tl.iris.style.transform = 'translate3d(' + (tl.ry * 3.2).toFixed(1) + '%,' + (-tl.rx * 2.4).toFixed(1) + '%,0)'; }
+  const viser = (rx, ry) => { const M = 9; tl.rx = Math.max(-M, Math.min(M, rx)); tl.ry = Math.max(-M, Math.min(M, ry)); if (!tl.raf) tl.raf = requestAnimationFrame(poser); };
+  function souris(e) { if (e.pointerType !== 'mouse' || !tl.card) return; const r = tl.card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; viser(-y * 14, x * 16); }
+  function sortie() { viser(0, 0); }
+  function gyro(e) { if (e.beta == null || e.gamma == null) return; if (!tl.g0) tl.g0 = { b: e.beta, g: e.gamma }; viser(-(e.beta - tl.g0.b) * .45, (e.gamma - tl.g0.g) * .55); }
+  function demanderGyro() {   // iPhone : l'accès au capteur se demande pendant un toucher
+    if (tl.gyro || !window.DeviceOrientationEvent) return; tl.gyro = true;
+    const go = () => addEventListener('deviceorientation', gyro);
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') go(); }).catch(() => {}); else go();
+  }
+  function brancherInclinaison() {
+    tl.card = ov.querySelector('.co-card'); tl.iris = ov.querySelector('.co-irisw'); tl.rx = tl.ry = 0; tl.g0 = null;
+    if (!tl.card || calme()) { tl.card = null; return; }
+    tl.card.classList.add('co-tilt');
+    ov.addEventListener('pointermove', souris); ov.addEventListener('pointerleave', sortie);
+    if (matchMedia('(pointer: coarse)').matches) { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') ov.addEventListener('pointerdown', demanderGyro, { once: true }); else demanderGyro(); }
+  }
+  function debrancherInclinaison() {
+    ov.removeEventListener('pointermove', souris); ov.removeEventListener('pointerleave', sortie); ov.removeEventListener('pointerdown', demanderGyro);
+    if (tl.gyro) removeEventListener('deviceorientation', gyro); tl.gyro = false; if (tl.raf) cancelAnimationFrame(tl.raf); tl = { card: null, iris: null, rx: 0, ry: 0, raf: 0, g0: null, gyro: false };
+  }
+
   function ouvrir(id) {
-    const o = byId[id]; if (!o) return false;
+    const chroma = /^obj-\d{4}c$/.test(id), bid = chroma ? id.slice(0, -1) : id;
+    const o = byId[bid]; if (!o) return false;
     if (!ov) build();
+    debrancherInclinaison();
     opener = document.activeElement;
-    const slot = ov.querySelector('.co-slot'); slot.innerHTML = carteHtml(o);
+    const slot = ov.querySelector('.co-slot'); slot.innerHTML = carteHtml(o, chroma);
     ov.hidden = false; ov.classList.remove('co-in'); void ov.offsetWidth; ov.classList.add('co-in');
-    chargerSvg(id, slot.querySelector('.co-art'));
+    chargerSvg(bid, slot.querySelector('.co-art'));
+    brancherInclinaison();
     ov.querySelector('.co-x').focus({ preventScroll: true });
     try { if (onOuvrir) onOuvrir(id); } catch (e) {}
     return true;
   }
   function fermer() {
     if (!ov || ov.hidden) return;
-    ov.hidden = true; ov.classList.remove('co-in');
+    ov.hidden = true; ov.classList.remove('co-in'); debrancherInclinaison();
     if (opener && opener.focus) try { opener.focus({ preventScroll: true }); } catch (e) {}
   }
   function init(opt) {

@@ -860,7 +860,7 @@ html[data-spc] .chest-glow{background:radial-gradient(circle,rgba(225,29,72,.35)
    CARTE OBJET EN MODALE (chantier Objets MCC, carte-objet.js) — gabarit unique, format fixe 5:7, contour généré par rareté.
    --rc = « r,g,b » de la rareté (posé par le JS). Halo en CSS (drop-shadow), jamais dans le dessin.
    ============================================================ */
-.co-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,5,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.co-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,5,10,.84)}
 .co-ov[hidden]{display:none}
 .co-wrap{position:relative;width:min(343px,calc(100vw - 32px),calc((100dvh - 40px) * .714))}
 .co-x{position:absolute;top:-12px;right:-8px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(11,15,26,.92);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:transform var(--t),border-color var(--t)}
@@ -872,8 +872,9 @@ html[data-spc] .chest-glow{background:radial-gradient(circle,rgba(225,29,72,.35)
 .co-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .co-card.r-L .co-body,.co-card.r-A .co-body{padding:10% 11% 11%}
 .co-body{position:absolute;inset:0;padding:8.5% 9% 6.5%;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:1}
-.co-art{width:46%;aspect-ratio:1;flex:none;display:grid;place-items:center;filter:drop-shadow(0 0 10px rgba(var(--rc),.45))}
-.co-art svg{width:100%;height:100%;display:block}
+.co-art{position:relative;width:46%;aspect-ratio:1;flex:none;display:grid;place-items:center}
+.co-art::before{content:'';position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(circle,rgba(var(--rc),.30),rgba(var(--rc),.10) 45%,transparent 70%);pointer-events:none}
+.co-art svg{position:relative;width:100%;height:100%;display:block}
 .co-art-wait{width:40%;aspect-ratio:1;border-radius:50%;border:1px dashed rgba(var(--rc),.4);animation:coSpin 3s linear infinite}
 .co-art-ko{font-size:38px;color:rgba(var(--rc),.6)}
 .co-nom{font-family:'Cinzel',serif;font-weight:600;font-size:clamp(15px,4.6vw,18px);line-height:1.15;text-align:center;letter-spacing:.3px;color:#f1f5f9;text-shadow:0 0 18px rgba(var(--rc),.35);margin-top:2px}
@@ -889,14 +890,40 @@ html[data-spc] .chest-glow{background:radial-gradient(circle,rgba(225,29,72,.35)
 .co-foot{width:100%;display:flex;justify-content:space-between;font-size:8.5px;letter-spacing:.4px;color:rgba(148,163,184,.42)}
 .co-in .co-wrap{animation:coIn .38s cubic-bezier(.2,.9,.3,1.2)}
 .co-rn{animation:coRn 4s ease-in-out infinite}
-.co-run{animation:coRun 14s linear infinite}
+.co-run{animation:coRun 5s ease-in-out infinite}
 .co-g1{animation:coSpin 12s linear infinite}.co-g2{animation:coSpin 12s linear infinite reverse}
 .co-s1{animation:coSpin 30s linear infinite}.co-s2{animation:coSpin 30s linear infinite reverse}
 @keyframes coIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes coRn{50%{opacity:.4}}
-@keyframes coRun{to{stroke-dashoffset:-144}}
+@keyframes coRun{50%{opacity:.35}}
 @keyframes coSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.co-in .co-wrap,.co-rn,.co-run,.co-g1,.co-g2,.co-s1,.co-s2,.co-art-wait{animation:none}}
+/* v2.a3.39 PERF (carte objet) : plus de flou derrière la carte ni de filter sur le dessin animé (halo = dégradé fixe en ::before) ;
+   cadre Artefact : le pointillé « respire » en opacité au lieu de défiler (stroke-dashoffset) ; Mode optimisé = carte et dessin figés */
+html.perf-lite .co-rn,html.perf-lite .co-run,html.perf-lite .co-g1,html.perf-lite .co-g2,html.perf-lite .co-s1,html.perf-lite .co-s2,html.perf-lite .co-art svg *{animation:none!important}
+/* CHROMATIQUES (obj-NNNNc) + INCLINAISON 3D — transform/opacity seulement ; voile irisé = calque fixe déplacé (jamais de background-position animé) */
+.co-card.co-tilt{transition:transform .2s ease-out;will-change:transform}
+.co-fili{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.co-card.co-chroma{box-shadow:0 0 0 1px rgba(255,255,255,.22),0 20px 60px rgba(0,0,0,.6),-14px -10px 50px rgba(255,122,184,.16),14px 12px 50px rgba(110,200,255,.18)}
+.co-irisw{position:absolute;inset:-40%;pointer-events:none;z-index:3;transition:transform .2s ease-out}
+.co-iris{position:absolute;inset:0;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 34%,rgba(255,122,184,.22) 40%,rgba(255,211,110,.2) 45%,rgba(124,255,196,.2) 50%,rgba(110,200,255,.22) 55%,rgba(199,155,255,.22) 60%,transparent 66%);animation:coIris 7s ease-in-out infinite alternate}
+@keyframes coIris{from{transform:translate3d(-10%,-7%,0)}to{transform:translate3d(10%,7%,0)}}
+.co-pts{position:absolute;inset:0;z-index:3;pointer-events:none}
+.co-pt{position:absolute;width:9px;height:9px;margin:-4.5px;opacity:0;background:linear-gradient(90deg,transparent 40%,#fff 50%,transparent 60%),linear-gradient(0deg,transparent 40%,#fff 50%,transparent 60%);border-radius:50%;animation:coPt 3.3s ease-in-out infinite}
+@keyframes coPt{0%,68%,100%{opacity:0;transform:scale(.3) rotate(0)}80%{opacity:.95;transform:scale(1) rotate(45deg)}}
+.co-chroma .co-nom{background:linear-gradient(90deg,#ffd1e8,#fff1c2 30%,#c9ffe9 55%,#cfe8ff 78%,#e7d6ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.co-chip-chroma{color:#fff!important;border-color:rgba(255,255,255,.38)!important;background:linear-gradient(90deg,rgba(255,122,184,.2),rgba(124,255,196,.18),rgba(110,200,255,.2))!important}
+html.perf-lite .co-iris,html.perf-lite .co-pt{animation:none!important} html.perf-lite .co-pt{opacity:.6;transform:none}
+@media (prefers-reduced-motion:reduce){.co-iris,.co-pt{animation:none}.co-pt{opacity:.6}}
+/* chromatique à l'ouverture du coffre + inventaire (transform/opacity ; le voile est un calque déplacé, pas un fond animé) */
+.loot-card.chroma{border-color:rgba(255,255,255,.55)!important;box-shadow:0 0 0 1px rgba(255,255,255,.18),-18px -12px 60px rgba(255,122,184,.22),18px 14px 60px rgba(110,200,255,.24),0 0 40px rgba(124,255,196,.14)!important;overflow:hidden}
+.lc-irisw{position:absolute;inset:-45%;pointer-events:none;z-index:0}
+.lc-iris{position:absolute;inset:0;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 34%,rgba(255,122,184,.2) 40%,rgba(255,211,110,.18) 45%,rgba(124,255,196,.18) 50%,rgba(110,200,255,.2) 55%,rgba(199,155,255,.2) 60%,transparent 66%);animation:coIris 5s ease-in-out infinite alternate}
+.card-chroma{position:relative;margin:10px 0 2px;font:700 11px 'Cinzel',serif;letter-spacing:.32em;text-transform:uppercase;background:linear-gradient(90deg,#ff9ccc,#ffe08a,#9dffd2,#9fd8ff,#d6b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.inv-chroma{background:linear-gradient(90deg,#ffd1e8,#fff1c2 30%,#c9ffe9 55%,#cfe8ff 78%,#e7d6ff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600}
+.chroma-count{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;font-size:11px;border:1px solid rgba(255,255,255,.3);background:linear-gradient(90deg,rgba(255,122,184,.16),rgba(124,255,196,.14),rgba(110,200,255,.16));color:#fff}
+html.perf-lite .lc-iris{animation:none!important}
+@media (prefers-reduced-motion:reduce){.lc-iris{animation:none}}
 
 /* ============================================================
    v2.a3.39 PERF — ciel.js (nuit étoilée en calques canvas) + Mode optimisé (html.perf-lite)

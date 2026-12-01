@@ -13,7 +13,18 @@ const PATCHNOTES = [
       { t: '⚡ Fluidité', items: [
         '**Nuit étoilée allégée** : le ciel du Coffre et du Grimoire scintille toujours, mais demande beaucoup moins d’effort à ton appareil. Le Coffre et le Grimoire sont nettement plus fluides sur smartphone.',
         '**Mode optimisé** : nouvelle option dans Menu › Options (et bouton lune dans le Grimoire). Le ciel se fige, les flous disparaissent et les animations décoratives s’arrêtent. Si ton appareil peine, l’appli te le proposera d’elle-même une fois.',
-        '**Firefox** : les effets de flou y sont désactivés, car ils ralentissaient fortement le Grimoire. Le reste du décor est inchangé.'
+        '**Firefox** : les effets de flou y sont désactivés, car ils ralentissaient fortement le Grimoire. Le reste du décor est inchangé.',
+        '**Cartes d’objets** : leurs dessins sont plus légers à afficher, et le Mode optimisé les fige aussi.'
+      ] },
+      { t: '🗡️ 25 nouveaux objets', items: [
+        '**Le catalogue passe à 489 objets** : 25 nouveautés rejoignent les coffres, dont toute une famille d’armes et d’armures d’apprenti à grand maître (+0 à +3).'
+      ] },
+      { t: '✦ Nouveauté : les objets chromatiques', items: [
+        '**Une version chromatique pour chaque objet** : en ouvrant un coffre, l’objet peut tomber dans une version rarissime, nacrée et irisée. Ses pouvoirs sont les mêmes : sa valeur est celle d’une pièce de collection.',
+        '**Plus l’objet est rare, plus sa version chromatique a de chances d’apparaître**, et aucun mage n’attend plus de 60 coffres sans en trouver une.',
+        '**Une collection à part** : tes chromatiques ont leur onglet « ✦ Chroma » et leur compteur dans l’inventaire. Le classement ne change pas : un chromatique compte comme l’objet normal.',
+        '**Cartes en relief** : chaque carte d’objet s’incline doucement en suivant ta souris, ou ton téléphone quand tu le penches. Sur une chromatique, le reflet irisé glisse avec elle.',
+        '**Précieux** : un chromatique ne se recycle pas.'
       ] }
     ]
   },
