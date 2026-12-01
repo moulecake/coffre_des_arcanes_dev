@@ -7,7 +7,16 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.44', name: 'Les Défis : l’Antre s’éveille', date: '2026-12-01',
+    v: '2.a3.45', name: 'Correctif : pages toujours à jour', date: '2026-12-01',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🛠️ Correctif', items: [
+        '**Après une mise à jour**, les pages (Coffre, Grimoire, Donjons) se chargent toujours dans leur version la plus récente : fini l’onglet Défis qui restait vide à l’ouverture suivant une mise à jour.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.44', fold: true, name: 'Les Défis : l’Antre s’éveille', date: '2026-12-01',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '⚔️ Nouveauté : l’onglet Défis (Donjons)', items: [
