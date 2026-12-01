@@ -161,14 +161,14 @@
     majStk();
   }
   $('b-son').addEventListener('click', () => { S.son = !S.son; sauver(); majTete(); if (S.son) Son.reussite(); });
-  const NAV = [['expedition', 'Expédition', () => G.D20(OR)], ['mage', 'Mage', () => G.SLOT.armure(OR)], ['comptoir', 'Comptoir', () => G.ICO.po(OR)], ['bestiaire', 'Bestiaire', () => G.FAM['bête'](OR)]];
+  const NAV = [['expedition', 'Expédition', () => G.D20(OR)], ['mage', 'Mage', () => G.SLOT.armure(OR)], ['comptoir', 'Comptoir', () => G.ICO.po(OR)], ['bestiaire', 'Bestiaire', () => G.FAM['bête'](OR)], ['defis', 'Défis', () => G.ICO.defi(OR)]];
   $('nav').innerHTML = NAV.map(([k, l, ic]) => '<button class="pastille" data-nav="' + k + '"><i>' + ic() + '</i>' + l + '</button>').join('');
   $('nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) aller(b.dataset.nav); });
   function aller(k) {
     ecran = k; document.querySelectorAll('.ecran').forEach(x => x.classList.toggle('on', x.id === 'e-' + k));
     document.querySelectorAll('.pastille').forEach(x => x.classList.toggle('on', x.dataset.nav === k)); rendre(); majStk(); majTitreSaison();
   }
-  function rendre() { majTete(); ({ expedition: rExpedition, mage: rMage, comptoir: rComptoir, bestiaire: rBestiaire })[ecran](); }
+  function rendre() { majTete(); ({ expedition: rExpedition, mage: rMage, comptoir: rComptoir, bestiaire: rBestiaire, defis: rDefis })[ecran](); }
 
   // ---------------- Ressources qui suivent (Comptoir, comme l'Éther/la Sagesse du Clicker) ----------------
   let stkPrec = {};
@@ -302,7 +302,7 @@
   function nouvellePartie(donjon, opts) { partie = new D.Partie(fiche(), opts.rng || Math.random, donjon, opts); partie.immortel = S.pvInf; partie._lu = 0; partie._journal = []; ui = { texteFini: false }; }
   function partir() {
     if (blocage()) return;
-    if (S.mode === 'entrainement') S.essais = S.essais + 1; if (S.mode === 'quotidien') S.quotidienFait = true; DJ.stat(etat(), 'sortie.' + S.mode);
+    if (S.mode === 'entrainement') S.essais = S.essais + 1; if (S.mode === 'quotidien') { S.quotidienFait = true; DjDefis.noterJour(etat().defis, Date.now(), 'quotidien'); } DJ.stat(etat(), 'sortie.' + S.mode);
     const inf = S.mode === 'infini';
     const opts = Object.assign(inf ? { tp: S.tp, fioles: S.fioles } : {}, crochets(), { appeau: S.appeauArme, albinosForce: S.albinosForce });
     if (S.appeauArme) { S.appeauArme = null; S.appeaux = Math.max(0, S.appeaux - 1); } S.albinosForce = false;
@@ -382,7 +382,7 @@
     return '';
   }
   function bilan() {
-    const p = partie; if (!p._verse) { p._verse = verser(); if (p.d.mode !== 'tuto') DJ.stat(etat(), 'fin.' + p.d.mode + '.' + p.fin); sauver(); }
+    const p = partie; if (!p._verse) { p._verse = verser(); if (p.d.mode !== 'tuto') DJ.stat(etat(), 'fin.' + p.d.mode + '.' + p.fin); noterDefis(p); sauver(); envoyerAntre(); }
     const v = p._verse, cl = p.fin === 'echec' ? 'ko' : p.fin === 'reussite' ? 'ok' : 'or';
     return '<span class="plaque' + (cl === 'ko' ? ' ko' : '') + '">Fin de l’expédition</span><div class="bilan"><div class="res ' + cl + '">' + { reussite: 'Réussite', partielle: 'Réussite partielle', echec: 'Échec', retour: 'Retour' }[p.fin] + '</div><p>' + v.txt + '</p>'
       + (p.butins.length ? '<ul class="butins">' + p.butins.map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>' : '') + motProf()
@@ -834,7 +834,7 @@
   function lancerTuto() {
     partie = null; aller('expedition');
     suivreEtapes([
-      { ecran: 'expedition', sel: '#nav', txt: 'Bienvenue aux <b>Donjons</b> ! Ces quatre onglets sont vos outils : l’expédition, votre Mage, le comptoir et le Livre des Monstres.' },
+      { ecran: 'expedition', sel: '#nav', txt: 'Bienvenue aux <b>Donjons</b> ! Ces cinq onglets sont vos outils : l’expédition, votre Mage, le comptoir, le Livre des Monstres et les Défis.' },
       { sel: '.portes', txt: 'Trois portes : l’<b>Entraînement</b> (une illusion de l’Académie, sans conséquence, 3 essais par jour), le <b>Quotidien</b> (une aventure différente chaque jour) et l’<b>Île Maudite</b>, sans fin.' },
       { sel: '.quete .resume', txt: 'Le résumé donne l’<b>ambiance</b> : de l’eau, de la brume, des serrures… À vous de deviner ce qui sera utile. Il ne dit jamais tout.' },
       { sel: '#bourse', txt: 'Vos ressources. <b>Touchez-les</b> à tout moment pour savoir à quoi elles servent.' },
@@ -915,6 +915,112 @@
     $('avant').hidden = false; $('partie').hidden = true;
     $('avant').innerHTML = '<article class="pane" style="text-align:center;padding:26px 18px"><h2 style="color:var(--or2)">' + titre + '</h2><p class="dim" style="margin:10px 0 16px;line-height:1.6">' + txt + '</p><a class="btn pri" href="../">Retour au Coffre</a></article>';
   }
+  // =====================================================================
+  // DÉFIS (2026-12-01, CONCEPTION_QUETES §34) — onglet à 3 portes : La Fosse · L'Antre · (⟡ Joutes ⟡) · L'Arène.
+  // Phase 2 : L'ANTRE (Fléau de la semaine, commun) ; La Fosse et L'Arène restent scellées (« bientôt »).
+  // Réservoir commun : antre/{lundi} (ptu_antre en PTU) = { degats, vac, parties }, lu au plus 1 fois par minute, incrémenté 1 fois par partie.
+  // =====================================================================
+  const DF = DjDefis;
+  const ctxDefis = () => { const c = cal(); return { saison: c.saison || 1, chapitre: c.chapitre || 1, fosseOuverte: false }; };
+  const antre = { sem: '', doc: null, prec: 0, lu: 0, err: false };
+  let defisSel = 'antre', antreLecture = false, envoiEnCours = false;
+  const refAntre = k => window.doc(window.db, CHANNEL.col('antre'), k);
+  async function lireAntre(force) {
+    const now = Date.now(), k = DF.semaineCle(now); if (!window.db || !window.getDoc || antreLecture) return;
+    if (!force && antre.sem === k && now - antre.lu < 60e3) return;
+    antreLecture = true;
+    try {
+      const s = await window.getDoc(refAntre(k)); antre.doc = s.exists() ? s.data() : { degats: 0, vac: 0 };
+      if (!DF.etat(null, 0, now, ctxDefis()).destin) { const p = await window.getDoc(refAntre(DF.semaineCle(DF.lundi(now) - 3 * 864e5))); antre.prec = p.exists() ? (p.data().degats || 0) : 0; }
+      antre.err = false;
+    } catch (e) { antre.err = true; console.warn('[defis] lecture de l’Antre', e && (e.code || e.message)); }
+    antre.sem = k; antre.lu = Date.now(); antreLecture = false;
+    if (ecran === 'defis') rDefis();
+  }
+  // dégâts d'une partie Quotidien / Île Maudite → part du joueur (plafond du jour) ; l'envoi suit (les dégâts non envoyés attendent la prochaine fois)
+  function noterDefis(p) {
+    if (!p || enTuto || !(p.d.mode === 'quotidien' || p.d.infini)) return;
+    const n = DF.noterDegats(etat().defis, Date.now(), p.degatsInfliges); if (n) DJ.stat(etat(), 'antre.deg', n);
+  }
+  async function envoyerAntre() {
+    const u = window.auth && auth.currentUser; if (envoiEnCours || !u || !DjCloud.pret() || !window.setDoc || !window.increment) return;
+    const now = Date.now(), n = DF.aEnvoyer(etat().defis, now); if (!n) return;
+    envoiEnCours = true;
+    try {
+      const e = DF.etat(antre.doc, antre.prec, now, ctxDefis()), c = { degats: window.increment(n), parties: window.increment(1) };
+      if (e.vacille) c.vac = window.increment(n);   // « Le Fléau vacille » (dès la semaine 3, 6e et 7e jours) : les dégâts comptent double
+      await window.setDoc(refAntre(DF.semaineCle(now)), c, { merge: true });
+      DF.confirmer(etat().defis, now, n); sauver(); lireAntre(true);
+    } catch (e) { console.warn('[defis] envoi vers l’Antre', e && (e.code || e.message)); }
+    finally { envoiEnCours = false; }
+  }
+  const PORTES_DEFIS = { fosse: ['La Fosse', 'Menace du jour'], antre: ['L’Antre', 'Fléau de la semaine'], arene: ['L’Arène', 'Joutes de l’Académie'] };
+  function rDefis() {
+    const el = $('defis-corps'); if (!charge) { el.innerHTML = ''; return; }
+    lireAntre(); envoyerAntre();
+    const porte = k => '<button class="porte ciel-' + k + (defisSel === k ? ' on' : '') + '" data-defi="' + k + '">' + G.decor(k) + (k !== 'antre' ? '<span class="vtag scel">bientôt</span>' : '') + '<b>' + PORTES_DEFIS[k][0] + '</b><span>' + PORTES_DEFIS[k][1] + '</span></button>';
+    el.innerHTML = '<div class="portes defis">' + porte('fosse') + porte('antre') + '<div class="sep-joutes" aria-hidden="true"><i></i><span>⟡ Joutes ⟡</span><i></i></div>' + porte('arene') + '</div>'
+      + (defisSel === 'antre' ? paneAntre() : paneScelle(defisSel));
+  }
+  function paneScelle(k) {
+    const t = k === 'fosse' ? 'Chaque jour, une menace différente attend au fond de la Fosse. Vous y descendrez à trois : vous et deux mages engagés au Registre de la Tour (ou des étudiants soudoyés). Quatre niveaux, de Novice à Archimage.'
+      : 'Les Joutes de l’Académie : affrontez le mage d’un autre joueur, piloté par l’Académie. Cote de duel, classement des cinq meilleurs.';
+    return '<article class="pane defi-pane"><h2>' + PORTES_DEFIS[k][0] + ' <span class="dim sm">· ' + PORTES_DEFIS[k][1] + '</span></h2><p class="dim" style="line-height:1.6">' + t + '</p><p class="sm" style="color:var(--or2)">Les portes sont encore scellées : elles ouvriront bientôt.</p></article>';
+  }
+  function paneAntre() {
+    const now = Date.now(), ctx = ctxDefis(), e = DF.etat(antre.doc, antre.prec, now, ctx), F = e.fleau, c = DF.conditions(etat().defis, now, ctx), s = DF.sem(etat().defis, now);
+    const pct = Math.floor(e.pct * 100), aujourd = s.dj[DJ.jourCle(now)] || 0, attente = Math.max(0, s.deg - s.env);
+    const ligne = (ok, txt) => '<li class="' + (ok ? 'ok' : '') + '"><i>' + (ok ? '✓' : '◇') + '</i><span>' + txt + '</span></li>';
+    const jours = n => Math.min(n, 7) + '/' + c.exige;
+    let action = '';
+    if (c.recu) action = '<p class="antre-recu">Butin de la semaine reçu. Un nouveau Fléau se lèvera lundi.</p>';
+    else if (e.tombe && c.participe) action = '<button class="cta" data-antre-recl>Réclamer le butin</button>';
+    else if (e.tombe) action = '<p class="dim sm">Le Fléau est tombé sans vous cette fois : jouez le Quotidien ou l’Île Maudite pour prendre part au prochain.</p>';
+    const ill = !c.destin && !c.recu && (c.q < 7 || c.f < 7) ? DF.prixIllusion(etat().defis, now) : 0;
+    return '<article class="pane defi-pane antre' + (e.tombe ? ' tombe' : '') + '">'
+      + '<div class="fleau"><div class="fleau-portrait"><div class="halo"></div>' + sceauFleau(e.tombe ? '#94a3b8' : '#ef4444') + '<div class="fleau-gly">' + (G.FAM[F.famille] || G.INCONNU)(e.tombe ? '#64748b' : '#ef4444') + '</div></div>'
+      + '<div class="fleau-txt"><span class="dim sm">Fléau de la semaine · ' + esc(F.lieu) + '</span><b>' + esc(F.nom) + '</b><p>' + esc(F.texte) + '</p></div></div>'
+      + '<div class="antre-barre' + (e.vacille ? ' vacille' : '') + '"><i style="transform:scaleX(' + e.pct.toFixed(3) + ')"></i></div>'
+      + '<div class="antre-etat"><span>' + esc(e.txt) + '</span><span class="dim sm">blessures ' + pct + ' % · jour ' + e.jour + '/7</span></div>'
+      + (e.vacille ? '<p class="sm" style="color:var(--ko)">Le Fléau vacille : vos coups comptent double jusqu’à dimanche !</p>' : '')
+      + (antre.err ? '<p class="dim sm">Le réservoir commun est injoignable pour l’instant : vos coups sont gardés et partiront plus tard.</p>' : '')
+      + '<div class="antre-moi"><span>Vos coups cette semaine</span><b>' + s.deg + '</b><small>aujourd’hui ' + aujourd + ' / ' + DF.ANTRE.plafondJour + (attente ? ' · ' + attente + ' en route vers l’Antre' : '') + '</small></div>'
+      + '<p class="dim sm" style="margin:8px 0">' + (e.destin ? 'Toute l’Académie compte : novices comme vétérans, chacun a un rôle à jouer. Lancement de la saison : ' + c.exige + ' jours sur 7 suffisent cette semaine.' : 'Chaque coup porté au Quotidien et sur l’Île Maudite blesse le Fléau. Il faut jouer chaque jour (un étudiant illusionniste peut vous remplacer).') + '</p>'
+      + '<div class="lbl-m">Butin si le Fléau tombe</div><ul class="antre-cond">'
+      + ligne(c.legendaire, 'Relique légendaire de la semaine : jouer ' + c.exige + ' jours sur 7 (' + jours(c.f) + ')' + (ctx.fosseOuverte ? ' à la Fosse' : ' au Quotidien, tant que la Fosse est scellée'))
+      + ligne(c.cles > 0, '2 clés : Quotidien ' + c.exige + ' jours sur 7 (' + jours(c.q) + ') · 3 clés à 7/7')
+      + ligne(c.participe, DF.ANTRE.frParticipation + ' fragments de participation')
+      + ligne(c.po > 0, 'PO selon vos coups : ' + (c.po || DF.ANTRE.poMin) + ' PO' + (c.po >= DF.ANTRE.poMax ? ' (maximum)' : ''))
+      + '</ul>' + action
+      + (ill ? '<button class="btn" data-antre-ill style="margin-top:8px;width:100%">Soudoyer un étudiant illusionniste · ' + ill + ' PO<small style="display:block;color:var(--dim)">il se fait passer pour vous un jour manqué (' + (2 - s.ill) + ' restant' + (2 - s.ill > 1 ? 's' : '') + ')</small></button>' : '')
+      + '</article>';
+  }
+  // sceau runique du Fléau (anneau gravé qui tourne lentement autour de la créature ; arrêté en Mode optimisé / mouvement réduit)
+  const sceauFleau = c => '<svg class="sceau" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="sc-rond" d="M50 50 m-40 0 a40 40 0 1 1 80 0 a40 40 0 1 1 -80 0"/>'
+    + '<radialGradient id="sc-g"><stop offset=".55" stop-color="' + c + '" stop-opacity="0"/><stop offset="1" stop-color="' + c + '" stop-opacity=".16"/></radialGradient></defs>'
+    + '<circle cx="50" cy="50" r="47" fill="url(#sc-g)" stroke="' + c + '" stroke-opacity=".5" stroke-width=".8"/><circle cx="50" cy="50" r="34" fill="none" stroke="' + c + '" stroke-opacity=".3" stroke-width=".6" stroke-dasharray="1 3"/>'
+    + '<g class="sc-tour"><text font-size="7.4" font-family="serif" fill="' + c + '" fill-opacity=".7" letter-spacing="2.2"><textPath href="#sc-rond">ᚠᛚᛖᚨᚢ · ᛞᛖ · ᛚᚨ · ᛋᛖᛗᚨᛁᚾᛖ · ᚠᛚᛖᚨᚢ · ᛞᛖ · ᛚᚨ ·</textPath></text></g>'
+    + [0, 90, 180, 270].map(a => '<path d="M50 1.5 l2 4 -2 2.6 -2 -2.6 z" fill="' + c + '" fill-opacity=".8" transform="rotate(' + a + ' 50 50)"/>').join('') + '</svg>';
+  function reclamerAntre() {
+    const now = Date.now(), r = DF.reclamer(etat().defis, now, ctxDefis(), OBJETS); if (!r) return;
+    DJ.gagnerFragments(etat(), r.fr); DJ.gagnerPO(etat(), r.po); DJ.stat(etat(), 'antre.recu'); if (r.objet) DJ.stat(etat(), 'antre.relique'); sauver(); Son.critique();
+    const o = r.objet ? byId[r.objet.id.replace(/c$/, '')] : null, chroma = r.objet && /c$/.test(r.objet.id);
+    ouvrir('Le Fléau est terrassé !', '<p style="line-height:1.6">L’Académie a vaincu le Fléau de la semaine. Votre part du butin :</p>'
+      + (o ? '<div class="eq-ligne" style="--rc:' + RC.L + ';margin:10px 0">' + img(o) + '<span class="n"><b style="color:var(--rc)">' + esc(o.nom) + (chroma ? ' ✦ chromatique' : '') + '</b><span>Relique légendaire · arrive dans votre inventaire du Coffre</span></span></div>' : '')
+      + '<ul class="antre-cond">' + (r.cles ? '<li class="ok"><i>✓</i><span>' + r.cles + ' clés (en fragments)</span></li>' : '') + '<li class="ok"><i>✓</i><span>+' + r.fr + ' fragments au total</span></li><li class="ok"><i>✓</i><span>+' + r.po + ' PO</span></li></ul>'
+      + '<p class="dim sm">Les fragments et la relique sont récupérés par le Coffre à sa prochaine ouverture.</p><div class="mpied"><button class="btn pri" data-fermer>Merveilleux</button></div>');
+    rDefis();
+  }
+  $('defis-corps').addEventListener('click', e => {
+    const d = e.target.closest('[data-defi]'); if (d) { defisSel = d.dataset.defi; rDefis(); return; }
+    if (e.target.closest('[data-antre-recl]')) { reclamerAntre(); return; }
+    if (e.target.closest('[data-antre-ill]')) {
+      const p = DF.prixIllusion(etat().defis, Date.now());
+      confirmer('Étudiant illusionniste', 'Pour ' + p + ' PO, un étudiant de la Tour d’Illusion prend votre apparence et joue un jour manqué à votre place. Il compte comme un jour joué cette semaine.', 'Payer ' + p + ' PO',
+        () => { if (DF.illusion(etat().defis, Date.now(), ctxDefis(), x => { if (etat().po < x) return false; etat().po -= x; DJ.stat(etat(), 'achat.illusion'); return true; })) { Son.reussite(); sauver(); } rDefis(); });
+    }
+  });
+
   let charge = false;
   function demarrer() {
     if (!window.auth || !window.onAuthStateChanged) { setTimeout(demarrer, 80); return; }
@@ -924,7 +1030,7 @@
       try {
         const r = await DjCloud.charger(u);
         if (!r.ok) { charge = false; synchro(false); horsLigne('Compte de test à créer', 'Ouvrez d’abord le Coffre de la version de test pour créer votre compte de test, puis revenez.'); return; }
-        lireExt(r); garderExt(u.uid); const dejaAffiche = charge; charge = true; synchro(false);
+        lireExt(r); garderExt(u.uid); const dejaAffiche = charge; charge = true; synchro(false); envoyerAntre();
         if (!dejaAffiche || !partie) aller(ecran); else majTete();   // en pleine sortie : on ne redessine pas la scène, seulement l'en-tête
         if (!S.tutoFait && !enTuto && !partie) setTimeout(lancerTuto, 500);
       } catch (e) { console.warn('[donjons] chargement', e); synchro(false); if (charge) return; horsLigne('Connexion impossible', 'Vérifiez votre connexion internet, puis rechargez la page.'); }

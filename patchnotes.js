@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.43', name: 'Correctif : mises à jour plus sûres', date: '2026-12-01',
+    v: '2.a3.44', name: 'Les Défis : l’Antre s’éveille', date: '2026-12-01',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚔️ Nouveauté : l’onglet Défis (Donjons)', items: [
+        '**Trois portes** : La Fosse (Menace du jour), L’Antre (Fléau de la semaine) et, de l’autre côté des Joutes, L’Arène. La Fosse et L’Arène sont encore scellées.',
+        '**L’Antre** : chaque semaine, un Fléau menace Porto-Libré. Toute l’Académie le combat ensemble : chaque coup porté au Quotidien et sur l’Île Maudite le blesse.',
+        '**Le butin du Fléau** : une relique légendaire (parfois chromatique), des clés, des fragments et des PO selon vos coups. Il faut jouer régulièrement : au lancement de la saison, 5 jours sur 7 suffisent.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.43', fold: true, name: 'Correctif : mises à jour plus sûres', date: '2026-12-01',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🛠️ Correctif', items: [
