@@ -54,7 +54,7 @@
       else if (!CALCULES[k] || k === 'mode' || k === 'son') E[k] = v;   // les champs calculés (rang, école, calendrier…) ne s'écrivent pas
       return true; }
   });
-  const sauver = () => DjCloud.modifie();
+  const sauver = () => { DjCloud.modifie(); try { majTete(); } catch (e) {} };   // l'en-tête (fragments, PO) suit chaque gain ou dépense
   let partie = null, ecran = 'expedition', ui = {}, enTuto = null;
 
   // ---------------- Nuit étoilée (allégée) ----------------
