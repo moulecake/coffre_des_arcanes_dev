@@ -72,7 +72,9 @@
       M.cd[id] = Array.from({ length: n }, (_, i) => Math.max(a[i] || 0, b[i] || 0)).filter(Boolean); });   // listes triées (fin la plus tardive d'abord) : copie par copie
     M.cdRed = maxObj(L.cdRed, C.cdRed);
     const jl = L.jour, jc = C.jour;
-    M.jour = jl.d === jc.d ? { d: jl.d, essais: Math.max(jl.essais, jc.essais), quotidien: jl.quotidien || jc.quotidien } : (jl.d > jc.d ? Object.assign({}, jl) : Object.assign({}, jc));
+    const jb = B && B.jour.d === jl.d ? B.jour : null;   // 3 voies : ce que CET appareil a joué depuis sa dernière synchro s'ajoute au cloud (une correction faite dans le cloud n'est plus écrasée)
+    M.jour = jl.d === jc.d ? (jb ? { d: jl.d, essais: Math.max(0, jc.essais + (jl.essais - jb.essais)), quotidien: jc.quotidien || (jl.quotidien && !jb.quotidien) }
+      : { d: jl.d, essais: Math.max(jl.essais, jc.essais), quotidien: jl.quotidien || jc.quotidien }) : (jl.d > jc.d ? Object.assign({}, jl) : Object.assign({}, jc));
     M.cmd = fusionCmd(L.cmd, C.cmd, L.ts >= C.ts);
     if (root.DjDefis) M.defis = root.DjDefis.fusion(L.defis, C.defis, B && B.defis);   // Défis : jours joués = union, dégâts additifs, butin = union
     M.ts = Math.max(L.ts, C.ts); M.rev = Math.max(L.rev, C.rev);
