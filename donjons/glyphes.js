@@ -54,7 +54,34 @@
     + '<path d="M32 3 L19 25 H45 Z M19 25 L32 47 L45 25 M7 17 L19 25 L7 47 M57 17 L45 25 L57 47 M32 47 L7 47 M32 47 L57 47 M32 47 V61" fill="none" stroke="' + c + '" stroke-opacity=".3" stroke-width="1"/>'
     + '<path d="M19 25 H45 L32 47 Z" fill="url(#d20g)" fill-opacity=".22"/><text class="d20n" x="32" y="40" text-anchor="middle" font-size="15" font-weight="900" font-family="Cinzel,serif" fill="#fff">20</text></svg>';
 
-  root.QuetesGlyphes = { SLOT, FAM, INCONNU, ICO, D20 };
+  // ---------- FLÉAUX de l'Antre (2026-12-01) : un portrait propre à chaque Fléau (jamais un glyphe de famille : celui des aberrations est le Mimic) ----------
+  const FLEAU = {
+    // nœud de cordages pourris : trois boucles entrelacées, filins qui pendent, fibres effilochées, un œil de vase au cœur du nœud
+    'veuve-amarres': c => wrap(c, '<path d="M24 8 Q38 8 38 20 Q38 30 24 30 Q10 30 10 20 Q10 8 24 8 Z" fill="' + DARK + '" ' + T(c) + '/>'
+      + '<path d="M13 13 Q24 26 35 13 M12 24 Q24 12 36 24 M24 8 Q18 19 24 30 Q30 19 24 8" fill="none" ' + T(c, .55) + '/>'
+      + '<path d="M14 28 Q12 34 15 38 Q17 42 14 45 M21 30 Q23 36 20 40 Q18 43 21 46 M28 30 Q26 35 29 39 Q31 43 28 46 M34 28 Q37 33 34 37 Q32 41 35 44" fill="none" ' + T(c, .7) + '/>'
+      + '<path d="M13 45 l-1.5 1.5 M14 45 l1 1.8 M21 46 l-1.4 1 M28 46 l1.5 1 M35 44 l1.6 1.2" ' + T(c, .4) + '/>'
+      + '<ellipse cx="24" cy="19" rx="4.2" ry="3" fill="ACC"/><path d="M24 17 V21" stroke="#000" stroke-opacity=".7" stroke-width="1.2"/>' + rune(24, 6, 'ᚨᛗ', c)),
+    // crabe géant : carapace incrustée de pièces, pinces levées, yeux pédonculés, joyau volé (accent)
+    'roi-crabe': c => wrap(c, '<path d="M10 30 Q10 18 24 18 Q38 18 38 30 Q38 36 24 36 Q10 36 10 30 Z" fill="' + DARK + '" ' + T(c) + '/>'
+      + '<path d="M10 26 Q4 22 6 14 L10 10 L9 16 L13 14 Q12 20 14 23 M38 26 Q44 22 42 14 L38 10 L39 16 L35 14 Q36 20 34 23" fill="' + DARK + '" ' + T(c) + '/>'
+      + '<path d="M19 18 V12 M29 18 V12" ' + T(c, .7) + '/><circle cx="19" cy="11" r="1.8" fill="' + DARK + '" ' + T(c) + '/><circle cx="29" cy="11" r="1.8" fill="' + DARK + '" ' + T(c) + '/>'
+      + '<path d="M12 34 L7 40 M16 36 L13 43 M32 36 L35 43 M36 34 L41 40" ' + T(c, .6) + '/>'
+      + '<circle cx="17" cy="27" r="2" fill="none" ' + T(c, .5) + '/><circle cx="31" cy="27" r="2" fill="none" ' + T(c, .5) + '/><circle cx="20" cy="32" r="1.5" fill="none" ' + T(c, .4) + '/><circle cx="28" cy="32" r="1.5" fill="none" ' + T(c, .4) + '/>'
+      + '<path d="M24 22 L27 26 L24 30 L21 26 Z" fill="ACC"/>'),
+    // lanterne du phare : coupole, verrière, un ŒIL à la place de la flamme, rayons qui appellent les navires
+    'oeil-naufrageur': c => wrap(c, '<path d="M16 16 Q24 6 32 16 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M24 6 V3" ' + T(c, .6) + '/>'
+      + '<path d="M15 16 H33 V34 H15 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M21 16 V34 M27 16 V34" ' + T(c, .3) + '/><path d="M12 34 H36 L34 40 H14 Z" fill="' + DARK + '" ' + T(c) + '/>'
+      + '<path d="M17 25 Q24 18 31 25 Q24 32 17 25 Z" fill="' + DARK + '" ' + T(c, .9) + '/><circle cx="24" cy="25" r="3.4" fill="ACC"/><circle cx="24" cy="25" r="1.2" fill="#000" fill-opacity=".75"/>'
+      + '<path d="M10 22 L3 20 M10 28 L3 30 M38 22 L45 20 M38 28 L45 30" ' + T(c, .45) + ' stroke-dasharray="2 2"/>' + rune(24, 45, 'ᛟᚲ', c)),
+    // crâne de baleine et côtes : mâchoire ouverte, côtes en arcs, orbite qui brille
+    'leviathan-ossements': c => wrap(c, '<path d="M6 22 Q8 12 22 12 Q34 12 42 18 L36 22 Q30 20 22 22 Z" fill="' + DARK + '" ' + T(c) + '/>'
+      + '<path d="M8 26 Q20 24 36 26 L40 30 Q24 30 10 30 Z" fill="' + DARK + '" ' + T(c) + '/>'
+      + '<path d="M12 22 L13 25 M16 22 L17 25 M20 22 L21 25 M24 22 L25 25 M28 22 L29 25" ' + T(c, .7) + '/>'
+      + '<path d="M14 34 Q24 30 34 34 M16 38 Q24 35 32 38 M19 42 Q24 40 29 42" fill="none" ' + T(c, .55) + '/><path d="M24 30 V44" ' + T(c, .35) + '/>'
+      + '<circle cx="15" cy="17" r="2.6" fill="ACC"/>' + rune(36, 44, 'ᛚᛖ', c))
+  };
+  root.QuetesGlyphes = { SLOT, FAM, INCONNU, ICO, D20, FLEAU };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 // ---------- DÉCORS DE SCÈNE (« visual novel » léger) : une silhouette au trait par lieu, viewBox 400×220 ----------
