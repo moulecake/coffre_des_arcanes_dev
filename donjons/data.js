@@ -26,7 +26,8 @@
   const jourCle = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };   // date LOCALE AAAA-MM-JJ
   function vide(now) {
     return { v: V, ts: now || 0, rev: 0, eq: {}, besace: [], sets: [], lk: {}, po: 0, tp: 0, fioles: 0, appeaux: 0, appeauArme: null, deCouleur: 'neutre',
-      best: {}, cd: {}, cdRed: {}, record: 0, jour: { d: '', essais: 0, quotidien: false }, fr: { earned: 0 }, tutoFait: false, st: {} };
+      best: {}, cd: {}, cdRed: {}, record: 0, jour: { d: '', essais: 0, quotidien: false }, fr: { earned: 0 }, tutoFait: false, st: {},
+      cmd: { j: '', liste: [], relance: 0, s: '', hebdo: null } };
   }
   // remet d'aplomb un état lu (ancien format, champ manquant, JSON abîmé) sans jamais perdre de progression
   function norm(D) {
@@ -36,6 +37,7 @@
     ['po', 'tp', 'fioles', 'appeaux', 'record'].forEach(k => { D[k] = Math.max(0, Math.floor(+D[k] || 0)); });
     if (D.sets.length > SETS_MAX) D.sets = D.sets.slice(0, SETS_MAX);
     if (D.besace.length > 3) D.besace = D.besace.slice(0, 3);
+    if (!Array.isArray(D.cmd.liste)) D.cmd.liste = [];
     Object.keys(D.cd).forEach(id => { const v = D.cd[id]; D.cd[id] = (Array.isArray(v) ? v : [v]).filter(t => typeof t === 'number' && t > 0).sort((a, b) => b - a); if (!D.cd[id].length) delete D.cd[id]; });
     return D;
   }
@@ -70,6 +72,7 @@
     M.cdRed = maxObj(L.cdRed, C.cdRed);
     const jl = L.jour, jc = C.jour;
     M.jour = jl.d === jc.d ? { d: jl.d, essais: Math.max(jl.essais, jc.essais), quotidien: jl.quotidien || jc.quotidien } : (jl.d > jc.d ? Object.assign({}, jl) : Object.assign({}, jc));
+    M.cmd = fusionCmd(L.cmd, C.cmd, L.ts >= C.ts);
     M.ts = Math.max(L.ts, C.ts); M.rev = Math.max(L.rev, C.rev);
     return M;
   }
@@ -115,8 +118,95 @@
   const corps = (D, now) => { D.ts = now; D.rev = (D.rev || 0) + 1; return { json: JSON.stringify(D), earned: D.fr.earned, rev: D.rev, ts: now }; };
   const lire = champ => { if (!champ || !champ.json) return null; try { return norm(JSON.parse(champ.json)); } catch (e) { return null; } };
 
+  // ============================================================
+  // COMMANDES DE L'ACADÉMIE (D5, 2026-12-01) — PAS des « quêtes » (ce mot est réservé à une future catégorie à part entière) :
+  // en RP, les maîtres des Tours de l'Académie affichent chaque jour leurs commandes au tableau ; les mages les remplissent en donjon.
+  // 3 commandes par jour (minuit local) + 1 commande de la semaine (lundi) ; 1 relance gratuite par jour ; au plus 1 commande liée au Grimoire.
+  // Récompenses : PO (jour) ; fragments de clé (semaine). Liste tirée au hasard, mais REPRODUCTIBLE (graine = compte + date) : même liste sur tous les appareils.
+  // ============================================================
+  const TOURS = { betes: 'Tour des Bêtes', cartes: 'Tour des Cartes', ruines: 'Tour des Ruines', ecole: 'Tour de ton école', intendance: 'Intendance' };
+  const CMD = {   // ★ réglages : n = [min, max] à atteindre ; po = [min, max] de récompense
+    vaincre:  { tour: 'betes', n: [3, 5], po: [40, 60], txt: c => 'Vaincre ' + c.n + ' créatures' },
+    famille:  { tour: 'betes', n: [2, 3], po: [50, 70], txt: c => 'Vaincre ' + c.n + ' créatures de la famille « ' + c.x + ' »', besoin: 'familles' },
+    epreuves: { tour: 'cartes', n: [3, 5], po: [40, 60], txt: c => 'Réussir ' + c.n + ' épreuves' },
+    salles:   { tour: 'cartes', n: [6, 10], po: [40, 60], txt: c => 'Franchir ' + c.n + ' salles' },
+    fouille:  { tour: 'ruines', n: [1, 2], po: [60, 80], txt: c => 'Fouiller ' + c.n + ' salle' + (c.n > 1 ? 's' : '') + ' de boss sur l’Île Maudite' },
+    butin:    { tour: 'ruines', n: [60, 120], po: [50, 70], txt: c => 'Rapporter ' + c.n + ' PO de l’Île Maudite' },
+    ecole:    { tour: 'ecole', n: [1, 2], po: [50, 70], txt: c => 'Réussir ' + c.n + ' épreuve' + (c.n > 1 ? 's' : '') + ' de ton école', besoin: 'ecole' },
+    sorts:    { tour: 'ecole', n: [5, 10], po: [40, 60], txt: c => 'Lancer ' + c.n + ' sorts au Grimoire', besoin: 'clicker' },
+    comptoir: { tour: 'intendance', n: [1, 2], po: [30, 40], txt: c => 'Acheter ' + c.n + ' fiole' + (c.n > 1 ? 's' : '') + ' ou parchemin' + (c.n > 1 ? 's' : '') + ' au Comptoir' }
+  };
+  const HEBDO = {   // ★ commande de la semaine : fragments de clé
+    vaincre:    { tour: 'betes', n: 25, fr: 3, txt: () => 'Vaincre 25 créatures dans la semaine' },
+    etage:      { tour: 'cartes', n: 3, fr: 3, txt: () => 'Terminer 3 étages de l’Île Maudite en une sortie', max: true },
+    quotidiens: { tour: 'cartes', n: 4, fr: 3, txt: () => 'Réussir 4 sorties Quotidiennes' },
+    recharge:   { tour: 'intendance', n: 1, fr: 3, txt: () => 'Accélérer la recharge d’un objet au Comptoir' }
+  };
+  const graine = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
+  const entre = (r, [a, b], pas) => { const v = a + r() * (b - a); return pas ? Math.max(pas, Math.round(v / pas) * pas) : Math.round(v); };
+  function semaineCle(t) { const d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return jourCle(d.getTime()); }   // lundi (local)
+  const possible = (k, ctx) => { const b = CMD[k].besoin; return !b || (b === 'ecole' && !!ctx.ecole) || (b === 'clicker' && ctx.cast != null) || (b === 'familles' && ctx.familles && ctx.familles.length); };
+  function tirerCommande(r, k, ctx, id) {
+    const T = CMD[k], c = { id, type: k, n: entre(r, T.n, k === 'butin' ? 10 : 0), po: entre(r, T.po, 5), prog: 0, rendu: false };
+    if (k === 'famille') c.x = ctx.familles[Math.floor(r() * ctx.familles.length)];
+    if (k === 'sorts') c.base = ctx.cast || 0;
+    return c;
+  }
+  // ctx = { uid, ecole, cast (sorts lancés au Grimoire, total ; null si inconnu), familles: [] }
+  function commandes(D, now, ctx) {
+    const j = jourCle(now), s = semaineCle(now), C = D.cmd = D.cmd || { j: '', liste: [], relance: 0, s: '', hebdo: null }; let neuf = false;
+    if (C.j !== j) {
+      const r = graine((ctx.uid || '') + '|' + j), dispo = Object.keys(CMD).filter(k => possible(k, ctx)), liste = [];
+      while (liste.length < 3 && dispo.length) { const k = dispo.splice(Math.floor(r() * dispo.length), 1)[0]; if (k === 'sorts' && liste.some(c => CMD[c.type].besoin === 'clicker')) continue; liste.push(tirerCommande(r, k, ctx, j + '-' + liste.length)); }
+      Object.assign(C, { j, liste, relance: 0 }); neuf = true;
+    }
+    if (C.s !== s) { const r = graine((ctx.uid || '') + '|S|' + s), ks = Object.keys(HEBDO), k = ks[Math.floor(r() * ks.length)];
+      C.s = s; C.hebdo = { id: 'S' + s, type: k, n: HEBDO[k].n, fr: HEBDO[k].fr, prog: 0, rendu: false }; neuf = true; }
+    if (ctx.cast != null) C.liste.forEach(c => { if (c.type === 'sorts' && !c.rendu) c.prog = Math.min(c.n, Math.max(c.prog, ctx.cast - (c.base || 0))); });
+    return neuf;
+  }
+  const texteCmd = c => (CMD[c.type] || HEBDO[c.type]).txt(c);
+  const tourCmd = c => TOURS[(CMD[c.type] || HEBDO[c.type]).tour];
+  // évènement de jeu → avancement (v = quantité ; pour « etage », v = valeur atteinte) ; meta = { famille, ecole }
+  function cmdEvent(D, type, v, meta) {
+    const C = D.cmd; if (!C) return []; const finies = [];
+    C.liste.concat(C.hebdo ? [C.hebdo] : []).forEach(c => {
+      if (c.type !== type || c.rendu || c.prog >= c.n) return;
+      if (type === 'famille' && meta && meta.famille !== c.x) return;
+      const T = CMD[c.type] || HEBDO[c.type];
+      c.prog = Math.min(c.n, T.max ? Math.max(c.prog, v) : c.prog + v); if (c.prog >= c.n) finies.push(c);
+    });
+    return finies;
+  }
+  // réclamer la récompense (une fois) ; i = index du jour ou 'hebdo'
+  function cmdRendre(D, i) {
+    const C = D.cmd, c = i === 'hebdo' ? C && C.hebdo : C && C.liste[i]; if (!c || c.rendu || c.prog < c.n) return null;
+    c.rendu = true; if (c.fr) gagnerFragments(D, c.fr); else gagnerPO(D, c.po); stat(D, 'cmd.' + (i === 'hebdo' ? 'hebdo' : 'jour'));
+    return c;
+  }
+  // relance gratuite (1 par jour) d'une commande pas encore remplie
+  function cmdRelancer(D, i, ctx, now) {
+    const C = D.cmd, c = C && C.liste[i]; if (!c || C.relance || c.rendu || c.prog >= c.n) return null;
+    const r = graine((ctx.uid || '') + '|R|' + C.j + '|' + i), dispo = Object.keys(CMD).filter(k => possible(k, ctx) && !C.liste.some(x => x.type === k) && !(k === 'sorts' && C.liste.some(x => CMD[x.type] && CMD[x.type].besoin === 'clicker')));
+    if (!dispo.length) return null;
+    C.liste[i] = tirerCommande(r, dispo[Math.floor(r() * dispo.length)], ctx, C.j + '-r' + i); C.relance = 1; stat(D, 'cmd.relance'); return C.liste[i];
+  }
+  // fusion : même jour → avancement max / récompense rendue si rendue quelque part ; sinon le jour le plus récent
+  function fusionCmd(a, b, aRecent) {
+    a = a || {}; b = b || {}; const plusRecent = (x, y) => (x || '') > (y || '');
+    const fus = (x, y) => (x && y && x.id === y.id) ? Object.assign({}, x, { prog: Math.max(x.prog, y.prog), rendu: x.rendu || y.rendu }) : (x || y);
+    let M;
+    if (a.j === b.j) { const base = (a.relance || 0) >= (b.relance || 0) ? a : b, autre = base === a ? b : a;
+      M = { j: a.j, relance: Math.max(a.relance || 0, b.relance || 0), liste: (base.liste || []).map(c => fus(c, (autre.liste || []).find(x => x.id === c.id))) }; }
+    else M = JSON.parse(JSON.stringify(plusRecent(a.j, b.j) ? a : b)), M = { j: M.j, liste: M.liste || [], relance: M.relance || 0 };
+    if (a.s === b.s) { M.s = a.s; M.hebdo = fus(a.hebdo, b.hebdo); } else { const w = plusRecent(a.s, b.s) ? a : b; M.s = w.s; M.hebdo = w.hebdo ? JSON.parse(JSON.stringify(w.hebdo)) : null; }
+    if (M.s === undefined) M.s = ''; if (M.hebdo === undefined) M.hebdo = null; if (!M.j) M.j = '';
+    return M;
+  }
+
   const api = { V, SAISON, PRIX, REPAR, RECHARGE_MS, ESSAIS_ENTRAINEMENT, SETS_MAX, jourCle, vide, norm, fusion, journee, calendrier, resteMs, prochaineMs, enRecharge, mettreEnRecharge, accelerer,
-    gagnerFragments, gagnerPO, acheter, rencontre, victoire, stat, corps, lire };
+    gagnerFragments, gagnerPO, acheter, rencontre, victoire, stat, corps, lire,
+    TOURS, CMD, HEBDO, semaineCle, commandes, texteCmd, tourCmd, cmdEvent, cmdRendre, cmdRelancer, fusionCmd };
   root.DjData = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

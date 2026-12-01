@@ -69,6 +69,29 @@ for (const N of [3, 4]) {
 // --- recyclage entre deux visites : l'inventaire fait foi, on garde les recharges les plus TARDIVES
 { const X = DJ.vide(T0); ['m', 'm', 'm'].forEach((id, i) => DJ.mettreEnRecharge(X, [id], T0 + i * 3600e3)); const n = 2; X.cd.m = X.cd.m.slice(0, n);
   ok(X.cd.m.length === 2 && X.cd.m[0] === T0 + 2 * 3600e3 + DJ.RECHARGE_MS, 'recyclage : 2 copies gardées, les fins les plus tardives'); }
+// --- COMMANDES DE L'ACADÉMIE
+{ const ctx = { uid: 'u1', ecole: 'div', cast: 40, familles: ['bête', 'esprit'] };
+  const X = DJ.vide(T0), Y = DJ.vide(T0); DJ.commandes(X, T0, ctx); DJ.commandes(Y, T0, ctx);
+  ok(X.cmd.liste.length === 3 && JSON.stringify(X.cmd.liste) === JSON.stringify(Y.cmd.liste), 'commandes : 3 par jour, même liste sur deux appareils');
+  ok(X.cmd.liste.filter(c => c.type === 'sorts').length <= 1 && X.cmd.hebdo && X.cmd.hebdo.fr === 3, 'au plus 1 commande Grimoire ; commande de la semaine en fragments');
+  let diff = 0; for (let d = 0; d < 30; d++) { const Z = DJ.vide(T0); DJ.commandes(Z, T0 + d * 864e5, ctx); if (Z.cmd.liste.map(c => c.type).join() !== X.cmd.liste.map(c => c.type).join()) diff++; } ok(diff > 15, 'commandes : renouvelées d’un jour à l’autre (' + diff + '/30)');
+  const sans = DJ.vide(T0); DJ.commandes(sans, T0, { uid: 'u2', ecole: null, cast: null, familles: [] }); ok(!sans.cmd.liste.some(c => ['ecole', 'sorts', 'famille'].includes(c.type)), 'sans école ni Grimoire : aucune commande impossible');
+  // avancement, réclamation unique, relance unique
+  const Q = DJ.vide(T0); Q.cmd = { j: DJ.jourCle(T0), relance: 0, s: DJ.semaineCle(T0), liste: [{ id: 'a', type: 'vaincre', n: 3, po: 50, prog: 0, rendu: false }, { id: 'b', type: 'famille', x: 'bête', n: 2, po: 60, prog: 0, rendu: false }, { id: 'c', type: 'sorts', n: 5, po: 40, base: 40, prog: 0, rendu: false }], hebdo: { id: 'S', type: 'etage', n: 3, fr: 3, prog: 0, rendu: false } };
+  DJ.cmdEvent(Q, 'vaincre', 1); DJ.cmdEvent(Q, 'famille', 1, { famille: 'esprit' }); DJ.cmdEvent(Q, 'famille', 1, { famille: 'bête' });
+  ok(Q.cmd.liste[0].prog === 1 && Q.cmd.liste[1].prog === 1, 'avancement : la famille doit correspondre');
+  ok(!DJ.cmdRendre(Q, 0), 'pas de récompense avant la fin');
+  DJ.cmdEvent(Q, 'vaincre', 5); ok(Q.cmd.liste[0].prog === 3, 'avancement plafonné');
+  const po0 = Q.po; ok(DJ.cmdRendre(Q, 0) && Q.po === po0 + 50 && !DJ.cmdRendre(Q, 0), 'récompense rendue une seule fois');
+  DJ.commandes(Q, T0, { uid: 'u1', cast: 43 }); ok(Q.cmd.liste[2].prog === 3, 'sorts du Grimoire : avancement = sorts lancés depuis la commande');
+  DJ.cmdEvent(Q, 'etage', 2); DJ.cmdEvent(Q, 'etage', 1); ok(Q.cmd.hebdo.prog === 2, 'semaine « étages en une sortie » : meilleure valeur, pas de cumul');
+  DJ.cmdEvent(Q, 'etage', 3); const fr0 = Q.fr.earned; ok(DJ.cmdRendre(Q, 'hebdo') && Q.fr.earned === fr0 + 3, 'commande de la semaine : 3 fragments');
+  ok(DJ.cmdRelancer(Q, 1, ctx, T0) && Q.cmd.relance === 1 && !DJ.cmdRelancer(Q, 2, ctx, T0), 'une seule relance gratuite par jour');
+  ok(!DJ.cmdRelancer(Object.assign(DJ.vide(T0), { cmd: Q.cmd }), 0, ctx, T0), 'pas de relance d’une commande rendue');
+  // fusion : deux appareils le même jour
+  const A2 = JSON.parse(JSON.stringify(Q)), B2 = JSON.parse(JSON.stringify(Q)); A2.cmd.liste[2].prog = 4; B2.cmd.liste[2].prog = 2; B2.cmd.liste[0].rendu = true;
+  const F = DJ.fusionCmd(A2.cmd, B2.cmd); ok(F.liste[2].prog === 4 && F.liste[0].rendu && F.relance === 1, 'fusion des commandes : avancement max, récompense rendue gardée');
+  const N = DJ.vide(T0); DJ.commandes(N, T0 + 864e5, ctx); ok(DJ.fusionCmd(Q.cmd, N.cmd).j === N.cmd.j, 'fusion : le jour le plus récent l’emporte'); }
 // --- achats et gains
 const P = DJ.vide(T0); DJ.gagnerPO(P, 160); ok(DJ.acheter(P, 'fragment') && P.fr.earned === 1 && P.po === 10 && !DJ.acheter(P, 'tp'), 'comptoir : fragment acheté, pas assez pour un TP');
 

@@ -7,7 +7,22 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.41', name: 'Correctif : bourse des Donjons', date: '2026-12-01',
+    v: '2.a3.42', name: 'Les Commandes de l’Académie', date: '2026-12-01',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '📜 Nouveauté : les Commandes de l’Académie', items: [
+        '**Le tableau des Tours** : chaque jour, les maîtres de l’Académie (Tour des Bêtes, des Cartes, des Ruines, de ton école, Intendance) affichent 3 commandes à remplir dans les Donjons, contre des pièces d’or.',
+        '**Une commande de la semaine**, plus exigeante, rapporte des fragments de clé.',
+        '**Une relance gratuite par jour** (↻) pour changer une commande qui ne te plaît pas.',
+        '**Le Grimoire compte aussi** : certaines commandes demandent de lancer des sorts au Grimoire.'
+      ] },
+      { t: '⚡ Confort', items: [
+        '**Donjons instantanés** : la page s’ouvre tout de suite avec tes dernières données, puis se met à jour discrètement (petit anneau près du titre).'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.41', fold: true, name: 'Correctif : bourse des Donjons', date: '2026-12-01',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🛠️ Correctif', items: [
