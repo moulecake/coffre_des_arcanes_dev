@@ -65,6 +65,9 @@
   var src0 = document.currentScript && document.currentScript.src;
   if (ferme && !pageFerme && !passe) versFerme();
   // Appelé par le Coffre et le Clicker à chaque changement de connexion : garde ou retire l'accès selon le compte.
+  // TESTS ILLIMITÉS (2026-12-01, demande de l'utilisateur) : sur le PTU SEULEMENT, les comptes testeurs listés ci-dessus n'ont pas de limite
+  // d'entrées par jour (Donjons : Entraînement, Quotidien, Fosse). Toujours faux sur le Live (ptu = false).
+  window.CHANNEL.illimite = function (uid) { return !!(ptu && uid && PTU_TESTEURS.indexOf(uid) >= 0); };
   window.CHANNEL.verifTesteur = function (uid) {
     if (!ferme || !uid) return;
     if (PTU_TESTEURS.indexOf(uid) >= 0) { try { localStorage.setItem('ptu-testeur', '1'); } catch (e) {} return; }

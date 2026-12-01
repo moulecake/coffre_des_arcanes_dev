@@ -563,6 +563,25 @@ html.perf-lite .fleau-portrait .halo,html.perf-lite .fleau-portrait .sc-tour,htm
 .lot.relique{border-color:rgba(249,115,22,.45);background:linear-gradient(160deg,rgba(249,115,22,.12),rgba(0,0,0,.22) 60%)} .lot.relique b{color:#fdba74}
 .lot.ok{border-color:rgba(74,222,128,.4)}
 html.perf-lite .badge-boss{animation:none!important}
+/* ---------- Fosse : combat lisible (2026-12-01) ---------- */
+.f-recap{display:flex;gap:10px;align-items:center;margin-bottom:10px} .f-recap b{font:900 15px Cinzel,serif;color:var(--or2)}
+.etapes{margin:0 0 10px;padding-left:20px;display:grid;gap:6px;font-size:13px;line-height:1.5;color:var(--dim)} .etapes b{color:var(--tx,#e2e8f0)} .etapes em{color:#4ade80;font-style:normal}
+.f-boss{display:flex;gap:10px;align-items:center} .f-boss-txt{flex:1;min-width:0} .f-boss-txt b{font:900 15px Cinzel,serif}
+.pips{display:flex;align-items:center;gap:4px;margin:4px 0 2px} .pips i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 9px Inter;font-style:normal;border:1px solid var(--bd2);color:var(--dim)}
+.pips i.fait{background:rgba(249,115,22,.2);border-color:rgba(249,115,22,.5);color:#fdba74} .pips i.ici{border-color:#f97316;color:#fff;background:#c2410c;box-shadow:0 0 10px -2px #f97316} .pips span{margin-left:6px;font-size:10.5px;color:var(--dim)}
+.intention{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(239,68,68,.45);background:linear-gradient(160deg,rgba(239,68,68,.12),rgba(0,0,0,.2))}
+.intention b{display:block;font:900 16px Cinzel,serif;color:#fecaca;margin-top:2px} .intention small{color:#fca5a5;font-size:11.5px}
+.conseil{display:flex;gap:8px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(74,222,128,.3);color:#bbf7d0;font-size:12.5px} .conseil i{font:14px serif;font-style:normal;color:#4ade80}
+.choisir{margin:0 0 6px;text-align:center;font:700 12px Inter;color:var(--or2)}
+button.membre{width:100%;text-align:left;cursor:pointer} .membre.cible{border-color:rgba(232,176,74,.7);box-shadow:0 0 14px -6px rgba(232,176,74,.8)}
+.cible-ic{font:800 8.5px Inter;letter-spacing:.12em;text-transform:uppercase;padding:1px 6px;border-radius:99px;background:#b91c1c;color:#fff;vertical-align:2px}
+.f-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.f-act{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border-radius:12px;border:1px solid var(--bd2);background:rgba(0,0,0,.25);color:var(--tx,#e2e8f0);text-align:left;transition:border-color var(--t),transform .12s}
+.f-act b{font:900 13px Cinzel,serif} .f-act small{font-size:10.5px;line-height:1.35;color:var(--dim)} .f-act:active{transform:scale(.98)} .f-act:disabled{opacity:.35}
+.f-act.conseil{border-color:rgba(74,222,128,.7);box-shadow:0 0 18px -6px rgba(74,222,128,.7);background:linear-gradient(160deg,rgba(74,222,128,.1),rgba(0,0,0,.25))}
+.badge-c{position:absolute;top:-7px;right:8px;font:800 8.5px Inter;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:#15803d;color:#fff}
+.journal-f summary,.aide-f summary{cursor:pointer;font:700 10px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)} .journal-l.bon{color:#86efac} .journal-l.mal{color:#fca5a5}
+.aide-f{margin-top:8px;font-size:12px;line-height:1.55;color:var(--dim)} .aide-f p{margin:6px 0 0} .aide-f b{color:var(--tx,#e2e8f0)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- v2.a3.39 PERF (Mode optimisé = html.perf-lite, préférence partagée avec le Coffre et le Clicker) :
    toutes les animations INFINIES décoratives coupées ; les animations d'action (dé, page, révélation) restent ---------- */
