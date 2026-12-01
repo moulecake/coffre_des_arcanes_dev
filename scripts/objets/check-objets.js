@@ -44,13 +44,25 @@ OBJETS.forEach(o => {
   const txt = [o.nom, o.resume, o.description, JSON.stringify(o.effets)].join(' ');
   propresRe.forEach(([w, re]) => { if (re.test(txt)) E(o, 'ancien nom propre restant : ' + w); });
   if (!fs.existsSync(path.join(ROOT, 'data/svg', o.id + '.svg'))) E(o, 'SVG manquant');
-  if (corr && !corrIds.has(o.id)) E(o, 'absent de la correspondance');
+  if (M.SLOTS) {                                                   // schéma 2 (QUÊTES) : bloc quete généré par gen-quete.js
+    const q = o.quete;
+    if (!q) E(o, 'bloc quete manquant (lancer scripts/objets/gen-quete.js)');
+    else {
+      if (!M.SLOTS.includes(q.slot)) E(o, 'quete.slot invalide : ' + q.slot);
+      if (q.ecole !== null && !M.ECOLES.includes(q.ecole)) E(o, 'quete.ecole invalide : ' + q.ecole);
+      if (!Array.isArray(q.traits) || q.traits.length > 4 || q.traits.some(t => !M.TRAITS.includes(t))) E(o, 'quete.traits invalides : ' + q.traits);
+    }
+  }
+  const ancien = +o.id.slice(4) <= loots.length;   // obj-0001..0464 = anciens objets ; au-delà = nouveaux (variantes +N, etc.), sans correspondance
+  if (corr && ancien && !corrIds.has(o.id)) E(o, 'absent de la correspondance');
+  if (!ancien && corrIds.has(o.id)) E(o, 'objet nouveau présent dans la correspondance');
   if (corr) { const src = Object.values(corr.objets).find(c => c.id === o.id); if (src && src.rarete !== o.rarete) E(o, 'rareté différente de l\'original (' + src.rarete + ')'); }
 });
 if (!corr) warn.push('data/_prive/correspondance.json introuvable (contrôle de correspondance sauté)');
-if (complet && OBJETS.length !== loots.length) err.push('catalogue incomplet : ' + OBJETS.length + ' / ' + loots.length);
+if (complet) { const manquants = loots.map((l, i) => 'obj-' + String(i + 1).padStart(4, '0')).filter(id => !ids.has(id)); if (manquants.length) err.push('anciens objets manquants : ' + manquants.length); }
+const nouveaux = OBJETS.filter(o => +o.id.slice(4) > loots.length).length;
 
-console.log('Objets : ' + OBJETS.length + ' / ' + loots.length + '  ·  ' + RAR.map(r => r + ' ' + parR[r]).join('  '));
+console.log('Objets : ' + OBJETS.length + ' (' + loots.length + ' anciens recréés + ' + nouveaux + ' nouveaux)  ·  ' + RAR.map(r => r + ' ' + parR[r]).join('  '));
 console.log('Anciens noms propres surveillés : ' + anciensPropres.size);
 warn.forEach(w => console.log('⚠ ' + w));
 if (err.length) { err.forEach(e => console.log('✗ ' + e)); console.log(err.length + ' erreur(s)'); process.exit(1); }

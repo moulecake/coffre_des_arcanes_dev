@@ -161,17 +161,33 @@ let state = {
 const TYPE_LABEL = { arme: 'Arme', armure: 'Armure', anneau: 'Anneau', potion: 'Potion', parchemin: 'Parchemin', baguette: 'Baguette', baton: 'Bâton', sceptre: 'Sceptre', merveilleux: 'Objet merveilleux' };
 const loots = (typeof OBJETS !== 'undefined' && OBJETS.length) ? OBJETS.map(o => o.nom + '|#' + o.id + '|' + (TYPE_LABEL[o.type] || 'Objet merveilleux') + '|' + o.rarete) : [];
 const LOOT_ID = {}, LOOT_BY_ID = {};
-const slugOfLine = l => { const p = String(l).split('|')[1] || ''; if (/^#obj-\d{4}$/.test(p)) return p.slice(1); try { return new URL(p).searchParams.get('vf') || ''; } catch (e) { return ''; } };
+const slugOfLine = l => { const p = String(l).split('|')[1] || ''; if (/^#obj-\d{4}c?$/.test(p)) return p.slice(1); try { return new URL(p).searchParams.get('vf') || ''; } catch (e) { return ''; } };
 // identifiant stable d'une clé quelconque (courte ou longue) ; '' si inconnu
 const objIdOf = k => {
   if (!k.includes('|')) return LOOT_BY_ID[k] ? k : ((typeof objetDeSlug === 'function' && objetDeSlug(k)) || '');
   const ph = k.match(/^([a-z0-9-]+)\|#\|Objet inconnu\|C$/i); if (ph) return objIdOf(ph[1]);
   const s = slugOfLine(k); return s ? objIdOf(s) : '';
 };
+// ============================================================
+// OBJETS CHROMATIQUES (v2.a3.39) — version « brillante » de chaque objet, valeur de collection seulement (mêmes stats).
+//  • Clé : « obj-NNNNc » (sans caractère spécial : les anciennes versions de l'appli la gardent intacte via le repère « Objet inconnu »).
+//  • Tirage : selon la rareté de l'objet tombé (★ réglage CHROMA_RATE) + GARANTIE : au plus CHROMA_PITIE coffres sans chromatique
+//    (state.chromaLast = nombre de coffres ouverts au dernier chromatique ; fusion = max). Simulation : scripts/simulations/chromatiques.js.
+//  • Collection principale et classement : un chromatique compte comme l'objet normal (pas d'unique en plus) ; compteur « ✦ » à part.
+//  • Un doublon chromatique ne se recycle pas (gardé pour une future transmutation).
+// ============================================================
+const CHROMA_RATE = { C: .01, PC: .012, R: .015, TR: .025, L: .035, A: .05 }, CHROMA_PITIE = 60;
+const CHROMA_OF = {};                                    // ligne normale → ligne chromatique
+const isChroma = k => /\|#obj-\d{4}c\|/.test(k) || /^obj-\d{4}c$/.test(k);
+const baseKeyOf = k => !isChroma(k) ? k : (k.includes('|') ? k.replace(/(#obj-\d{4})c\|/, '$1|') : k.slice(0, -1));
+const uniquesDe = inv => new Set(Object.keys(inv || {}).filter(k => inv[k] > 0).map(baseKeyOf)).size;     // objets uniques (normal ou chromatique = 1)
+const chromaDe = inv => Object.keys(inv || {}).filter(k => inv[k] > 0 && isChroma(k)).length;
 (function buildLootIds(){
   if (typeof loots === 'undefined' || !loots.length) return;
   const count = {}; loots.forEach(l => { const id = slugOfLine(l); if (id) count[id] = (count[id] || 0) + 1; });
   loots.forEach(l => { const id = slugOfLine(l); if (id && count[id] === 1 && /^[a-z0-9-]+$/i.test(id)) { LOOT_ID[l] = id; LOOT_BY_ID[id] = l; } });
+  // CHROMATIQUES : chaque objet du catalogue a sa version « obj-NNNNc » (même nom/type/rareté), clé distincte dans le même inventaire
+  loots.forEach(l => { const id = LOOT_ID[l]; if (!id || !/^obj-\d{4}$/.test(id)) return; const c = l.replace('|#' + id + '|', '|#' + id + 'c|'); CHROMA_OF[l] = c; LOOT_ID[c] = id + 'c'; LOOT_BY_ID[id + 'c'] = c; });
 })();
 function packInventory(inv) {
   const out = {}, ok = Object.keys(LOOT_BY_ID).length > 0;
@@ -261,6 +277,7 @@ function mergeStates(base, L, C) {
   while (frag >= FRAGS_PER_KEY) { frag -= FRAGS_PER_KEY; keys++; }
   M.keys = keys; M.fragments = frag;
   M.clickerClaimed = Math.max(L.clickerClaimed || 0, C.clickerClaimed || 0);
+  if (L.chromaLast != null || C.chromaLast != null) M.chromaLast = Math.max(L.chromaLast || 0, C.chromaLast || 0);   // garantie des chromatiques : repère le plus récent
   M.patchSeen = newerVer(L.patchSeen, C.patchSeen);                        // dernier patchnote lu : le plus récent des deux
   M.lastRegen = keys >= MAX_KEYS ? Date.now() : (base ? Math.min(L.lastRegen || Date.now(), C.lastRegen || Date.now()) : (C.lastRegen || Date.now()));
   M.pseudo = C.pseudo || L.pseudo || '';
@@ -473,7 +490,7 @@ let _lbSig = '';
 async function syncLeaderboardDoc() {
   const u = window.auth?.currentUser; if (!u || !window.db || !state.pseudo) return;
   const inv = state.inventory || {};
-  const discovered = Object.keys(inv).filter(k => inv[k] > 0).length;
+  const discovered = uniquesDe(inv);
   const total = Object.keys(inv).reduce((a, k) => a + (inv[k] > 0 ? inv[k] : 0), 0);
   const chests = state.chestsOpened || 0, school = clickerSp().school || '', sig = [state.pseudo, discovered, total, chests, school].join('|');
   if (sig === _lbSig) return; _lbSig = sig;
@@ -855,16 +872,22 @@ function openChest(){
       const [name,link,type,actualRarity] = lootStr.split('|');
       // Use actualRarity (handles fallback cascade correctly)
       const finalRarity = actualRarity || rarity;
+      // CHROMATIQUE : chance selon la rareté, garantie au CHROMA_PITIE-ième coffre sans chromatique (repère posé au 1er coffre après la mise à jour)
+      if (state.chromaLast == null) state.chromaLast = state.chestsOpened || 0;
+      const chroma = !!CHROMA_OF[lootStr] && ((state.chestsOpened || 0) + 1 - state.chromaLast >= CHROMA_PITIE || Math.random() < (CHROMA_RATE[finalRarity] || .01));
+      const gotKey = chroma ? CHROMA_OF[lootStr] : lootStr;
 
-      state.inventory[lootStr]=(state.inventory[lootStr]||0)+1;
+      state.inventory[gotKey]=(state.inventory[gotKey]||0)+1;
       state.chestsOpened=(state.chestsOpened||0)+1;
+      if (chroma) { state.chromaLast = state.chestsOpened; cst('chroma'); cst('chroma.' + finalRarity); cstMs('chroma'); }
       cst('open'); cst('open.' + finalRarity); if(special){ cst('spOpen'); cst('spOpen.' + finalRarity); if(bonusFr) cst('spFr', bonusFr); } cstMs('open');
       let forged = 0;
       if(bonusFr){ state.fragments=(state.fragments||0)+bonusFr; while(state.fragments>=FRAGS_PER_KEY){ state.fragments-=FRAGS_PER_KEY; state.keys++; forged++; } }
       saveState();
 
       playRevealSound(finalRarity);
-      buildCard(name,link,type,finalRarity);
+      buildCard(name, gotKey.split('|')[1], type, finalRarity, chroma);
+      if (chroma) setTimeout(() => showToast('✦ Version CHROMATIQUE ! Une pièce rarissime pour ta collection.', 5000), 700);
       if(special) document.getElementById('card-inner').insertAdjacentHTML('beforeend', '<div class="card-spc">' + (bonusFr ? 'Coffre de l\'Artefact · +' + bonusFr + ' fragment' + (bonusFr > 1 ? 's' : '') + ' de clé' + (forged ? ' → ' + forged + ' clé' + (forged > 1 ? 's' : '') + ' forgée' + (forged > 1 ? 's' : '') : '') : 'Coffre de l\'Artefact · l\'Artefact t\'a choisi') + '</div>');
       updateTimer();
 
@@ -876,9 +899,9 @@ function openChest(){
   },1500);
 }
 
-function buildCard(name,link,type,rarity){
+function buildCard(name,link,type,rarity,chroma){
   const card=document.getElementById('loot-card');
-  card.className=`loot-card r-${rarity}`;
+  card.className=`loot-card r-${rarity}` + (chroma ? ' chroma' : '');
   const isHigh=rarity==='L'||rarity==='A';
   if(isHigh) createParticles(card,rarity);
   else card.querySelectorAll('.particle').forEach(p=>p.remove());
@@ -887,7 +910,7 @@ function buildCard(name,link,type,rarity){
   const icon=typeIcon(type);
   const nameClass=rarity==='A'?'artefact-glow':rarity==='L'?'legendary-glow':'';
 
-  const oid = /^#obj-\d{4}$/.test(link || '') ? link.slice(1) : '';   // v2.a3.38 : objet du catalogue MCC → sa carte en modale
+  const oid = /^#obj-\d{4}c?$/.test(link || '') ? link.slice(1) : '';   // v2.a3.38 : objet du catalogue MCC → sa carte en modale
   const linkHTML = oid
     ? '<button type="button" class="card-link" onclick="ouvrirCarteObjet(\'' + oid + '\')">'
       + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>'
@@ -905,6 +928,7 @@ function buildCard(name,link,type,rarity){
     + '<div class="card-type" style="margin-top:2px">'
     + '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" opacity=".5"><circle cx="12" cy="12" r="4"/></svg>' + type
     + '</div></div></div>'
+    + (chroma ? '<div class="lc-irisw" aria-hidden="true"><div class="lc-iris"></div></div><div class="card-chroma">✦ Chromatique ✦</div>' : '')
     + '<div class="card-name ' + nameClass + '" style="color:' + color + '">' + name + '</div>'
     + linkHTML;
 }
@@ -989,6 +1013,7 @@ const recycleGain = lootKey => RECYCLE_FRAGS[lootKey.split('|')[3]] || 1;
 function recycleItem(lootKey, e){
   e.stopPropagation();
   if(_authPending){ showToast('⏳ Synchronisation avec ton compte…'); return; }
+  if(isChroma(lootKey)) return;                                  // CHROMATIQUE : jamais recyclé (gardé pour une future transmutation)
   if((state.inventory[lootKey]||0) < 2) return;                  // on ne recycle qu'un DOUBLON : le dernier exemplaire n'est jamais retiré (et la fusion cloud garde un plancher de 1)
   cst('rec'); cst('rec.' + lootKey.split('|')[3]);
   if(lootKey.split('|')[3]==='A'){                              // ARTEFACT (v2.a3.27) : coffre de l'Artefact + sa clé, ouvert en priorité
@@ -1030,22 +1055,22 @@ function renderInventory(){
 
   // Completion bar
   const totalUnique=loots.length;
-  const discovered=Object.keys(state.inventory).filter(k=>(state.inventory[k]||0)>0).length;
+  const discovered=uniquesDe(state.inventory), nChroma=chromaDe(state.inventory);
   const pct=totalUnique>0?Math.round(discovered/totalUnique*100):0;
-  document.getElementById('completion-text').textContent=`Collection : ${discovered} / ${totalUnique} objets uniques`;
+  document.getElementById('completion-text').innerHTML=`Collection : ${discovered} / ${totalUnique} objets uniques` + (nChroma ? ` <span class="chroma-count" title="Objets chromatiques (collection à part)">✦ ${nChroma} / ${totalUnique}</span>` : '');
   document.getElementById('completion-pct').textContent=pct+'%';
   document.getElementById('completion-fill').style.width=pct+'%';
 
   // Tabs
   const tabs=document.getElementById('sidebar-tabs');
-  const tabDefs=[['all','Tout'],['A','Artefact'],['L','Légendaire'],['TR','T. Rare'],['R','Rare'],['PC','P. Commun'],['C','Commun']];
+  const tabDefs=[['all','Tout']].concat(nChroma ? [['chroma','✦ Chroma']] : []).concat([['A','Artefact'],['L','Légendaire'],['TR','T. Rare'],['R','Rare'],['PC','P. Commun'],['C','Commun']]);
   tabs.innerHTML=tabDefs.map(([k,l])=>`<button class="tab-btn ${activeTab===k?'active':''}" onclick="setTab('${k}')">${l}</button>`).join('');
 
   // Filter + sort
   const order={A:0,L:1,TR:2,R:3,PC:4,C:5};
   const filtered=entries
-    .filter(([k])=>{ const [n,,,r]=k.split('|'); return (activeTab==='all'||r===activeTab)&&(!search||n.toLowerCase().includes(search)); })
-    .sort(([a],[b])=>{ const ra=a.split('|')[3],rb=b.split('|')[3]; return (order[ra]??9)-(order[rb]??9); });
+    .filter(([k])=>{ const [n,,,r]=k.split('|'); return (activeTab==='all'||r===activeTab||(activeTab==='chroma'&&isChroma(k)))&&(!search||n.toLowerCase().includes(search)); })
+    .sort(([a],[b])=>{ const ra=a.split('|')[3],rb=b.split('|')[3]; return (order[ra]??9)-(order[rb]??9) || (isChroma(b)-isChroma(a)); });
 
   const list=document.getElementById('inv-list');
   if(!filtered.length){
@@ -1054,15 +1079,16 @@ function renderInventory(){
     // Store keys in a temp lookup so onclick can reference by index safely
     window._invKeys = filtered.map(([k])=>k);
     list.innerHTML=filtered.map(([k,cnt],idx)=>{
-      const [n,lnk,,rar]=k.split('|');
-      const extraHTML = cnt > 1
+      const [n,lnk,,rar]=k.split('|'), ch=isChroma(k);
+      const extraHTML = ch ? (cnt > 1 ? '<span class="inv-count rc-' + rar + '">×' + cnt + '</span>' : '')
+        : cnt > 1
         ? '<span class="inv-count rc-' + rar + '">×' + cnt + '</span>'
           + (rar === 'A' ? '<button class="recycle-btn rb-a" onclick="recycleByIndex(' + idx + ',event)" title="Recycler un doublon : coffre de l\'Artefact + sa clé">♻ Coffre</button>' : '<button class="recycle-btn" onclick="recycleByIndex(' + idx + ',event)" title="Recycler un doublon : +' + recycleGain(k) + ' fragment(s)">♻ +' + recycleGain(k) + '</button>')
         : '';
       const oid = objIdOf(k);                    // v2.a3.38 : clic → carte de l'objet en modale (plus de lien externe)
       return '<div class="inv-item"' + (oid ? ' onclick="ouvrirCarteObjet(\'' + oid + '\')"' : '') + '>'
         + '<div class="inv-dot" style="background:' + (RARITY_DOTS[rar]||'#666') + '"></div>'
-        + '<span class="inv-name">' + n + '</span>'
+        + '<span class="inv-name' + (ch ? ' inv-chroma' : '') + '">' + (ch ? '✦ ' : '') + n + '</span>'
         + extraHTML
         + '</div>';
     }).join('');
@@ -1070,7 +1096,7 @@ function renderInventory(){
 
   // Stats
   const stats={A:0,L:0,TR:0,R:0,PC:0,C:0};
-  Object.keys(state.inventory).filter(k=>state.inventory[k]>0).forEach(k=>{ const r=k.split('|')[3]; if(stats[r]!==undefined) stats[r]++; });
+  new Set(Object.keys(state.inventory).filter(k=>state.inventory[k]>0).map(baseKeyOf)).forEach(k=>{ const r=k.split('|')[3]; if(stats[r]!==undefined) stats[r]++; });
   document.getElementById('inv-stats').innerHTML=Object.entries(stats).map(([k,v])=>`
     <div class="stat-chip"><span class="stat-num rc-${k}">${v}</span><span class="stat-lbl">${k}</span></div>`).join('');
 }
@@ -1447,7 +1473,7 @@ async function openLeaderboardModal() {
         const pState = data.state || {};
         const pseudo = pState.pseudo || data.pseudo || 'Mage Anonyme';
         const inventory = unpackInventory(pState.inventory);
-        const discovered = Object.keys(inventory).filter(k => inventory[k] > 0).length;
+        const discovered = uniquesDe(inventory);
         players.push({ pseudo, discovered });
       });
     }
@@ -1594,7 +1620,7 @@ function refreshProfileHero() {
     const n = document.getElementById('pf-name'), sub = document.getElementById('pf-sub'), bar = document.getElementById('pf-bar-fill');
     if (!n) return;
     const total = (typeof loots !== 'undefined' && loots.length) || 0;
-    const disc = Object.keys(state.inventory || {}).filter(k => (state.inventory[k] || 0) > 0).length;
+    const disc = uniquesDe(state.inventory);
     n.textContent = state.pseudo || 'Mage Anonyme';
     if (sub) sub.textContent = disc + (total ? ' / ' + total : '') + ' objets découverts';
     if (bar) bar.style.width = (total ? Math.round(disc / total * 100) : 0) + '%';
@@ -1963,7 +1989,7 @@ async function saveProfilePseudo() {
       const { db, doc, setDoc } = window.firebaseAuth;
       await setDoc(doc(db, CHANNEL.col("players"), user.uid), {
         pseudo: newPseudo,
-        discovered: Object.keys(state.inventory).filter(k => (state.inventory[k]||0)>0).length,
+        discovered: uniquesDe(state.inventory),
         updatedAt: new Date().toISOString()
       }, { merge: true });
     } catch (err) {

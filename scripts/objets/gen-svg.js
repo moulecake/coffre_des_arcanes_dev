@@ -28,8 +28,11 @@ function kit(o) {
     + [[60, 9], [111, 62], [60, 115], [9, 62]].map(([x, y], i) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="6.5" font-family="serif" fill="' + C(.32) + '">' + rune(i * 5 + 1) + '</text>').join('') + '</g>';
   const style = css => '<style>' + css
     + '.' + k + '-sc{transform-origin:60px 60px;animation:' + k + 'r 90s linear infinite}@keyframes ' + k + 'r{to{transform:rotate(360deg)}}'
-    + '@media (prefers-reduced-motion:reduce){svg.' + k + ' *{animation:none!important}}</style>';
-  const svg = (body, alt) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="ob ' + k + '" role="img" aria-label="' + alt.replace(/"/g, '&quot;') + '"><title>' + alt.replace(/</g, '&lt;') + '</title>' + body + '</svg>\n';
+    + '@media (prefers-reduced-motion:reduce){svg.' + k + ' *{animation:none!important}}'
+    // v2.a3.39 PERF : version FIGÉE à la demande, sans second fichier — « obj-NNNN.svg#fige » (vignettes en <img>, listes) ;
+    // seule la carte ouverte s'anime. (:target = la racine <svg id="fige"> visée par l'ancre de l'URL)
+    + '#fige:target *{animation:none!important}</style>';
+  const svg = (body, alt) => '<svg xmlns="http://www.w3.org/2000/svg" id="fige" viewBox="0 0 120 120" class="ob ' + k + '" role="img" aria-label="' + alt.replace(/"/g, '&quot;') + '"><title>' + alt.replace(/</g, '&lt;') + '</title>' + body + '</svg>\n';
   return { k, h, C, D, rune, runes, grad, sceau, style, svg, f };
 }
 
@@ -134,7 +137,7 @@ const FORMES = {
 Object.assign(FORMES, require('./formes.js'), require('./formes2.js'), require('./formes3.js'));   // silhouettes supplémentaires (remplacent aussi le repli « orbe »)
 { const anneau0 = FORMES.anneau; FORMES.anneau = (o, K) => FORMES.anneauVar(o, K) || anneau0(o, K); }   // variantes d'anneau (formes3) ; « gemme » = dessin d'origine
 function genSvg(o) {
-  const K = kit(o), MAIN = Object.assign({}, require('./svg-main.js'), ...['L1', 'L2', 'L3', 'A'].filter(n => fs.existsSync(path.join(__dirname, 'svg-main-' + n + '.js'))).map(n => require('./svg-main-' + n + '.js')));
+  const K = kit(o), MAIN = Object.assign({}, require('./svg-main.js'), ...['L1', 'L2', 'L3', 'A', 'V'].filter(n => fs.existsSync(path.join(__dirname, 'svg-main-' + n + '.js'))).map(n => require('./svg-main-' + n + '.js')));
   const alt = o.nom + ' — ' + o.resume;
   const va = o.visuel && o.visuel.variante;
   const draw = MAIN[o.id] || (o.forme === 'instrument' && (va === 'luth' || va === 'flute') ? FORMES.instrument2 : o.forme === 'fiole' && (va === 'flacon' || va === 'ampoule') ? FORMES.fiole2 : FORMES[o.forme]) || FORMES.orbe;

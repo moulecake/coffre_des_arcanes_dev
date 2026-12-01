@@ -22,7 +22,7 @@ for (const s in corr) {
   if (alias[h]) err.push('collision d\'empreinte : ' + h);
   alias[h] = id; vus[id] = 1;
 }
-if (Object.keys(alias).length !== ids.size) err.push('alias ' + Object.keys(alias).length + ' ≠ objets ' + ids.size);
+if (Object.keys(alias).length !== old.L.length) err.push('alias ' + Object.keys(alias).length + ' ≠ anciens objets ' + old.L.length);   // les objets nouveaux (variantes +N…) n'ont pas d'alias
 if (err.length) { err.forEach(e => console.log('✗ ' + e)); process.exit(1); }
 
 const keys = Object.keys(alias).sort((a, b) => alias[a] < alias[b] ? -1 : 1);
