@@ -7,7 +7,16 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.40', name: 'Les Donjons ouvrent leurs portes', date: '2026-12-01',
+    v: '2.a3.41', name: 'Correctif : bourse des Donjons', date: '2026-12-01',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🛠️ Correctif', items: [
+        '**Bourse à jour** : dans les Donjons, tes fragments et tes pièces d’or s’affichent maintenant tout de suite après une sortie ou un achat (avant, il fallait changer d’onglet).'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.40', fold: true, name: 'Les Donjons ouvrent leurs portes', date: '2026-12-01',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '⚔️ Nouveauté : les Donjons', items: [
