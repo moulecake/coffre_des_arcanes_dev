@@ -49,11 +49,14 @@
   // ---- état du joueur : D.defis = { antre: { 'AAAA-MM-JJ' (lundi): S }, butin: [{ k, id }] } ----
   // S = { q: [jours Quotidien], f: [jours Fosse], deg, dj: {jour: dégâts}, env, recu, ill }
   const sVide = () => ({ q: [], f: [], deg: 0, dj: {}, env: 0, recu: false, ill: 0 });
-  const vide = () => ({ antre: {}, butin: [] });
+  const fVide = () => ({ j: '', essais: 0, gagne: false, ratt: false, niv: -1 });
+  const vide = () => ({ antre: {}, butin: [], fosse: fVide(), trophees: {}, tropheeSem: {} });   // fosse / trophees : La Fosse (fosse.js)
   function norm(X) {
     if (!X || typeof X !== 'object') return vide();
     if (!X.antre || typeof X.antre !== 'object' || Array.isArray(X.antre)) X.antre = {};
     if (!Array.isArray(X.butin)) X.butin = [];
+    X.fosse = Object.assign(fVide(), X.fosse && typeof X.fosse === 'object' ? X.fosse : {});
+    ['trophees', 'tropheeSem'].forEach(k => { if (!X[k] || typeof X[k] !== 'object' || Array.isArray(X[k])) X[k] = {}; });
     Object.keys(X.antre).forEach(k => { const s = Object.assign(sVide(), X.antre[k] || {});
       ['q', 'f'].forEach(c => { if (!Array.isArray(s[c])) s[c] = []; });
       ['deg', 'env', 'ill'].forEach(c => { s[c] = Math.max(0, Math.floor(+s[c] || 0)); });
@@ -71,6 +74,10 @@
       M.antre[k] = { q: uni(l.q, c.q), f: uni(l.f, c.f), dj, deg: b ? Math.max(c.deg, l.deg, c.deg + (l.deg - b.deg)) : Math.max(l.deg, c.deg),
         env: Math.max(l.env, c.env), recu: l.recu || c.recu, ill: Math.max(l.ill, c.ill) };
     });
+    const fl = L.fosse, fc = C.fosse;   // Fosse : même jour → essais max, victoire / rattrapage = OU ; sinon le jour le plus récent
+    M.fosse = fl.j === fc.j ? { j: fl.j, essais: Math.max(fl.essais, fc.essais), gagne: fl.gagne || fc.gagne, ratt: fl.ratt || fc.ratt, niv: Math.max(fl.niv, fc.niv) } : Object.assign({}, fl.j > fc.j ? fl : fc);
+    new Set([...Object.keys(L.trophees), ...Object.keys(C.trophees)]).forEach(k => { M.trophees[k] = Math.max(L.trophees[k] == null ? -1 : L.trophees[k], C.trophees[k] == null ? -1 : C.trophees[k]); });
+    M.tropheeSem = { archi: [L.tropheeSem.archi || '', C.tropheeSem.archi || ''].sort().pop() };
     const vu = new Set(); M.butin = [].concat(C.butin, L.butin).filter(x => x && x.k && !vu.has(x.k) && vu.add(x.k));
     return norm(M);
   }

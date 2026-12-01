@@ -68,5 +68,31 @@ ok(OBJ.find(o => o.id === r.objet.id).rarete === 'L', 'la relique est légendair
   ok(DJ.norm({}).defis && Array.isArray(DJ.norm({ defis: 5 }).defis.butin), 'norm : defis toujours présent'); }
 { const Y = DF.vide(); ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07'].forEach(k => { Y.antre[k] = { deg: 1 }; }); ok(Object.keys(DF.norm(Y).antre).length === 3, 'norm : 3 semaines gardées'); }
 
+// ================= LA FOSSE =================
+global.window = global; ['moteur.js', 'bestiaire.js', 'contenu-s01.js', 'donjon.js', 'fosse.js'].forEach(f => require(path.join(ROOT, 'donjons', f)));
+const FO = global.DjFosse, MO = global.QuetesMoteur;
+{ const f = { atq: 8, def: 20, jds: 6, pvMax: 40, pv: 40, traits: new Set(['feu', 'lumiere']), de: '2d8' }, p = FO.puissance(f), g = FO.voile(f, 25);
+  ok(p > 25 && FO.puissance(g) <= 26 && g.traits.has('feu') && FO.voile(f, 99) === f, 'Voile : ramené au plafond, traits gardés, rien sous le plafond'); }
+{ const n = FO.pnj(1, 0); ok(FO.puissance(Object.assign({}, n.f)) < FO.NIVEAUX[1].plafond && n.trait, 'PNJ : sous le plafond, avec un trait'); }
+{ const X = DF.vide(), j = '2026-12-08';
+  ok(!FO.entree(X, j, 2, 10).ok, 'entrée : Puissance minimale exigée');
+  let e = FO.entree(X, j, 1, 30); ok(e.ok && e.prix === 150 && !e.rattrapage, 'entrée : prix du niveau'); FO.entrer(X, j, 1);
+  e = FO.entree(X, j, 1, 30); ok(e.ok && e.rattrapage && e.prix === 300, 'rattrapage après défaite : ×2'); FO.entrer(X, j, 1, true);
+  ok(!FO.entree(X, j, 1, 30).ok, 'pas de 3e entrée');
+  const Y = DF.vide(); FO.entrer(Y, j, 0); FO.recompense(Y, j, 0, 'gorge-brume', '2026-12-07'); ok(!FO.entree(Y, j, 0, 30).ok, 'victoire : plus d’entrée le même jour');
+  ok(FO.entree(Y, '2026-12-09', 0, 30).ok, 'nouveau jour : nouvelle entrée'); }
+{ const X = DF.vide(), r1 = FO.recompense(X, 'j', 3, 'gorge-brume', 'S1'), r2 = FO.recompense(X, 'j2', 3, 'gorge-brume', 'S1');
+  ok(r1.trophee === true && X.trophees['gorge-brume'] === 3 && r2.trophee === false && r1.po === 1600 && r1.fr === 3, 'Archimage : trophée à la 1re victoire de la semaine, PO = prix × 1,6'); }
+{ ok(FO.pool(1).length === 3 && FO.pool(4).length === 12 && FO.pool(1).every(id => FO.creature(id)), 'boss du jour : 3 au chapitre 1, 12 au chapitre 4');
+  const a = FO.duJour('2026-12-08', 1), b = FO.duJour('2026-12-08', 1); ok(a.id === b.id && a.meca[1] !== a.meca[2], 'boss du jour reproductible, 2 mécaniques différentes'); }
+{ let fins = 0, phases = true; for (let k = 0; k < 200; k++) { const boss = FO.bossDe('pecheur-sans-visage', k % 4, [null, 'brume', 'frenesie']), me = { atq: 5, def: 16, jds: 3, pv: 25, pvMax: 25, de: '1d10', traits: new Set(['lumiere']), soins: [] };
+    const c = new FO.Combat(boss, [{ nom: 'Moi', f: me, joueur: true }, FO.pnj(k % 4, 0), FO.pnj(k % 4, 1)]); while (!c.fin) c.agir(c.actionAuto()); if (c.fin) fins++; if (c.fin === 'victoire' && c.boss.pv !== 0) phases = false;
+    if (c.eq.some(m => m.pv < 0) || c.boss.pv < 0) phases = false; }
+  ok(fins === 200 && phases, 'combats : toujours terminés, victoire = boss à 0, aucun PV négatif'); }
+{ const c = new FO.Combat(FO.bossDe('gorge-brume', 0), [{ nom: 'Moi', f: { atq: 3, def: 14, jds: 2, pv: 20, pvMax: 20, de: '1d8', traits: new Set(), soins: [] } }, FO.pnj(0, 0), FO.pnj(0, 1)]);
+  ok(!c.agir({ type: 'proteger', cible: 0 }) && !c.agir({ type: 'objet' }) && c.agir({ type: 'trait', cible: 1 }) && !c.agir({ type: 'trait', cible: 1 }), 'actions impossibles refusées (se protéger soi-même, objet sans soin, trait déjà utilisé)'); }
+{ const B = DF.vide(), L = JSON.parse(JSON.stringify(B)), C = JSON.parse(JSON.stringify(B)); FO.entrer(L, 'j', 1); FO.entrer(C, 'j', 1); C.fosse.gagne = true; L.trophees.x = 2; C.trophees.x = 1;
+  const M = DF.fusion(L, C, B); ok(M.fosse.essais === 1 && M.fosse.gagne && M.trophees.x === 2, 'fusion Fosse : essais max, victoire OU, trophée max'); }
+
 console.log(fails ? '✗ ' + fails + ' échec(s)' : '✓ Défis : tous les tests passent');
 process.exit(fails ? 1 : 0);
