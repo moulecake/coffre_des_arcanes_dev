@@ -6,7 +6,8 @@
 //
 // Règles de fusion (deux appareils, ou cloud modifié entre lecture et écriture) — un gain n'est JAMAIS perdu :
 //  • CROISSANTS (max / union) : fr.earned, record, best (Bestiaire : max par créature et par champ), tutoFait, st (statistiques), cdRed.
-//  • RECHARGES : cd[id] = heure de fin en ms → on garde la plus TARDIVE (un objet épuisé sur un appareil l'est partout).
+//  • RECHARGES PAR EXEMPLAIRE : cd[id] = [fins en ms] (une par copie épuisée). Un joueur qui possède un objet en N exemplaires peut en équiper
+//    plusieurs, et utiliser les copies encore chargées quand une autre se recharge. Fusion : copie par copie, les fins les plus TARDIVES.
 //  • JOURNÉE : essais du jour = max, quotidien fait = OU (même jour local) ; un jour plus récent remplace l'ancien.
 //  • FUSION À 3 VOIES quand on connaît B = dernier état synchronisé par CET appareil : compteurs additifs = C + (L − B) (bourse PO/TP/fioles/appeaux,
 //    fragments gagnés, rencontres et victoires du Bestiaire) → les gains ET les dépenses des deux appareils s'additionnent (comme le Coffre).
@@ -35,6 +36,7 @@
     ['po', 'tp', 'fioles', 'appeaux', 'record'].forEach(k => { D[k] = Math.max(0, Math.floor(+D[k] || 0)); });
     if (D.sets.length > SETS_MAX) D.sets = D.sets.slice(0, SETS_MAX);
     if (D.besace.length > 3) D.besace = D.besace.slice(0, 3);
+    Object.keys(D.cd).forEach(id => { const v = D.cd[id]; D.cd[id] = (Array.isArray(v) ? v : [v]).filter(t => typeof t === 'number' && t > 0).sort((a, b) => b - a); if (!D.cd[id].length) delete D.cd[id]; });
     return D;
   }
   const maxObj = (a, b) => { const o = Object.assign({}, a || {}); Object.entries(b || {}).forEach(([k, v]) => { o[k] = typeof v === 'number' ? Math.max(o[k] || 0, v) : (o[k] != null ? o[k] : v); }); return o; };
@@ -63,7 +65,8 @@
     M.record = Math.max(L.record, C.record);
     M.tutoFait = L.tutoFait || C.tutoFait;
     M.st = fusionSt(L.st, C.st);
-    M.cd = {}; new Set([...Object.keys(L.cd), ...Object.keys(C.cd)]).forEach(id => { M.cd[id] = Math.max(L.cd[id] || 0, C.cd[id] || 0); });
+    M.cd = {}; new Set([...Object.keys(L.cd), ...Object.keys(C.cd)]).forEach(id => { const a = L.cd[id] || [], b = C.cd[id] || [], n = Math.max(a.length, b.length);
+      M.cd[id] = Array.from({ length: n }, (_, i) => Math.max(a[i] || 0, b[i] || 0)).filter(Boolean); });   // listes triées (fin la plus tardive d'abord) : copie par copie
     M.cdRed = maxObj(L.cdRed, C.cdRed);
     const jl = L.jour, jc = C.jour;
     M.jour = jl.d === jc.d ? { d: jl.d, essais: Math.max(jl.essais, jc.essais), quotidien: jl.quotidien || jc.quotidien } : (jl.d > jc.d ? Object.assign({}, jl) : Object.assign({}, jc));
@@ -79,14 +82,18 @@
     const c = Math.floor(j / 7) + 1;
     return { saison: SAISON.n, chapitre: Math.min(SAISON.chapitres, c), jour: c > SAISON.chapitres ? 7 : j % 7 + 1, fini: c > SAISON.chapitres };
   }
-  const resteMs = (D, id, now) => Math.max(0, (D.cd[id] || 0) - now);
-  function mettreEnRecharge(D, ids, now) { ids.forEach(id => { D.cd[id] = now + RECHARGE_MS; delete D.cdRed[id]; }); }
+  const fins = (D, id, now) => (D.cd[id] || []).filter(t => t > now);
+  const enRecharge = (D, id, now) => fins(D, id, now).length;                                         // copies épuisées en ce moment
+  const resteMs = (D, id, now) => Math.max(0, ...fins(D, id, now).map(t => t - now));               // la plus longue attente
+  const prochaineMs = (D, id, now) => { const f = fins(D, id, now); return f.length ? Math.min(...f) - now : 0; };   // la 1re copie qui revient
+  // ids : une entrée PAR copie utilisée (le même id deux fois = deux exemplaires épuisés)
+  function mettreEnRecharge(D, ids, now) { ids.forEach(id => { D.cd[id] = fins(D, id, now).concat(now + RECHARGE_MS).sort((a, b) => b - a); delete D.cdRed[id]; }); }
   // accélérer : UNE fois par objet ; « tout l'équipement » = seulement les objets pas encore accélérés (les autres gardent leur décompte)
   function accelerer(D, objets, div, now) {
-    const liste = objets.filter(o => resteMs(D, o.id, now) > 0 && !D.cdRed[o.id]);
-    const cout = Math.round(liste.reduce((x, o) => x + (REPAR[o.rarete] || 10), 0) * (div === 3 ? 1.8 : 1));
+    const vus = new Set(), liste = objets.filter(o => !vus.has(o.id) && vus.add(o.id) && enRecharge(D, o.id, now) > 0 && !D.cdRed[o.id]);
+    const cout = Math.round(liste.reduce((x, o) => x + (REPAR[o.rarete] || 10) * enRecharge(D, o.id, now), 0) * (div === 3 ? 1.8 : 1));   // prix par exemplaire épuisé
     if (!liste.length || D.po < cout) return { ok: false, cout };
-    D.po -= cout; liste.forEach(o => { D.cd[o.id] = now + Math.ceil(resteMs(D, o.id, now) / div); D.cdRed[o.id] = div; });
+    D.po -= cout; liste.forEach(o => { D.cd[o.id] = fins(D, o.id, now).map(t => now + Math.ceil((t - now) / div)); D.cdRed[o.id] = div; });
     return { ok: true, cout, n: liste.length };
   }
   // ---- gains (les seuls chemins qui créent de la valeur) ----
@@ -108,7 +115,7 @@
   const corps = (D, now) => { D.ts = now; D.rev = (D.rev || 0) + 1; return { json: JSON.stringify(D), earned: D.fr.earned, rev: D.rev, ts: now }; };
   const lire = champ => { if (!champ || !champ.json) return null; try { return norm(JSON.parse(champ.json)); } catch (e) { return null; } };
 
-  const api = { V, SAISON, PRIX, REPAR, RECHARGE_MS, ESSAIS_ENTRAINEMENT, SETS_MAX, jourCle, vide, norm, fusion, journee, calendrier, resteMs, mettreEnRecharge, accelerer,
+  const api = { V, SAISON, PRIX, REPAR, RECHARGE_MS, ESSAIS_ENTRAINEMENT, SETS_MAX, jourCle, vide, norm, fusion, journee, calendrier, resteMs, prochaineMs, enRecharge, mettreEnRecharge, accelerer,
     gagnerFragments, gagnerPO, acheter, rencontre, victoire, stat, corps, lire };
   root.DjData = api;
   if (typeof module !== 'undefined') module.exports = api;

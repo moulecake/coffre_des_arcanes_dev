@@ -2,7 +2,7 @@
 // le Cache Storage est PARTAGÉ par toute l'origine, chaque version ne doit donc jamais supprimer le cache de l'autre.
 const IS_PTU = !(self.location.hostname === 'moulecake.github.io' && /^[/]coffre_des_arcanes[/]/.test(self.location.pathname));
 const CACHE_PREFIX = IS_PTU ? 'ptu-arcane-vault-cache-' : 'arcane-vault-cache-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.a3.39';
+const CACHE_NAME = CACHE_PREFIX + 'v2.a3.40';
 // Chemin de base DÉDUIT de l'emplacement du Service Worker (scope) : aucun préfixe de dépôt écrit en dur
 // → fonctionne à l'identique sur /coffre_des_arcanes/ (officiel) et /coffre_des_arcanes_dev/ (test) sans rien changer.
 const BASE = self.registration.scope;                     // ex. https://moulecake.github.io/coffre_des_arcanes/
@@ -30,6 +30,16 @@ const FILES_TO_CACHE = [
   BASE + 'clicker/spells.js',
   BASE + 'clicker/academy.js',
   BASE + 'clicker/hud.js',
+  BASE + 'donjons/',                // v2.a3.40 : Donjons (page réelle)
+  BASE + 'donjons/index.html',
+  BASE + 'donjons/moteur.js',
+  BASE + 'donjons/bestiaire.js',
+  BASE + 'donjons/contenu-s01.js',
+  BASE + 'donjons/donjon.js',
+  BASE + 'donjons/glyphes.js',
+  BASE + 'donjons/data.js',
+  BASE + 'donjons/cloud.js',
+  BASE + 'donjons/app.js',
   BASE + 'android-chrome-192x192-v2.3.png',
   BASE + 'android-chrome-512x512-v2.3.png',
   BASE + 'apple-touch-icon-v2.3.png',
