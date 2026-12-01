@@ -75,7 +75,9 @@
         env: Math.max(l.env, c.env), recu: l.recu || c.recu, ill: Math.max(l.ill, c.ill) };
     });
     const fl = L.fosse, fc = C.fosse;   // Fosse : même jour → essais max, victoire / rattrapage = OU ; sinon le jour le plus récent
-    M.fosse = fl.j === fc.j ? { j: fl.j, essais: Math.max(fl.essais, fc.essais), gagne: fl.gagne || fc.gagne, ratt: fl.ratt || fc.ratt, niv: Math.max(fl.niv, fc.niv) } : Object.assign({}, fl.j > fc.j ? fl : fc);
+    const fb = B && B.fosse.j === fl.j ? B.fosse : null;   // 3 voies, comme la journée des Donjons
+    M.fosse = fl.j === fc.j ? (fb ? { j: fl.j, essais: Math.max(0, fc.essais + (fl.essais - fb.essais)), gagne: fc.gagne || (fl.gagne && !fb.gagne), ratt: fc.ratt || (fl.ratt && !fb.ratt), niv: Math.max(fl.niv, fc.niv) }
+      : { j: fl.j, essais: Math.max(fl.essais, fc.essais), gagne: fl.gagne || fc.gagne, ratt: fl.ratt || fc.ratt, niv: Math.max(fl.niv, fc.niv) }) : Object.assign({}, fl.j > fc.j ? fl : fc);
     new Set([...Object.keys(L.trophees), ...Object.keys(C.trophees)]).forEach(k => { M.trophees[k] = Math.max(L.trophees[k] == null ? -1 : L.trophees[k], C.trophees[k] == null ? -1 : C.trophees[k]); });
     M.tropheeSem = { archi: [L.tropheeSem.archi || '', C.tropheeSem.archi || ''].sort().pop() };
     const vu = new Set(); M.butin = [].concat(C.butin, L.butin).filter(x => x && x.k && !vu.has(x.k) && vu.add(x.k));

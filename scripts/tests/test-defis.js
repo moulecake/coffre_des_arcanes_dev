@@ -94,5 +94,12 @@ const FO = global.DjFosse, MO = global.QuetesMoteur;
 { const B = DF.vide(), L = JSON.parse(JSON.stringify(B)), C = JSON.parse(JSON.stringify(B)); FO.entrer(L, 'j', 1); FO.entrer(C, 'j', 1); C.fosse.gagne = true; L.trophees.x = 2; C.trophees.x = 1;
   const M = DF.fusion(L, C, B); ok(M.fosse.essais === 1 && M.fosse.gagne && M.trophees.x === 2, 'fusion Fosse : essais max, victoire OU, trophée max'); }
 
+// fusion à 3 voies de la journée et de la Fosse : une remise à zéro faite dans le cloud tient ; un vrai jeu local s'ajoute
+{ const B = DJ.vide(LUN), j = DJ.jourCle(LUN); B.jour = { d: j, essais: 3, quotidien: true }; B.defis.fosse = { j, essais: 1, gagne: true, ratt: false, niv: 0 };
+  const L = JSON.parse(JSON.stringify(B)), C = JSON.parse(JSON.stringify(B)); C.jour = { d: j, essais: 0, quotidien: false }; C.defis.fosse = { j, essais: 0, gagne: false, ratt: false, niv: -1 }; C.ts = LUN + 9;
+  let M = DJ.fusion(L, C, B); ok(M.jour.essais === 0 && !M.jour.quotidien && M.defis.fosse.essais === 0 && !M.defis.fosse.gagne, 'remise à zéro du cloud conservée (appareil resté inchangé)');
+  L.jour.essais = 4; M = DJ.fusion(L, C, B); ok(M.jour.essais === 1, 'un essai joué localement s’ajoute au cloud');
+  M = DJ.fusion(L, C, null); ok(M.jour.essais === 4 && M.jour.quotidien, 'sans base : max / OU (jamais de jeu perdu)'); }
+
 console.log(fails ? '✗ ' + fails + ' échec(s)' : '✓ Défis : tous les tests passent');
 process.exit(fails ? 1 : 0);
