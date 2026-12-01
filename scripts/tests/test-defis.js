@@ -85,12 +85,18 @@ const FO = global.DjFosse, MO = global.QuetesMoteur;
   ok(r1.trophee === true && X.trophees['gorge-brume'] === 3 && r2.trophee === false && r1.po === 1600 && r1.fr === 3, 'Archimage : trophée à la 1re victoire de la semaine, PO = prix × 1,6'); }
 { ok(FO.pool(1).length === 3 && FO.pool(4).length === 12 && FO.pool(1).every(id => FO.creature(id)), 'boss du jour : 3 au chapitre 1, 12 au chapitre 4');
   const a = FO.duJour('2026-12-08', 1), b = FO.duJour('2026-12-08', 1); ok(a.id === b.id && a.meca[1] !== a.meca[2], 'boss du jour reproductible, 2 mécaniques différentes'); }
-{ let fins = 0, phases = true; for (let k = 0; k < 200; k++) { const boss = FO.bossDe('pecheur-sans-visage', k % 4, [null, 'brume', 'frenesie']), me = { atq: 5, def: 16, jds: 3, pv: 25, pvMax: 25, de: '1d10', traits: new Set(['lumiere']), soins: [] };
-    const c = new FO.Combat(boss, [{ nom: 'Moi', f: me, joueur: true }, FO.pnj(k % 4, 0), FO.pnj(k % 4, 1)]); while (!c.fin) c.agir(c.actionAuto()); if (c.fin) fins++; if (c.fin === 'victoire' && c.boss.pv !== 0) phases = false;
-    if (c.eq.some(m => m.pv < 0) || c.boss.pv < 0) phases = false; }
-  ok(fins === 200 && phases, 'combats : toujours terminés, victoire = boss à 0, aucun PV négatif'); }
-{ const c = new FO.Combat(FO.bossDe('gorge-brume', 0), [{ nom: 'Moi', f: { atq: 3, def: 14, jds: 2, pv: 20, pvMax: 20, de: '1d8', traits: new Set(), soins: [] } }, FO.pnj(0, 0), FO.pnj(0, 1)]);
-  ok(!c.agir({ type: 'proteger', cible: 0 }) && !c.agir({ type: 'objet' }) && c.agir({ type: 'trait', cible: 1 }) && !c.agir({ type: 'trait', cible: 1 }), 'actions impossibles refusées (se protéger soi-même, objet sans soin, trait déjà utilisé)'); }
+{ let fins = 0, sain = true; for (let k = 0; k < 200; k++) { const boss = FO.bossDe('pecheur-sans-visage', k % 4, [null, 'brume', 'frenesie']), me = { atq: 5, def: 16, jds: 3, pv: 25, pvMax: 25, de: '1d10', traits: new Set(['lumiere']), soins: [] };
+    const c = new FO.Combat(boss, [{ nom: 'Moi', f: me, joueur: true }, FO.pnj(k % 4, 0), FO.pnj(k % 4, 1)]); let ev = c.demarrer(), n = 0;
+    while (!c.fin && n++ < 200) { if (!c.attente) { sain = false; break; } ev = c.jouer(c.auto()); if (!ev) { sain = false; break; } }
+    if (c.fin) fins++; if (c.fin === 'victoire' && c.boss.pv !== 0) sain = false; if (c.eq.some(m => m.pv < 0 || m.pv > m.pvMax) || c.boss.pv < 0) sain = false; }
+  ok(fins === 200 && sain, 'combats tour par tour : toujours terminés, PV cohérents, toujours la main au joueur entre deux tours'); }
+{ const me = () => ({ atq: 3, def: 14, jds: 2, pv: 20, pvMax: 20, de: '1d8', traits: new Set(), soins: [] });
+  const c = new FO.Combat(FO.bossDe('gorge-brume', 0), [{ nom: 'Moi', f: me(), joueur: true }, FO.pnj(0, 0), FO.pnj(0, 1)], () => 0.3); c.demarrer();
+  ok(c.jouer({ type: 'proteger', cible: 0 }) === null && c.jouer({ type: 'soigner', cible: 0 }) === null, 'actions impossibles refusées (se protéger soi-même, soin sans objet)');
+  ok(c.ordonner({ type: 'attaquer', qui: 'tous' }) && c.ordonner({ type: 'attaquer', qui: 'tous' }) === null, 'un seul ordre par tour');
+  const ev = c.jouer({ type: 'special' }); ok(ev && ev.some(e => e.t === 'att' && e.src === 0 && e.special) && !c.eq[0].spe === !ev.some(e => e.t === 'recharge' && e.src === 0), 'attaque spéciale : utilisée puis à recharger (6 au d6)');
+  ok(ev.some(e => e.t === 'obeit' || e.t === 'refus'), 'l’ordre est suivi ou refusé (« préfère jouer sa stratégie »)');
+  ok(c.ordre.length === 4 && c.ordre.includes('B'), 'initiative : 3 membres + le boss'); }
 { const B = DF.vide(), L = JSON.parse(JSON.stringify(B)), C = JSON.parse(JSON.stringify(B)); FO.entrer(L, 'j', 1); FO.entrer(C, 'j', 1); C.fosse.gagne = true; L.trophees.x = 2; C.trophees.x = 1;
   const M = DF.fusion(L, C, B); ok(M.fosse.essais === 1 && M.fosse.gagne && M.trophees.x === 2, 'fusion Fosse : essais max, victoire OU, trophée max'); }
 

@@ -582,6 +582,49 @@ button.membre{width:100%;text-align:left;cursor:pointer} .membre.cible{border-co
 .badge-c{position:absolute;top:-7px;right:8px;font:800 8.5px Inter;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:#15803d;color:#fff}
 .journal-f summary,.aide-f summary{cursor:pointer;font:700 10px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)} .journal-l.bon{color:#86efac} .journal-l.mal{color:#fca5a5}
 .aide-f{margin-top:8px;font-size:12px;line-height:1.55;color:var(--dim)} .aide-f p{margin:6px 0 0} .aide-f b{color:var(--tx,#e2e8f0)}
+/* ---------- Fosse v2 : combat tour par tour, scène visual novel (2026-12-02) ---------- */
+.fosse.combat{padding:10px}
+.fosse-vn .scene-fond{aspect-ratio:16/10;transition:background 1.2s ease}
+.ciel-fosse.fp1{background:linear-gradient(180deg,#3d2410,#21140a 55%,#0a0706)}
+.ciel-fosse.fp2{background:linear-gradient(180deg,#5a1f0a,#2e0f08 55%,#0c0605)}
+.ciel-fosse.fp3{background:linear-gradient(180deg,#5e0b1f,#2a0716 55%,#0d040a)}
+.fosse-vn .hud .pv.boss{flex:1;max-width:62%} .fosse-vn .hud .barre{position:relative;height:9px;border-radius:99px;background:rgba(0,0,0,.55);overflow:hidden;border:1px solid rgba(249,115,22,.35)}
+.fosse-vn .hud .barre i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#9a3412,#f97316 70%,#fdba74);transition:transform .6s ease}
+.fosse-vn .hud small{display:block;margin-top:3px;font:900 11px Cinzel,serif;color:#fde68a;text-shadow:0 1px 3px #000}
+.fosse-vn .pips{display:flex;gap:3px;justify-content:flex-end;margin:0} .fosse-vn .pips i{width:16px;height:16px;font-size:8.5px}
+.fosse-cr{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:30%;max-width:130px;aspect-ratio:1;z-index:2}
+.fosse-cr svg{position:relative;width:100%;height:100%} .fosse-cr .halo{background:radial-gradient(circle,rgba(249,115,22,.32),transparent 65%)}
+.fosse-cr.agit{animation:crAgit .5s ease} @keyframes crAgit{40%{transform:translateX(-50%) scale(1.12) translateY(6px)}}
+.fosse-cr.touche{animation:secoue .45s ease} @keyframes secoue{20%{transform:translateX(calc(-50% - 7px))}40%{transform:translateX(calc(-50% + 6px))}60%{transform:translateX(calc(-50% - 4px))}80%{transform:translateX(calc(-50% + 2px))}}
+.fosse-cr.touche svg{filter:drop-shadow(0 0 8px #ef4444)}
+.flottant{position:absolute;left:50%;top:0;transform:translateX(-50%);font:900 20px Cinzel,serif;color:#fca5a5;text-shadow:0 2px 6px #000;pointer-events:none;animation:flotte 1s ease-out forwards;z-index:5}
+.flottant.vert{color:#86efac} @keyframes flotte{0%{opacity:0;transform:translate(-50%,6px)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
+.intention-vn{position:absolute;right:8px;bottom:10px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;padding:5px 9px;border-radius:10px;background:rgba(12,6,8,.82);border:1px solid rgba(239,68,68,.5)}
+.intention-vn small{font:700 8.5px Inter;letter-spacing:.14em;text-transform:uppercase;color:#fca5a5} .intention-vn b{font:900 13px Cinzel,serif;color:#fecaca} .intention-vn span{font-size:11px;color:#fecaca}
+.intention-vn.fort{border-color:#ef4444;box-shadow:0 0 16px -4px rgba(239,68,68,.8)}
+.meca-vn{position:absolute;left:8px;bottom:10px;z-index:3;display:flex;flex-direction:column;gap:3px} .meca-vn span{font:700 9.5px Inter;letter-spacing:.06em;padding:2px 8px;border-radius:99px;color:#fecaca;background:rgba(127,29,29,.75);border:1px solid rgba(239,68,68,.5)}
+.phase-ban{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:0 16px;background:radial-gradient(circle,rgba(0,0,0,.55),rgba(0,0,0,.85));animation:banniere 2s ease forwards}
+.phase-ban b{font:900 26px Cinzel,serif;color:#fde68a;letter-spacing:.08em} .phase-ban span{font:900 15px Cinzel,serif;color:#fca5a5} .phase-ban small{font-size:12px;color:#fecaca;max-width:280px}
+@keyframes banniere{0%{opacity:0;transform:scale(1.08)}15%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+.initiative{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;margin:8px 0}
+.initiative span{font:600 10.5px Inter;padding:3px 8px;border-radius:99px;border:1px solid var(--bd2);color:var(--dim);transition:all var(--t)} .initiative i{font-style:normal;color:var(--dim);font-size:11px}
+.initiative span.moi{color:var(--or2)} .initiative span.boss{color:#fca5a5} .initiative span.ko{text-decoration:line-through;opacity:.5}
+.initiative span.ici{background:rgba(232,176,74,.18);border-color:var(--or2);color:#fff;box-shadow:0 0 12px -4px var(--or2)} .initiative span.boss.ici{background:rgba(239,68,68,.2);border-color:#ef4444}
+.equipe-f{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.carte-f{position:relative;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:12px;border:1px solid var(--bd);background:rgba(0,0,0,.25);text-align:left;color:var(--tx,#e2e8f0);transition:border-color .25s,box-shadow .25s,opacity .25s;min-width:0}
+.carte-f b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .carte-f small{font-size:10px;color:var(--dim)}
+.carte-f .barre{position:relative;height:6px;border-radius:99px;background:rgba(0,0,0,.45);overflow:hidden} .carte-f .barre i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#15803d,#4ade80);transition:transform .5s ease}
+.carte-f.moi{border-color:rgba(232,176,74,.45)} .carte-f.ko{opacity:.4;filter:grayscale(1)} .carte-f.vise{border-color:rgba(239,68,68,.55)}
+.carte-f.agit{border-color:var(--or2);box-shadow:0 0 18px -4px var(--or2);transform:translateY(-2px)}
+.carte-f.touche{animation:secoueC .45s ease;border-color:#ef4444;background:rgba(239,68,68,.22)} @keyframes secoueC{20%{transform:translateX(-5px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.carte-f.soigne{border-color:#4ade80;background:rgba(74,222,128,.15)} .carte-f.cible{border-color:var(--or2);box-shadow:0 0 16px -4px var(--or2);cursor:pointer} .carte-f.grise{opacity:.35}
+.carte-f .flottant{font-size:16px}
+.etats{display:flex;gap:4px;margin-top:2px} .etats i{font-style:normal;font-size:10px;width:16px;height:16px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--bd2);color:var(--dim)}
+.etats .spe.pret{color:#fde68a;border-color:rgba(253,230,138,.6);box-shadow:0 0 8px -2px #fde68a} .etats .bouclier{color:#93c5fd;border-color:rgba(147,197,253,.6)} .etats .ordre-ic{color:#86efac;border-color:rgba(134,239,172,.6)} .etats .fio{color:#fca5a5}
+.dialogue-f{position:relative;margin:16px 0 8px;background:linear-gradient(180deg,rgba(18,22,38,.97),rgba(10,13,24,.98));border:1px solid rgba(232,176,74,.35);border-radius:14px;padding:16px 14px 12px}
+.dialogue-f .texte{font-size:13.5px;line-height:1.55;min-height:2.6em}
+.f-act.ordre{border-color:rgba(134,239,172,.35)} .f-act.ordre b{color:#bbf7d0} .f-actions .large{grid-column:1/-1}
+html.perf-lite .fosse-cr.agit,html.perf-lite .fosse-cr.touche,html.perf-lite .carte-f.touche{animation:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- v2.a3.39 PERF (Mode optimisé = html.perf-lite, préférence partagée avec le Coffre et le Clicker) :
    toutes les animations INFINIES décoratives coupées ; les animations d'action (dé, page, révélation) restent ---------- */
