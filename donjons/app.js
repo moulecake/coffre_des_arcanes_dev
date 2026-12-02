@@ -41,13 +41,19 @@
   const cal = () => DJ.calendrier(Date.now());
   const illimite = () => !!(window.CHANNEL && CHANNEL.illimite && window.auth && auth.currentUser && CHANNEL.illimite(auth.currentUser.uid));   // PTU : testeurs sans limite d'entrées
   const CALCULES = {
-    sem: () => cal().chapitre, jour: () => cal().jour, heure: () => Date.now() / 3600e3,
+    sem: () => mjVal('chap') || cal().chapitre, jour: () => mjVal('jour') || cal().jour, heure: () => Date.now() / 3600e3,
     essais: () => DJ.journee(etat(), Date.now()).essais, quotidienFait: () => DJ.journee(etat(), Date.now()).quotidien,
     rang: () => ext.rang, ecole: () => ext.ecole, coll: () => ext.coll,
     fr: () => ext.frCoffre + Math.max(0, etat().fr.earned - ext.claimed),     // fragments du Coffre + ceux gagnés ici, pas encore récupérés
-    chances: () => 'rang', pvInf: () => false, sansLimite: () => false, albinosForce: () => false, titreExp: () => 'portes',
+    chances: () => mjVal('chances') || 'rang', pvInf: () => !!mjVal('pvInf'), sansLimite: () => !!mjVal('sansLimite'), albinosForce: () => !!mjVal('albinos'), titreExp: () => 'portes',
     mode: () => etat().mode || 'entrainement', son: () => etat().son !== false
   };
+  // ---------------- OUTILS MJ (2026-12-02, demande de l'utilisateur) ----------------
+  // PTU SEULEMENT et comptes testeurs seulement (CHANNEL.estTesteur : toujours faux sur le Live). Réglages gardés sur l'appareil.
+  const mjOk = () => !!(window.CHANNEL && CHANNEL.estTesteur && window.auth && auth.currentUser && CHANNEL.estTesteur(auth.currentUser.uid));
+  let MJ = (() => { try { return JSON.parse(localStorage.getItem(CHANNEL.lsk('donjons-mj')) || '{}') || {}; } catch (e) { return {}; } })();
+  const mjSave = () => { try { localStorage.setItem(CHANNEL.lsk('donjons-mj'), JSON.stringify(MJ)); } catch (e) {} };
+  const mjVal = k => mjOk() ? MJ[k] : null;
   const S = new Proxy({}, {
     get: (_, k) => CALCULES[k] ? CALCULES[k]() : etat()[k],
     set: (_, k, v) => { const E = etat();
@@ -312,7 +318,7 @@
     if (S.mode === 'entrainement') S.essais = S.essais + 1; if (S.mode === 'quotidien') { S.quotidienFait = true; if (window.DjDefis) DjDefis.noterJour(etat().defis, Date.now(), 'quotidien'); } DJ.stat(etat(), 'sortie.' + S.mode);
     const inf = S.mode === 'infini';
     const opts = Object.assign(inf ? { tp: S.tp, fioles: S.fioles } : {}, crochets(), { appeau: S.appeauArme, albinosForce: S.albinosForce });
-    if (S.appeauArme) { S.appeauArme = null; S.appeaux = Math.max(0, S.appeaux - 1); } S.albinosForce = false;
+    if (S.appeauArme) { S.appeauArme = null; S.appeaux = Math.max(0, S.appeaux - 1); } if (MJ.albinos) { MJ.albinos = false; mjSave(); }
     nouvellePartie(donjonDuMode(), opts); sauver(); rExpedition(); window.scrollTo(0, 0); montrerAlbinos();
   }
   const prendreLignes = () => { const n = partie.log.slice(partie._lu); partie._lu = partie.log.length; partie._journal = partie._journal.concat(n).slice(-600); return n; };
@@ -947,7 +953,8 @@
   // Réservoir commun : antre/{lundi} (ptu_antre en PTU) = { degats, vac, parties }, lu au plus 1 fois par minute, incrémenté 1 fois par partie.
   // =====================================================================
   const DF = window.DjDefis;   // absent si la page est encore l'ancienne (mélange de versions) : l'onglet Défis ne s'affiche alors pas
-  const ctxDefis = () => { const c = cal(); return { saison: c.saison || 1, chapitre: c.chapitre || 1, fosseOuverte: !!window.DjFosse }; };
+  const ctxDefis = () => { const c = cal(); return { saison: c.saison || 1, chapitre: S.sem || c.chapitre || 1, fosseOuverte: !!window.DjFosse }; };
+  const etatA = (doc, prec, now, ctx) => { const e = DF.etat(doc, prec, now, ctx); return mjVal('antreTombe') ? Object.assign({}, e, { pct: 1, tombe: true, txt: 'Terrassé ! (outil MJ)' }) : e; };
   const antre = { sem: '', doc: null, prec: 0, lu: 0, err: false };
   let defisSel = 'antre', antreLecture = false, envoiEnCours = false;
   const refAntre = k => window.doc(window.db, CHANNEL.col('antre'), k);
@@ -973,7 +980,7 @@
     const now = Date.now(), n = DF.aEnvoyer(etat().defis, now); if (!n) return;
     envoiEnCours = true;
     try {
-      const e = DF.etat(antre.doc, antre.prec, now, ctxDefis()), c = { degats: window.increment(n), parties: window.increment(1) };
+      const e = etatA(antre.doc, antre.prec, now, ctxDefis()), c = { degats: window.increment(n), parties: window.increment(1) };
       if (e.vacille) c.vac = window.increment(n);   // « Le Fléau vacille » (dès la semaine 3, 6e et 7e jours) : les dégâts comptent double
       await window.setDoc(refAntre(DF.semaineCle(now)), c, { merge: true });
       DF.confirmer(etat().defis, now, n); sauver(); lireAntre(true);
@@ -987,7 +994,7 @@
     lireAntre(); envoyerAntre();
     const pane = defisSel === 'antre' ? paneAntre() : defisSel === 'fosse' && FO ? paneFosse() : paneScelle(defisSel);   // AVANT les portes : la fin d'un combat met à jour l'étiquette de la Fosse
     // porte de l'Antre : elle perd sa couleur du haut vers le bas à mesure que le Fléau est blessé (voile « saturation », une seule transformation)
-    const ea = DF.etat(antre.doc, antre.prec, Date.now(), ctxDefis()), pa = Math.floor(ea.pct * 100);
+    const ea = etatA(antre.doc, antre.prec, Date.now(), ctxDefis()), pa = Math.floor(ea.pct * 100);
     const porte = k => '<button class="porte ciel-' + k + (defisSel === k ? ' on' : '') + (k === 'antre' && ea.tombe ? ' terrasse' : '') + '" data-defi="' + k + '">' + G.decor(k, TEINTE_DEFI[k])
       + (k === 'antre' ? '<i class="usure" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i><i class="usure voile" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i>' + (ea.tombe || !pa ? '' : '<i class="front" style="top:' + (ea.pct * 100).toFixed(1) + '%"></i>') + '<span class="vtag blesse">' + (ea.tombe ? 'terrassé' : pa + ' %') + '</span>' : k === 'fosse' && FO ? '<span class="vtag' + (fosseJour().essais >= FO.ENTREES ? ' fait">entraînement' : '">' + (FO.ENTREES - fosseJour().essais) + ' entrée' + (FO.ENTREES - fosseJour().essais > 1 ? 's' : '')) + '</span>' : '<span class="vtag scel">bientôt</span>')
       + '<b>' + PORTES_DEFIS[k][0] + '</b><span>' + PORTES_DEFIS[k][1] + '</span></button>';
@@ -1003,7 +1010,7 @@
   // petites bulles colorées (même famille que les « tags » de l'Expédition), avec une icône au trait
   const bulle = (txt, cls, ic, col) => '<span class="tag ' + (cls || '') + '">' + (ic ? '<i class="ti">' + G.ICO[ic](col || 'currentColor') + '</i>' : '') + txt + '</span>';
   function paneAntre() {
-    const now = Date.now(), ctx = ctxDefis(), e = DF.etat(antre.doc, antre.prec, now, ctx), F = e.fleau, c = DF.conditions(etat().defis, now, ctx), s = DF.sem(etat().defis, now);
+    const now = Date.now(), ctx = ctxDefis(), e = etatA(antre.doc, antre.prec, now, ctx), F = e.fleau, c = DF.conditions(etat().defis, now, ctx), s = DF.sem(etat().defis, now);
     const pct = Math.floor(e.pct * 100), aujourd = s.dj[DJ.jourCle(now)] || 0, attente = Math.max(0, s.deg - s.env), j = n => Math.min(n, 7) + '/' + c.exige;
     let action = '';
     if (c.recu) action = '<p class="antre-recu">Butin de la semaine reçu. Un nouveau Fléau se lèvera lundi.</p>';
@@ -1045,7 +1052,7 @@
   const FO = window.DjFosse;
   let fosseNiv = 0, fosseAllies = [{ pnj: 0 }, { pnj: 1 }], fosse = null;   // allié = { pnj: k } (étudiant soudoyé) ou { fp } (mage d'un joueur, Registre)   // fosse = { c: Combat, n, prix, sous } pendant le combat (non sauvegardé : quitter = défaite)
   // entrée possible ? (testeurs du PTU : sans limite par jour, mais la Puissance minimale et le prix restent)
-  const entreeF = (jour, n, p) => FO.entree(etat().defis, jour, n, p);   // (2026-12-02 : plus d'entrées illimitées pour les testeurs, demande de l'utilisateur)
+  const entreeF = (jour, n, p) => { const e = FO.entree(etat().defis, jour, n, p); return e.entrainement && mjVal('sansLimite') ? Object.assign({}, e, { entrainement: false, prix: FO.NIVEAUX[n].prix, rang: 0, test: true }) : e; };   // (2026-12-02 : plus d'entrées illimitées pour les testeurs, demande de l'utilisateur)
   const fosseJour = () => FO.journee(etat().defis, DJ.jourCle(Date.now()));
   const portraitBoss = (id, col) => { const c = FO.creature(id); return (G.FLEAU[id] || G.FAM[c && c.famille] || G.INCONNU)(col); };
   function paneFosse() {
@@ -1493,6 +1500,48 @@
     }
   });
 
+  // ---------------- PANNEAU MJ (PTU, testeurs) ----------------
+  function majBoutonMJ() { const b = $('b-mj'); if (b) b.hidden = !mjOk(); }
+  function dotationObjets() {   // 100 objets au hasard (≥ 1 par rareté, Artefact compris), AUCUN chromatique ; le Coffre les récupère à sa prochaine ouverture
+    const par = {}; OBJETS.forEach(o => (par[o.rarete] = par[o.rarete] || []).push(o.id));
+    const pick = a => a[Math.floor(Math.random() * a.length)], ids = ['C', 'PC', 'R', 'TR', 'L', 'A'].map(r => pick(par[r]));
+    while (ids.length < 100) ids.push(pick(OBJETS).id);
+    const t = Date.now(); ids.forEach((id, i) => etat().defis.butin.push({ k: 'mj-' + t + '-' + i, id })); return ids.length;
+  }
+  function ouvrirMJ() {
+    if (!mjOk()) return; const opt = (v, cur, l) => '<option value="' + v + '"' + (String(v) === String(cur == null ? '' : cur) ? ' selected' : '') + '>' + l + '</option>';
+    const chk = (k, l) => '<label class="mj-l"><input type="checkbox" data-mjc="' + k + '"' + (MJ[k] ? ' checked' : '') + '> ' + l + '</label>';
+    const b = (k, l, cls) => '<button class="btn mini' + (cls ? ' ' + cls : '') + '" data-mj="' + k + '">' + l + '</button>';
+    ouvrir('Outils MJ (PTU)', '<div class="mj">'
+      + '<p class="dim sm" style="margin-top:0">Réservé aux comptes testeurs du PTU (jamais sur la version officielle). Réglages gardés sur cet appareil.</p>'
+      + '<div class="mj-s"><b>Calendrier</b><label class="mj-l">Chapitre <select data-mjc="chap">' + opt('', MJ.chap, 'auto') + [1, 2, 3, 4].map(c => opt(c, MJ.chap, c + ' — ' + BE.SOUS_LIEUX[c].nom)).join('') + '</select></label><label class="mj-l">Jour <select data-mjc="jour">' + opt('', MJ.jour, 'auto') + [1, 2, 3, 4, 5, 6, 7].map(j => opt(j, MJ.jour, j)).join('') + '</select></label></div>'
+      + '<div class="mj-s"><b>Parties</b>' + chk('sansLimite', 'Entrées illimitées (Expédition et Fosse)') + chk('pvInf', 'PV infinis (Expédition)') + chk('albinos', 'Albinos garanti à la prochaine rencontre')
+      + '<label class="mj-l">Chances <select data-mjc="chances">' + opt('', MJ.chances, 'selon le rang') + opt('exact', MJ.chances, 'exactes') + opt('aucune', MJ.chances, 'aucune') + '</select></label>'
+      + '<label class="mj-l">Dés truqués <input type="text" id="mj-des" placeholder="20,1,15" style="width:7em"> ' + b('des', 'Appliquer') + ' <span class="dim sm">' + M.FORCE.length + ' en attente</span></label></div>'
+      + '<div class="mj-s"><b>La Fosse</b>' + b('fosseNiv', 'Débloquer tous les niveaux') + b('fosseEnt', 'Remettre les entrées du jour') + '</div>'
+      + '<div class="mj-s"><b>L’Antre</b>' + chk('antreTombe', 'Fléau terrassé (pour tester le butin)') + b('antreRecu', 'Rendre le butin réclamable') + '</div>'
+      + '<div class="mj-s"><b>Bourse</b>' + b('po', '+1 000 PO') + b('fr', '+10 fragments') + b('appeau', '+1 appeau') + b('recharge', 'Tout recharger') + '</div>'
+      + '<div class="mj-s"><b>Divers</b>' + b('bestiaire', 'Tout révéler au Bestiaire') + b('tuto', 'Relancer le tutoriel') + '</div>'
+      + '<div class="mj-s"><b>Stats de test</b><p class="dim sm" style="margin:2px 0 6px">2 000 PO, entrées et recharges remises à zéro, butin de l’Antre réclamable, + 100 objets au hasard (≥ 1 par rareté, aucun chromatique, récupérés à la prochaine ouverture du Coffre).</p>' + b('stats', 'Remettre les stats de test', 'pri') + '</div>'
+      + '</div>', {
+      change: ev => { const k = ev.target.dataset.mjc; if (!k) return; MJ[k] = ev.target.type === 'checkbox' ? ev.target.checked : (ev.target.value === '' ? null : (isNaN(+ev.target.value) ? ev.target.value : +ev.target.value)); mjSave(); sauver(); rendre(); },
+      click: ev => { const x = ev.target.closest('[data-mj]'); if (!x) return; const E = etat(), now = Date.now(), k = x.dataset.mj, ok = t => { toastCmd('MJ : ' + t); sauver(); rendre(); };
+        if (k === 'des') { M.FORCE.length = 0; ($('mj-des').value || '').split(',').map(v => +v.trim()).filter(v => v >= 1 && v <= 20).forEach(v => M.FORCE.push(v)); ok(M.FORCE.length + ' dé(s) truqué(s)'); ouvrirMJ(); return; }
+        if (k === 'fosseNiv') { E.defis.fosseMax = 3; ok('tous les niveaux de la Fosse sont débloqués'); return; }
+        if (k === 'fosseEnt') { E.defis.fosse = { j: '', essais: 0, gagne: false, ratt: false, niv: -1 }; ok('entrées de la Fosse remises à zéro'); return; }
+        if (k === 'antreRecu') { DF.sem(E.defis, now).recu = false; ok('butin de l’Antre réclamable'); return; }
+        if (k === 'po') { DJ.gagnerPO(E, 1000); ok('+1 000 PO'); return; }
+        if (k === 'fr') { DJ.gagnerFragments(E, 10); ok('+10 fragments'); return; }
+        if (k === 'appeau') { E.appeaux++; ok('+1 appeau'); return; }
+        if (k === 'recharge') { E.cd = {}; E.cdRed = {}; ok('tout est rechargé'); return; }
+        if (k === 'bestiaire') { BE.BESTIAIRE.forEach(c => { const x2 = E.best[c.id] = E.best[c.id] || { r: 0, v: 0, a: 0 }; x2.r = Math.max(x2.r, 1); x2.v = Math.max(x2.v, BE.MAITRISE); x2.a = 1; }); ok('Bestiaire révélé'); return; }
+        if (k === 'tuto') { fermer(); partie = null; lancerTuto(); return; }
+        if (k === 'stats') confirmer('Stats de test', 'Remettre ce compte aux stats de test (2 000 PO, entrées et recharges à zéro) et ajouter 100 objets au hasard (aucun chromatique) ?', 'Remettre', () => {
+          E.po = 2000; E.jour = { d: DJ.jourCle(now), essais: 0, quotidien: false }; E.defis.fosse = { j: '', essais: 0, gagne: false, ratt: false, niv: -1 }; E.cd = {}; E.cdRed = {}; DF.sem(E.defis, now).recu = false;
+          const n = dotationObjets(); sauver(); DjCloud.enregistrer(true); rendre(); toastCmd('MJ : stats de test remises · ' + n + ' objets arrivent dans le Coffre'); });
+      } });
+  }
+  if ($('b-mj')) $('b-mj').addEventListener('click', ouvrirMJ);
   let charge = false;
   function demarrer() {
     if (!window.auth || !window.onAuthStateChanged) { setTimeout(demarrer, 80); return; }
@@ -1502,7 +1551,7 @@
       try {
         const r = await DjCloud.charger(u);
         if (!r.ok) { charge = false; synchro(false); horsLigne('Compte de test à créer', 'Ouvrez d’abord le Coffre de la version de test pour créer votre compte de test, puis revenez.'); return; }
-        lireExt(r); garderExt(u.uid); const dejaAffiche = charge; charge = true; synchro(false); envoyerAntre(); setTimeout(chargerRegistre, 400);
+        lireExt(r); garderExt(u.uid); const dejaAffiche = charge; charge = true; synchro(false); envoyerAntre(); setTimeout(chargerRegistre, 400); majBoutonMJ();
         if (!dejaAffiche || !partie) aller(ecran); else majTete();   // en pleine sortie : on ne redessine pas la scène, seulement l'en-tête
         if (!S.tutoFait && !enTuto && !partie) setTimeout(lancerTuto, 500);
       } catch (e) { console.warn('[donjons] chargement', e); synchro(false); if (charge) return; horsLigne('Connexion impossible', 'Vérifiez votre connexion internet, puis rechargez la page.'); }
