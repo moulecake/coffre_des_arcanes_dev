@@ -235,6 +235,7 @@
     if (!charge) return;   // avant le chargement des vraies données : message « Chargement… »
     majTitreSaison();
     if (partie) { $('avant').hidden = true; $('partie').hidden = false; rPartie(); return; }
+    if (!enTuto && etat().cat && etat().cat !== 'donjon') changerCat('donjon');
     $('avant').hidden = false; $('partie').hidden = true;
     const d = donjonDuMode(), sl = BE.SOUS_LIEUX[S.sem], err = blocage(), f = fiche();
     const portes = Object.entries(MODES).map(([k, [l, s]]) => { const dec = k === 'infini' ? 'ile' : k === 'entrainement' ? 'classe' : DECOR_SEM[S.sem];
@@ -535,7 +536,15 @@
   // PANOPLIES (Défis, 2026-12-01) : chaque équipement enregistré a une ou plusieurs catégories (Donjon, Fosse, Arène) ; le curseur filtre la liste.
   const CAT_SET = [['donjon', 'Donjon'], ['fosse', 'Fosse'], ['arene', 'Arène']];
   const catsDe = s => Array.isArray(s.cat) && s.cat.length ? s.cat : ['donjon'];
-  let curseurSet = 'donjon';
+  let curseurSet = (etat() && etat().cat) || 'donjon';
+  // chaque catégorie garde son DERNIER équipement porté (même non enregistré) : D.pano[cat] = { eq, besace } ; D.cat = catégorie active
+  function changerCat(cat) {
+    const E = etat(); if (!E || enTuto) { curseurSet = cat; return; } E.pano = E.pano || {}; const act = E.cat || 'donjon';
+    if (cat === act) { curseurSet = cat; return; }
+    E.pano[act] = { eq: Object.assign({}, E.eq), besace: E.besace.slice() };
+    const p = E.pano[cat]; if (p) { E.eq = Object.assign({}, p.eq); E.besace = (p.besace || []).slice(); E.lk = {}; }
+    E.cat = cat; curseurSet = cat; sauver();
+  }
   const chipsCat = cats => '<div class="chips-cat">' + CAT_SET.map(([k, l]) => '<button data-cat="' + k + '" class="' + (cats.includes(k) ? 'on' : '') + '" aria-pressed="' + cats.includes(k) + '">' + l + '</button>').join('') + '</div>';
   function rMage() {
     const e = equip(), f = fiche(), nLk = enTuto ? 0 : Object.values(S.lk).filter(Boolean).length;
@@ -560,7 +569,7 @@
     const a = e.target.closest('[data-act]'), s = e.target.closest('[data-slot]'), st = e.target.closest('[data-set]');
     if (s) { if (appuiLongFait) { appuiLongFait = false; return; } if (s.classList.contains('slot') && verrouille(s.dataset.slot)) { info(s, '<b>Emplacement verrouillé</b><br>Restez appuyé dessus pour le déverrouiller.'); return; } if (verrouille(s.dataset.slot)) { info(s, '<b>Emplacement verrouillé</b><br>Déverrouillez-le d’un appui long sur la poupée.'); return; } choisirObjet(s.dataset.slot); return; }
     if (st) { ouvrirSet(+st.dataset.set); return; }
-    const cs = e.target.closest('[data-cs]'); if (cs) { curseurSet = cs.dataset.cs; rMage(); return; }
+    const cs = e.target.closest('[data-cs]'); if (cs) { changerCat(cs.dataset.cs); rMage(); return; }
     if (!a) return;
     switch (a.dataset.act) {
       case 'vider': confirmer('Tout retirer', 'Retirer tous les objets de votre Mage' + (nbLk() ? ', sauf les emplacements verrouillés' : '') + ' ?', 'Tout retirer', () => {
@@ -593,12 +602,14 @@
   function choisirObjet(k) {
     const besace = k[0] === 'b' && k.length === 2, slot = besace ? 'besace' : k;
     const liste = collection().filter(o => M.emplacements(o).includes(slot)).map(o => { const a = M.apport(o, slot); return { o, a, score: a.atq * 2 + a.def * 2 + a.jds * 1.5 + a.pv * .5 + o.quete.traits.length * .3 }; }).sort((x, y) => y.score - x.score || RORD[x.o.rarete] - RORD[y.o.rarete]);
-    const actuel = besace ? S.besace[+k[1]] : S.eq[k]; let q = '', rar = '';
-    ouvrir(NOM_SLOT(k) + ' · ' + liste.length + ' objet(s)', '<input class="recherche" id="f-rech" placeholder="Rechercher un objet ou un trait…"><div class="rar-filtres" id="f-rar">' + ['', 'C', 'PC', 'R', 'TR', 'L', 'A'].map(r => '<button data-rar="' + r + '"' + (r ? ' style="--rc:' + RC[r] + '"' : '') + ' class="' + (r === '' ? 'on' : '') + '">' + (r || 'Toutes') + '</button>').join('') + '</div>'
+    const actuel = besace ? S.besace[+k[1]] : S.eq[k]; let q = '', rars = new Set(), hf = 0;   // raretés cumulables ; H : 0 tous · 1 harmonisés seuls · 2 sans harmonisés
+    ouvrir(NOM_SLOT(k) + ' · ' + liste.length + ' objet(s)', '<input class="recherche" id="f-rech" placeholder="Rechercher un objet ou un trait…"><div class="rar-filtres" id="f-rar">' + ['', 'C', 'PC', 'R', 'TR', 'L', 'A'].map(r => '<button data-rar="' + r + '"' + (r ? ' style="--rc:' + RC[r] + '"' : '') + ' class="' + (r === '' ? 'on' : '') + '">' + (r || 'Toutes') + '</button>').join('') + '<button data-hf class="h-filtre">H</button></div>'
       + (actuel ? '<button class="btn mini dng" data-retirer="1" style="margin-bottom:8px">Retirer l’objet équipé</button>' : '') + '<div id="f-liste"></div>', {
       input: e => { if (e.target.id === 'f-rech') { q = e.target.value.toLowerCase(); rendreListe(); } },
       click: e => {
-        const r = e.target.closest('[data-rar]'); if (r) { rar = r.dataset.rar; document.querySelectorAll('#f-rar button').forEach(b => b.classList.toggle('on', b === r)); rendreListe(); return; }
+        const r = e.target.closest('[data-rar]'); if (r) { const v = r.dataset.rar; if (!v) rars.clear(); else rars.has(v) ? rars.delete(v) : rars.add(v);
+          document.querySelectorAll('#f-rar [data-rar]').forEach(b => b.classList.toggle('on', b.dataset.rar ? rars.has(b.dataset.rar) : !rars.size)); rendreListe(); return; }
+        const hb = e.target.closest('[data-hf]'); if (hb) { hf = (hf + 1) % 3; hb.className = 'h-filtre' + (hf ? ' on' : '') + (hf === 2 ? ' sans' : ''); hb.textContent = hf === 1 ? 'H seuls' : hf === 2 ? 'sans H' : 'H'; rendreListe(); return; }
         if (e.target.closest('[data-retirer]')) { if (besace) S.besace.splice(+k[1], 1); else delete S.eq[k]; }
         else { const b = e.target.closest('[data-obj]'); if (!b) return; const id = b.dataset.obj;
           SL.forEach(s => { if (S.eq[s] === id) delete S.eq[s]; }); S.besace = S.besace.filter(x => x !== id);   // RÈGLE : un objet ne se porte qu'une fois (jamais le même anneau à deux doigts) : on le déplace
@@ -606,7 +617,7 @@
         sauver(); fermer(); rMage();
       } });
     function rendreListe() {
-      $('f-liste').innerHTML = liste.filter(x => (!rar || x.o.rarete === rar) && (!q || x.o.nom.toLowerCase().includes(q) || x.o.quete.traits.map(T).join(' ').includes(q))).slice(0, 80).map(x => { const o = x.o, b = []; ['pv', 'atq', 'def', 'jds'].forEach(s => { if (x.a[s]) b.push((x.a[s] > 0 ? '+' : '') + x.a[s] + ' ' + s.toUpperCase()); }); if (x.a.de) b.push(x.a.de); const cd = recharge(o.id);
+      $('f-liste').innerHTML = liste.filter(x => (!rars.size || rars.has(x.o.rarete)) && (!hf || (hf === 1) === (x.o.harmonisation !== false)) && (!q || x.o.nom.toLowerCase().includes(q) || x.o.quete.traits.map(T).join(' ').includes(q))).slice(0, 80).map(x => { const o = x.o, b = []; ['pv', 'atq', 'def', 'jds'].forEach(s => { if (x.a[s]) b.push((x.a[s] > 0 ? '+' : '') + x.a[s] + ' ' + s.toUpperCase()); }); if (x.a.de) b.push(x.a.de); const cd = recharge(o.id);
         return '<button class="ligne-obj' + (o.id === actuel ? ' equipe' : '') + '" data-obj="' + o.id + '" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b style="color:var(--rc)">' + esc(o.nom) + '</b><span>' + (nbPossede(o.id) > 1 ? '×' + nbPossede(o.id) + ' · ' : '') + o.rarete + (o.harmonisation !== false ? ' · H' : '') + (o.quete.traits.length ? ' · ' + o.quete.traits.map(T).join(', ') : '') + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span><span class="gain">' + (b.map(t => '<span>' + t + '</span>').join('') || '—') + '</span></button>'; }).join('') || '<p class="dim sm">Aucun objet.</p>';
     }
     rendreListe();
@@ -977,7 +988,7 @@
       + '<b>' + PORTES_DEFIS[k][0] + '</b><span>' + PORTES_DEFIS[k][1] + '</span></button>';
     el.innerHTML = '<div class="portes defis">' + porte('fosse') + porte('antre') + '<div class="sep-joutes" aria-hidden="true"><i></i><span>⟡ Joutes ⟡</span><i></i></div>' + porte('arene') + '</div>'
       + pane;
-    if (fosse && fosse.etape && fosse.etape.fini) { const t = el.querySelector('.dialogue-f .texte'), su = el.querySelector('.suite-f'); if (t) t.textContent = fosse.etape.lignes.join(String.fromCharCode(10)); if (su) su.hidden = vitesseF !== 'manuel'; }
+    if (fosse && fosse.etape && fosse.etape.fini) { const t = el.querySelector('.dialogue-f .texte'), su = el.querySelector('.suite-f'); if (t && fosse.etape.pages) t.innerHTML = pageHtml(fosse.etape); if (su) su.hidden = vitesseF !== 'manuel'; }
   }
   function paneScelle(k) {
     const t = k === 'fosse' ? 'Chaque jour, une menace différente attend au fond de la Fosse. Vous y descendrez à trois : vous et deux mages engagés au Registre de la Tour (ou des étudiants soudoyés). Quatre niveaux, de Novice à Archimage.'
@@ -1034,6 +1045,7 @@
   const portraitBoss = (id, col) => { const c = FO.creature(id); return (G.FLEAU[id] || G.FAM[c && c.famille] || G.INCONNU)(col); };
   function paneFosse() {
     if (fosse) return combatFosse();
+    if ((etat().cat || 'donjon') !== 'fosse') changerCat('fosse');
     const jour = DJ.jourCle(Date.now()), dj = FO.duJour(jour, ctxDefis().chapitre), c = FO.creature(dj.id), f = fiche(), p = FO.puissance(f), F = fosseJour();
     const N = FO.NIVEAUX[fosseNiv], e = entreeF(jour, fosseNiv, p), allies = fossePnj.map((k, i) => FO.pnj(fosseNiv, k)), cout = e.ok ? e.prix + fossePnj.reduce((x) => x + FO.prixPnj(fosseNiv), 0) : 0;
     const niv = FO.NIVEAUX.map((x, n) => '<button class="niv' + (n === fosseNiv ? ' on' : '') + (p < x.pmin ? ' bloque' : '') + '" data-fniv="' + n + '"><b>' + x.nom + '</b><small>' + x.prix + ' PO · conseillé ' + x.conseil + '</small></button>').join('');
@@ -1050,9 +1062,9 @@
       + '<p class="dim sm" style="margin:6px 0 10px">Le Registre de la Tour (engager le mage d’un autre joueur) ouvrira bientôt. Pour l’instant, deux étudiants se laissent soudoyer (' + FO.prixPnj(fosseNiv) + ' PO chacun).</p>'
       + '<button class="cta" data-f-entrer' + (e.ok && !f.erreurs.length && etat().po >= cout ? '' : ' disabled') + '>' + (e.ok ? (e.rattrapage ? 'Seconde chance · ' : 'Descendre · ') + cout + ' PO' : 'Fosse fermée') + '</button>'
       + '<p class="erreur">' + esc(!e.ok ? e.raison : f.erreurs.length ? 'Fiche invalide : ' + f.erreurs[0] : etat().po < cout ? 'Il vous manque ' + (cout - etat().po) + ' PO.' : '') + '</p>'
-      + '<span class="lbl-m">Si vous gagnez</span><div class="infos">' + bulle('+' + Math.round(N.prix * FO.GAIN_PO) + ' PO', 'or', 'po', OR) + bulle('+' + N.fr + ' fragment' + (N.fr > 1 ? 's' : ''), 'cy', 'fragment', '#22d3ee')
+      + '<span class="lbl-m">Si vous gagnez</span><div class="infos">' + bulle('+' + FO.gainPO(fosseNiv, 2 * FO.prixPnj(fosseNiv))[0] + ' à ' + FO.gainPO(fosseNiv, 2 * FO.prixPnj(fosseNiv))[1] + ' PO', 'or', 'po', OR) + bulle('+' + N.fr + ' fragment' + (N.fr > 1 ? 's' : ''), 'cy', 'fragment', '#22d3ee')
       + (fosseNiv === 3 ? bulle('trophée assuré (1re victoire de la semaine)', 'vio') : fosseNiv === 2 ? bulle('parfois un trophée', 'vio') : '') + bulle('+1 jour pour la relique de l’Antre', 'ko') + '</div>'
-      + '<div class="infos">' + bulle('Égide : aucune recharge d’objet', 'vio') + bulle('défaite : seconde chance (×2)', '') + '</div>'
+      + '<div class="infos">' + bulle('Égide : aucune recharge d’objet', 'vio') + (fosseNiv < 3 ? bulle('défaite : seconde chance (×2)', '') : bulle('Archimage : pas de seconde chance', 'ko')) + '</div>'
       + (troph.length ? '<span class="lbl-m">Trophées</span><div class="trophees">' + troph.map(k => tropheeHtml(k, T[k])).join('') + '</div>' : '')
       + '</article>';
   }
@@ -1080,7 +1092,7 @@
       etat().po -= cout; FO.entrer(etat().defis, jour, fosseNiv, e.rattrapage); DF.noterJour(etat().defis, Date.now(), 'fosse'); DJ.stat(etat(), 'fosse.entree.' + FO.NIVEAUX[fosseNiv].k); DJ.stat(etat(), 'achat.fosse', cout); sauver();
       const allies = fossePnj.map(k => FO.pnj(fosseNiv, k)).map(a => Object.assign(a, { f: FO.voile(a.f, FO.NIVEAUX[fosseNiv].plafond) }));
       fosse = { c: new FO.Combat(FO.bossDe(dj.id, fosseNiv, dj.meca), [{ nom: (ext.pseudo || 'Mage') + ' (vous)', f, joueur: true }].concat(allies)), n: fosseNiv, jour, sous: null, file: [], ev: null, novice: fosseNiv === 0 };
-      Son.coup(); window.scrollTo(0, 0); Musique.jouer(); fileFosse(fosse.c.demarrer()); } });
+      Son.coup(); window.scrollTo(0, 0); Musique.tempo(1); Musique.jouer(); fileFosse(fosse.c.demarrer()); } });
   }
   // ---- COMBAT (v2, tour par tour) : scène « visual novel » qui change de couleur à chaque phase, ordre d'initiative, cartes d'équipe qui
   // s'illuminent quand elles agissent et tremblent / rougissent quand elles sont touchées, dés animés pour VOS jets, ordres aux alliés.
@@ -1091,7 +1103,7 @@
   // ---- RYTHME « visual novel » : les évènements du moteur sont regroupés en BULLES (une par tour de personnage) ; le texte s'écrit ;
   // 1er toucher = tout le texte d'un coup ; 2e toucher = bulle suivante. Mode Manuel ou Auto ×1 / ×2 / ×5 (bouton qui cycle, mémorisé).
   // Le joueur joue toujours ses tours lui-même : seul le défilement accélère. En ×5, les animations lourdes sont coupées.
-  const VITESSES = ['manuel', 'x1', 'x2', 'x5'], FACT = { manuel: 1, x1: 1, x2: 2, x5: 5 };
+  const VITESSES = ['manuel', 'x1', 'x2', 'x3'], FACT = { manuel: 1, x1: 1, x2: 2, x3: 3 }, LIB_V = { manuel: '⏸ Manuel', x1: '▶ Auto ×1', x2: '▶▶ Auto ×2', x3: '▶▶▶ Auto ×3' };
   let vitesseF = (() => { try { const v = localStorage.getItem(CHANNEL.lsk('fosse-vitesse')); return VITESSES.includes(v) ? v : 'manuel'; } catch (e) { return 'manuel'; } })();
   const SEP = { tour: 1, round: 1, 'a-vous': 1, phase: 1, init: 1, fin: 1 };
   function fileFosse(evts) { if (!evts) return; fosse.file = fosse.file.concat(evts); if (!fosse.etape) etapeSuivante(); }
@@ -1104,35 +1116,61 @@
     if (E.type === 'bulle') while (fosse.file.length && !SEP[fosse.file[0].t]) E.evs.push(fosse.file.shift());
     E.lignes = E.evs.map(e => e.txt).filter(Boolean);
     if (E.type === 'bulle' && !E.lignes.length) { etapeSuivante(); return; }   // tour sans rien à dire (ex. début de tour d'un allié)
-    fosse.etape = E;
+    fosse.etape = E; if (E.type === 'phase') Musique.tempo(E.evs[0].n);
     // vos dés d'abord (d20 d'attaque, d6 de recharge, d20 d'initiative), puis la bulle
     const moi = E.evs.find(e => (e.t === 'att' && e.src === 0) || (e.t === 'd6' && e.src === 0)), ji = E.type === 'init' ? E.evs[0].jets.find(j => j.k === 0) : null;
     const montrer = () => { rDefis(); taperTexte(); };
-    if (vitesseF === 'x5') { montrer(); return; }
+    if (vitesseF === 'x3') { montrer(); return; }
     if (ji) { rDefis(); lancerDe({ des: [ji.d], n: ji.d, mode: '', crit: null, cl: 'ok', verdict: 'Initiative : ' + ji.d + (ji.bonus ? ' + ' + ji.bonus : '') + ' = ' + ji.total }, montrer); return; }
     if (moi && moi.t === 'att') { lancerDe({ des: moi.des, n: moi.d, mode: moi.mode, crit: moi.d === 20 ? 'ok' : moi.d === 1 ? 'ko' : null, cl: moi.touche ? 'ok' : 'ko', verdict: (moi.touche ? (moi.crit ? 'Critique ! ' : 'Touché ! ') + '−' + moi.deg + ' PV' : 'Raté') + ' · ' + moi.d + ' + ' + moi.atq + ' = ' + moi.total + ' contre DEF ' + moi.def }, montrer); return; }
     if (moi && moi.t === 'd6') { lancerD6(moi.d, montrer); return; }
     montrer();
   }
-  // texte qui s'écrit (comme l'Expédition) ; en Auto, la bulle suivante vient seule après un temps de lecture
+  // texte qui s'écrit (comme l'Expédition), dans une bulle de HAUTEUR FIXE (3 lignes) : un texte plus long est découpé en pages
+  // (jamais au milieu d'un mot, « … » en fin de page) ; « toucher pour continuer » affiche la page suivante.
+  // Mise en forme : « −12 PV » / « +5 PV » en gras, les précisions entre parenthèses (avantage…) en italique.
   let tapeRaf = 0;
   function cancelTexte() { cancelAnimationFrame(tapeRaf); }
+  const MOTS_RE = /(\([^)]*\))|([−+]\d+ PV)/g;
+  function jetons(txt) {   // → [{ t: 'mot ', c: '' | 'b' | 'i' }] (chaque mot garde son espace / retour à la ligne)
+    const out = []; let k = 0, m; const pousse = (t, c) => (t.match(/[^ \n]*[ \n]?/g) || []).forEach(w => w && out.push({ t: w, c }));
+    MOTS_RE.lastIndex = 0; while ((m = MOTS_RE.exec(txt))) { pousse(txt.slice(k, m.index), ''); pousse(m[0], m[1] ? 'i' : 'b'); k = m.index + m[0].length; }
+    pousse(txt.slice(k), ''); return out;
+  }
+  function htmlJetons(js, n) {   // les n premiers caractères, mis en forme
+    let h = '', reste = n == null ? 1e9 : n;
+    for (const j of js) { if (reste <= 0) break; const t = j.t.slice(0, reste); reste -= t.length; h += j.c ? '<' + (j.c === 'b' ? 'b' : 'em') + '>' + esc(t) + '</' + (j.c === 'b' ? 'b' : 'em') + '>' : esc(t); }
+    return h;
+  }
+  function paginer(txt, el) {   // découpe en pages de 3 lignes, mesurées dans la vraie bulle
+    const js = jetons(txt), pages = []; let cur = [];
+    const tient = arr => { el.innerHTML = htmlJetons(arr) + '…'; return el.scrollHeight <= el.clientHeight + 2; };
+    js.forEach(j => { cur.push(j); if (!tient(cur) && cur.length > 1) { cur.pop(); pages.push(cur); cur = [j]; } });
+    if (cur.length) pages.push(cur); el.innerHTML = ''; return pages;
+  }
+  const lenJ = js => js.reduce((n, j) => n + j.t.length, 0);
   function taperTexte() {
-    const E = fosse && fosse.etape, el = document.querySelector('.dialogue-f .texte'); if (!E || !el) return;
-    const plein = E.lignes.join('\n'), f = FACT[vitesseF], vit = 32 * f; let t0 = performance.now();
-    E.fini = false; el.textContent = '';
-    const pas = now => { const n = Math.floor((now - t0) / 1000 * vit); if (n >= plein.length || REDUIT) { finTexte(); return; } const ec = document.querySelector('.dialogue-f .texte'); if (ec) ec.textContent = plein.slice(0, n); tapeRaf = requestAnimationFrame(pas); };
-    if (E.type === 'phase' || E.type === 'init') { el.textContent = plein; finTexte(); return; }
+    const E = fosse && fosse.etape, el0 = document.querySelector('.dialogue-f .texte'); if (!E || !el0) return;
+    if (!E.pages) { E.pages = paginer(E.lignes.join('\n'), el0); E.page = 0; }
+    taperPage();
+  }
+  function taperPage() {
+    const E = fosse.etape, js = E.pages[E.page], tot = lenJ(js), vit = 32 * FACT[vitesseF], t0 = performance.now(), der = E.page === E.pages.length - 1;
+    E.fini = false; const sf = document.querySelector('.dialogue-f .suite-f'); if (sf) sf.hidden = true;
+    if (E.type === 'phase' || E.type === 'init' || REDUIT) { finTexte(); return; }
+    const pas = now => { const n = Math.floor((now - t0) / 1000 * vit), el = document.querySelector('.dialogue-f .texte'); if (n >= tot) { finTexte(); return; } if (el) el.innerHTML = htmlJetons(js, n); tapeRaf = requestAnimationFrame(pas); };
     tapeRaf = requestAnimationFrame(pas);
   }
+  function pageHtml(E) { return htmlJetons(E.pages[E.page]) + (E.page < E.pages.length - 1 ? '…' : ''); }
   function finTexte() {
-    const E = fosse && fosse.etape; if (!E) return; cancelTexte(); E.fini = true;
-    const el = document.querySelector('.dialogue-f .texte'); if (el) el.textContent = E.lignes.join('\n');
+    const E = fosse && fosse.etape; if (!E || !E.pages) return; cancelTexte(); E.fini = true;
+    const el = document.querySelector('.dialogue-f .texte'); if (el) el.innerHTML = pageHtml(E);
     const s = document.querySelector('.dialogue-f .suite-f'); if (s) s.hidden = vitesseF !== 'manuel';
-    if (vitesseF !== 'manuel') { const lu = (E.type === 'phase' ? 2600 : E.type === 'init' ? 2400 : 900 + 28 * E.lignes.join('').length) / FACT[vitesseF]; fosse.tAuto = setTimeout(etapeSuivante, lu); }
+    if (vitesseF !== 'manuel') { const lu = (E.type === 'phase' ? 2800 : E.type === 'init' ? 2400 : 900 + 30 * lenJ(E.pages[E.page])) / FACT[vitesseF]; fosse.tAuto = setTimeout(suiteTexte, lu); }
   }
-  // 1er toucher : tout le texte ; 2e : la suite
-  function toucherScene() { const E = fosse && fosse.etape; if (!E) return false; if (!E.fini) finTexte(); else etapeSuivante(); return true; }
+  function suiteTexte() { const E = fosse && fosse.etape; if (!E) return; clearTimeout(fosse.tAuto); if (E.pages && E.page < E.pages.length - 1) { E.page++; taperPage(); } else etapeSuivante(); }
+  // 1er toucher : toute la page ; 2e : la page suivante, puis la bulle suivante
+  function toucherScene() { const E = fosse && fosse.etape; if (!E) return false; if (!E.fini) finTexte(); else suiteTexte(); return true; }
   // d6 de recharge : petit cube qui roule, puis le chiffre (6 = rechargée)
   function lancerD6(d, suite) {
     const el = $('de'), cube = '<svg viewBox="0 0 64 64" class="d6"><rect x="10" y="10" width="44" height="44" rx="9" fill="rgba(10,14,26,.94)" stroke="#fde68a" stroke-width="2"/><rect x="16" y="16" width="32" height="32" rx="6" fill="none" stroke="#fde68a" stroke-opacity=".25"/><text class="d6n" x="32" y="42" text-anchor="middle" font-size="26" font-family="Cinzel,serif" font-weight="900" fill="#fde68a">?</text></svg>';
@@ -1146,7 +1184,7 @@
   // ---- MUSIQUE de combat 8 bits (Web Audio, boucle parfaite, générée ici : aucun fichier) + jingles ----
   const Musique = (function () {
     let ac = null, gain = null, minuteur = 0, pas = 0, prochain = 0, on = false;
-    const N = n => 440 * Math.pow(2, (n - 69) / 12), BPM = 128, SEIZE = 60 / BPM / 4;
+    const N = n => 440 * Math.pow(2, (n - 69) / 12); let SEIZE = 60 / 128 / 4;   // 128 BPM, puis 140 (phase 2) et 156 (phase 3)
     // la mineur : basse (triangle), mélodie (carré), arpèges ; 64 doubles-croches = 4 mesures, enchaînées sans couture
     const BASSE = [45, 45, 57, 45, 41, 41, 53, 41, 43, 43, 55, 43, 40, 40, 52, 44];
     const MELO = [69, 0, 72, 0, 76, 0, 74, 72, 71, 0, 72, 0, 69, 0, 0, 0, 65, 0, 69, 0, 72, 0, 71, 69, 67, 0, 71, 0, 74, 0, 0, 0, 67, 0, 71, 0, 74, 0, 72, 71, 69, 0, 67, 0, 64, 0, 0, 0, 64, 0, 68, 0, 71, 0, 76, 0, 74, 0, 72, 0, 71, 0, 68, 0];
@@ -1165,8 +1203,9 @@
     const voulue = () => { try { return localStorage.getItem(CHANNEL.lsk('fosse-musique')) !== '0'; } catch (e) { return true; } };
     return {
       voulue, basculer() { try { localStorage.setItem(CHANNEL.lsk('fosse-musique'), voulue() ? '0' : '1'); } catch (e) {} voulue() ? this.jouer() : this.arreter(); },
+      tempo(phase) { SEIZE = 60 / ([0, 128, 140, 156][phase] || 128) / 4; },
       jouer() { if (on || !S.son || !voulue()) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; }
-        gain = ac.createGain(); gain.gain.value = 0.55; gain.connect(ac.destination); on = true; pas = 0; prochain = ac.currentTime + 0.05; planifier(); minuteur = setInterval(planifier, 40); },
+        gain = ac.createGain(); gain.gain.value = 0.44; gain.connect(ac.destination); on = true; pas = 0; prochain = ac.currentTime + 0.05; planifier(); minuteur = setInterval(planifier, 40); },
       arreter() { if (!on) return; on = false; clearInterval(minuteur); try { gain.gain.setTargetAtTime(0, ac.currentTime, 0.15); } catch (e) {} },
       jingle(vic) { if (!S.son) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } const g0 = ac.createGain(); g0.gain.value = 0.5; g0.connect(ac.destination); const keep = gain; gain = g0;
         const t = ac.currentTime + 0.05, L = vic ? [[69, 0], [73, .12], [76, .24], [81, .36], [76, .52], [81, .64]] : [[69, 0], [68, .2], [67, .4], [63, .62]];
@@ -1176,7 +1215,7 @@
   function finCombatSon() { if (fosse && !fosse.jingle) { fosse.jingle = true; Musique.arreter(); Musique.jingle(fosse.c.fin === 'victoire'); } }
   const nomF = m => m.nom.split(',')[0];
   function combatFosse() {
-    const C = fosse.c, b = C.boss, E = fosse.etape, evs = E ? E.evs : [], sous = fosse.sous, x5 = vitesseF === 'x5';
+    const C = fosse.c, b = C.boss, E = fosse.etape, evs = E ? E.evs : [], sous = fosse.sous, x5 = vitesseF === 'x3';
     if (C.fin && !E) return finFosse();
     const qui = E ? E.qui : C.attente ? 0 : null;
     const coups = {}, soins = {}; evs.forEach(e => { if (e.t === 'att' && e.touche) coups[e.cib] = (coups[e.cib] || 0) + e.deg; if (e.t === 'soin') soins[e.cib] = (soins[e.cib] || 0) + e.v; });
@@ -1210,7 +1249,7 @@
         + (coups[m.i] ? '<span class="flottant">−' + coups[m.i] + '</span>' : '') + (soins[m.i] ? '<span class="flottant vert">+' + soins[m.i] + '</span>' : '') + '</' + tag + '>'; }).join('') + '</div>';
     // --- la bulle (texte qui s'écrit) + rythme + musique ---
     const plaque = E ? (qui === 'B' ? b.nom : qui != null && C.eq[qui] ? (qui === 0 ? 'Vous' : nomF(C.eq[qui])) : E.type === 'phase' ? 'Phase ' + evs[0].n : E.type === 'init' ? 'Initiative' : 'La Fosse') : 'À vous';
-    h += '<div class="ctrl-f"><button class="btn mini" data-f-vitesse>' + (vitesseF === 'manuel' ? '▸ Manuel' : '▸▸ Auto ×' + FACT[vitesseF]) + '</button><button class="btn mini' + (Musique.voulue() ? '' : ' off') + '" data-f-mus aria-label="Couper ou remettre la musique">♫ Musique</button></div>'
+    h += '<div class="ctrl-f"><button class="btn mini vit-f" data-f-vitesse>' + LIB_V[vitesseF] + '</button><button class="btn mini' + (Musique.voulue() ? '' : ' off') + '" data-f-mus aria-label="Couper ou remettre la musique">♫ Musique</button></div>'
       + '<div class="dialogue-f" data-f-suite><span class="plaque' + (qui === 'B' ? ' ko' : '') + '">' + esc(plaque) + '</span><div class="texte">' + (E ? '' : esc(C.fin ? '' : C.texteAnnonce())) + '</div>'
       + (E ? '<div class="suite-f" hidden>▸ toucher pour continuer</div>' : '') + (cs ? '<div class="conseil"><i>ᛟ</i>' + esc(cs.txt) + '</div>' : '') + '</div>';
     // --- vos actions (seulement à votre tour) ---
@@ -1232,8 +1271,8 @@
   function clicCombat(e) {
     const C = fosse && fosse.c; if (!C) return false;
     if (e.target.closest('[data-f-vitesse]')) { vitesseF = VITESSES[(VITESSES.indexOf(vitesseF) + 1) % VITESSES.length]; try { localStorage.setItem(CHANNEL.lsk('fosse-vitesse'), vitesseF); } catch (er) {}
-      const bt = e.target.closest('[data-f-vitesse]'); bt.textContent = vitesseF === 'manuel' ? '▸ Manuel' : '▸▸ Auto ×' + FACT[vitesseF]; document.querySelector('.fosse.combat').classList.toggle('rapide', vitesseF === 'x5');
-      if (fosse.etape && fosse.etape.fini) { clearTimeout(fosse.tAuto); if (vitesseF !== 'manuel') finTexte(); } return true; }
+      const bt = e.target.closest('[data-f-vitesse]'); bt.textContent = LIB_V[vitesseF]; document.querySelector('.fosse.combat').classList.toggle('rapide', vitesseF === 'x3');
+      if (fosse.etape && fosse.etape.fini) { clearTimeout(fosse.tAuto); finTexte(); } return true; }
     if (e.target.closest('[data-f-mus]')) { Musique.basculer(); e.target.closest('[data-f-mus]').classList.toggle('off', !Musique.voulue()); return true; }
     if (fosse.etape) { if (!e.target.closest('button,a,details')) toucherScene(); return true; }   // n'importe où : 1er toucher = tout le texte, 2e = la suite
     if (!C.attente) return !!e.target.closest('.fosse.combat');
@@ -1258,7 +1297,7 @@
   function finFosse() {
     const C = fosse.c, win = C.fin === 'victoire';
     if (!fosse.verse) {
-      fosse.verse = win ? FO.recompense(etat().defis, fosse.jour, fosse.n, C.boss.id, DF.semaineCle(Date.now())) : { po: 0, fr: 0 };
+      fosse.verse = win ? FO.recompense(etat().defis, fosse.jour, fosse.n, C.boss.id, DF.semaineCle(Date.now()), Math.random, 2 * FO.prixPnj(fosse.n)) : { po: 0, fr: 0 };
       if (win) { DJ.gagnerPO(etat(), fosse.verse.po); DJ.gagnerFragments(etat(), fosse.verse.fr); Son.critique(); } else Son.echec();
       DJ.stat(etat(), 'fosse.fin.' + (win ? 'victoire' : 'defaite')); DJ.stat(etat(), 'fosse.tours', C.tour); sauver();
     }
@@ -1283,7 +1322,7 @@
     const d = e.target.closest('[data-defi]'); if (d) { if (!fosse) defisSel = d.dataset.defi; rDefis(); return; }
     const fn = e.target.closest('[data-fniv]'); if (fn) { fosseNiv = +fn.dataset.fniv; rDefis(); return; }
     const fp = e.target.closest('[data-f-pnj]'); if (fp) { const i = +fp.dataset.fPnj, autre = fossePnj[1 - i]; let k = (fossePnj[i] + 1) % 6; if (k === autre) k = (k + 1) % 6; fossePnj[i] = k; rDefis(); return; }
-    if (e.target.closest('[data-f-mage]')) { curseurSet = 'fosse'; aller('mage'); return; }
+    if (e.target.closest('[data-f-mage]')) { changerCat('fosse'); aller('mage'); return; }
     if (e.target.closest('[data-f-entrer]')) { entrerFosse(); return; }
     if (fosse && clicCombat(e)) return;
     if (e.target.closest('[data-f-retour]')) { Musique.arreter(); fosse = null; rDefis(); return; }

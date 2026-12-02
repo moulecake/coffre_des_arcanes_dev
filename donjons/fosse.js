@@ -242,19 +242,22 @@
     const F = journee(X, jour), N = NIVEAUX[n];
     if (p < N.pmin) return { ok: false, raison: 'Puissance ' + p + ' : il faut au moins ' + N.pmin + ' pour le niveau ' + N.nom + '.' };
     if (F.essais === 0) return { ok: true, prix: N.prix };
-    if (F.essais === 1 && !F.gagne && !F.ratt) return { ok: true, prix: N.prix * RATTRAPAGE, rattrapage: true };
+    if (F.essais === 1 && !F.gagne && !F.ratt && n < 3) return { ok: true, prix: N.prix * RATTRAPAGE, rattrapage: true };
     return { ok: false, raison: F.gagne ? 'Le boss du jour est vaincu : revenez demain.' : 'Plus d’entrée aujourd’hui : revenez demain.' };
   }
   function entrer(X, jour, n, rattrapage) { const F = journee(X, jour); F.essais++; if (rattrapage) F.ratt = true; F.niv = n; }
-  function recompense(X, jour, n, bossId, semaine, rng) {
+  // gain de PO : (entrée + étudiants) × 1,25 + une part aléatoire selon le niveau (Novice +5 à +30 … Archimage +50 à +300)
+  const ALEA_PO = [[5, 30], [10, 60], [20, 120], [50, 300]];
+  const gainPO = (n, pnj) => { const b = Math.round((NIVEAUX[n].prix + (pnj || 0)) * 1.25); return [b + ALEA_PO[n][0], b + ALEA_PO[n][1]]; };
+  function recompense(X, jour, n, bossId, semaine, rng, pnj) {
     const F = journee(X, jour), N = NIVEAUX[n]; F.gagne = true;
     const T = X.trophees = X.trophees || {}, TS = X.tropheeSem = X.tropheeSem || {};
     let trophee = false;
     if (n === 3 && TS.archi !== semaine) { trophee = true; TS.archi = semaine; } else if (n === 2 && (rng || Math.random)() < CHANCE_TROPHEE_MAITRE) trophee = true;
     if (trophee && (T[bossId] == null || T[bossId] < n)) T[bossId] = n; else if (trophee && T[bossId] >= n) trophee = 'deja';
-    return { po: Math.round(N.prix * GAIN_PO), fr: N.fr, trophee };
+    const [a, b] = gainPO(n, pnj); return { po: a + Math.floor((rng || Math.random)() * (b - a + 1)), fr: N.fr, trophee };
   }
 
-  root.DjFosse = { NIVEAUX, BOSS_FOSSE, MECA, GAIN_PO, RATTRAPAGE, puissance, voile, pnj, prixPnj, pool, creature, duJour, bossDe, Combat, journee, entree, entrer, recompense };
+  root.DjFosse = { gainPO, NIVEAUX, BOSS_FOSSE, MECA, GAIN_PO, RATTRAPAGE, puissance, voile, pnj, prixPnj, pool, creature, duJour, bossDe, Combat, journee, entree, entrer, recompense };
   if (typeof module !== 'undefined') module.exports = root.DjFosse;
 })(typeof window !== 'undefined' ? window : globalThis);

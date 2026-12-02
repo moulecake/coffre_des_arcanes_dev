@@ -82,7 +82,7 @@ const FO = global.DjFosse, MO = global.QuetesMoteur;
   const Y = DF.vide(); FO.entrer(Y, j, 0); FO.recompense(Y, j, 0, 'gorge-brume', '2026-12-07'); ok(!FO.entree(Y, j, 0, 30).ok, 'victoire : plus d’entrée le même jour');
   ok(FO.entree(Y, '2026-12-09', 0, 30).ok, 'nouveau jour : nouvelle entrée'); }
 { const X = DF.vide(), r1 = FO.recompense(X, 'j', 3, 'gorge-brume', 'S1'), r2 = FO.recompense(X, 'j2', 3, 'gorge-brume', 'S1');
-  ok(r1.trophee === true && X.trophees['gorge-brume'] === 3 && r2.trophee === false && r1.po === 1600 && r1.fr === 3, 'Archimage : trophée à la 1re victoire de la semaine, PO = prix × 1,6'); }
+  ok(r1.trophee === true && X.trophees['gorge-brume'] === 3 && r2.trophee === false && r1.po >= 1300 && r1.po <= 1550 && r1.fr === 3, 'Archimage : trophée à la 1re victoire de la semaine, PO = entrée × 1,25 + aléa'); }
 { ok(FO.pool(1).length === 3 && FO.pool(4).length === 12 && FO.pool(1).every(id => FO.creature(id)), 'boss du jour : 3 au chapitre 1, 12 au chapitre 4');
   const a = FO.duJour('2026-12-08', 1), b = FO.duJour('2026-12-08', 1); ok(a.id === b.id && a.meca[1] !== a.meca[2], 'boss du jour reproductible, 2 mécaniques différentes'); }
 { let fins = 0, sain = true; for (let k = 0; k < 200; k++) { const boss = FO.bossDe('pecheur-sans-visage', k % 4, [null, 'brume', 'frenesie']), me = { atq: 5, def: 16, jds: 3, pv: 25, pvMax: 25, de: '1d10', traits: new Set(['lumiere']), soins: [] };
