@@ -1060,11 +1060,15 @@
       + '<span class="lbl-m">Votre équipe</span><div class="equipe">' + membreHtml({ nom: 'Vous', f, joueur: true }, p)
       + allies.map((a, i) => membreHtml(a, FO.puissance(a.f), i)).join('') + '</div>'
       + '<p class="dim sm" style="margin:6px 0 10px">Le Registre de la Tour (engager le mage d’un autre joueur) ouvrira bientôt. Pour l’instant, deux étudiants se laissent soudoyer (' + FO.prixPnj(fosseNiv) + ' PO chacun).</p>'
-      + '<button class="cta" data-f-entrer' + (e.ok && !f.erreurs.length && etat().po >= cout ? '' : ' disabled') + '>' + (e.entrainement ? 'S’entraîner (illusion) · gratuit' : e.ok ? 'Descendre · ' + cout + ' PO' : 'Fosse fermée') + '</button>'
+      + '<div class="entrees-f"><span>Entrées du jour</span><div class="pips-e">' + Array.from({ length: FO.ENTREES }, (_, k) => '<i class="' + (k < Math.min(FO.ENTREES, F.essais) ? 'use' : '') + '"></i>').join('') + '</div><b>' + (e.entrainement ? 'aucune' : (FO.ENTREES - Math.min(FO.ENTREES, F.essais)) + ' / ' + FO.ENTREES) + '</b><small>' + (e.entrainement ? 'il ne reste que l’entraînement (illusion)' : '3 par jour, tous niveaux confondus · une défaite compte') + '</small></div>'
+      + '<button class="cta" data-f-entrer' + (e.ok && !f.erreurs.length && etat().po >= cout ? '' : ' disabled') + '>' + (e.entrainement ? '(Illusion) Entraînement infini · pas de gain' : e.ok ? 'Descendre · ' + cout + ' PO' : 'Fosse fermée') + '</button>'
       + '<p class="erreur">' + esc(!e.ok ? e.raison : f.erreurs.length ? 'Fiche invalide : ' + f.erreurs[0] : etat().po < cout ? 'Il vous manque ' + (cout - etat().po) + ' PO.' : '') + '</p>'
-      + '<span class="lbl-m">Si vous gagnez</span><div class="infos">' + (e.entrainement ? bulle('entraînement : aucune récompense', 'vio') : bulle('+' + FO.gainPO(fosseNiv, 2 * FO.prixPnj(fosseNiv), e.rang)[0] + ' à ' + FO.gainPO(fosseNiv, 2 * FO.prixPnj(fosseNiv), e.rang)[1] + ' PO', 'or', 'po', OR) + (FO.gainFr(fosseNiv, e.rang) ? bulle('+' + FO.gainFr(fosseNiv, e.rang) + ' fragment' + (FO.gainFr(fosseNiv, e.rang) > 1 ? 's' : ''), 'cy', 'fragment', '#22d3ee') : ''))
-      + (fosseNiv === 3 ? bulle('trophée assuré (1re victoire de la semaine)', 'vio') : fosseNiv === 2 ? bulle('parfois un trophée', 'vio') : '') + bulle('+1 jour pour la relique de l’Antre', 'ko') + '</div>'
-      + '<div class="infos">' + bulle('Égide : aucune recharge d’objet', 'vio') + bulle(e.entrainement ? 'vos 3 entrées du jour sont utilisées' : 'entrée ' + (e.rang + 1) + ' / ' + FO.ENTREES + ' du jour' + (e.rang ? ' · gains réduits' : ''), e.rang ? 'ko' : '') + bulle('3 entrées par jour, tous niveaux confondus', '') + '</div>'
+      + (() => {   // gains : barrés à l'entraînement ; « +1 jour pour l'Antre » seulement à la 1re entrée du jour
+        const tr = !!e.entrainement, rg = tr ? 0 : e.rang || 0, g = FO.gainPO(fosseNiv, 2 * FO.prixPnj(fosseNiv), rg), fr = FO.gainFr(fosseNiv, rg), x = c => c + (tr ? ' barre' : '');
+        return '<span class="lbl-m">Si vous gagnez</span><div class="infos">' + bulle('+' + g[0] + ' à ' + g[1] + ' PO', x('or'), 'po', OR) + (fr || tr ? bulle('+' + (fr || FO.gainFr(fosseNiv, 0)) + ' fragment' + ((fr || FO.gainFr(fosseNiv, 0)) > 1 ? 's' : ''), x('cy'), 'fragment', '#22d3ee') : '')
+          + (fosseNiv === 3 ? bulle('trophée assuré (1re victoire de la semaine)', x('vio')) : fosseNiv === 2 ? bulle('parfois un trophée', x('vio')) : '') + bulle('+1 jour pour la relique de l’Antre', 'ko' + (tr || rg > 0 ? ' barre' : '')) + '</div>'
+          + '<div class="infos">' + bulle(tr ? 'Égide offerte (illusion)' : 'Égide : aucune recharge d’objet', 'vio') + (rg > 0 && !tr ? bulle('gains réduits (entrée ' + (rg + 1) + ')', 'ko') : '') + '</div>';
+      })()
       + (troph.length ? '<span class="lbl-m">Trophées</span><div class="trophees">' + troph.map(k => tropheeHtml(k, T[k])).join('') + '</div>' : '')
       + '</article>';
   }
