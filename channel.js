@@ -58,7 +58,7 @@
   // (ex. …/coffre_des_arcanes_dev/?testeur), puis connexion Google. Un compte non listé est renvoyé sur ferme.html dès sa connexion.
   // Une fois reconnu, l'appareil garde l'accès (clé locale « ptu-testeur ») sans le « ?testeur ». Barrière d'affichage seulement : la vraie
   // protection des données PTU, ce sont les règles Firestore (voir MEMOIRE.md).
-  var PTU_TESTEURS = ['e7olNUvRKaSdPPhzNMbyJgmAdUu1'];   // Eliéta
+  var PTU_TESTEURS = ['e7olNUvRKaSdPPhzNMbyJgmAdUu1', 'ZjnCVWvL0rTVorvimZREv1v6mwC2'];   // Eliéta, pub killer (2e compte de test, ajouté le 2026-12-02)
   var ferme = ptu && PTU_FERME && !local, pageFerme = /\/ferme\.html$/.test(p);
   var passe = false; try { passe = /[?&]testeur(=|&|$)/.test(location.search) || localStorage.getItem('ptu-testeur') === '1'; } catch (e) {}
   function versFerme() { try { var me = document.currentScript && document.currentScript.src; location.replace(new URL('ferme.html', me || location.href).href); } catch (e) {} }

@@ -7,7 +7,16 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.48', name: 'Le Registre de la Tour', date: '2026-12-02',
+    v: '2.a3.49', name: 'Petits réglages du Registre', date: '2026-12-02',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🛠️ Réglages', items: [
+        '**Version de test** : un nouveau compte de test rejoint le PTU pour éprouver le Registre de la Tour à plusieurs.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.48', fold: true, name: 'Le Registre de la Tour', date: '2026-12-02',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '📜 Nouveauté : le Registre de la Tour (La Fosse)', items: [
