@@ -7,7 +7,17 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.51', name: 'La Fosse se mérite', date: '2026-12-02',
+    v: '2.a3.52', name: 'Outils de test', date: '2026-12-02',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🛠️ Version de test', items: [
+        '**Outils MJ** (comptes testeurs seulement) : calendrier, entrées illimitées, dés truqués, Fosse, Antre, bourse, et un bouton pour remettre les stats de test.',
+        '**Un nouveau bêta-testeur** rejoint la version de test.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.51', fold: true, name: 'La Fosse se mérite', date: '2026-12-02',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '⚔️ La Fosse', items: [

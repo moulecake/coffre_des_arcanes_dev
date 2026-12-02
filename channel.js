@@ -58,7 +58,7 @@
   // (ex. …/coffre_des_arcanes_dev/?testeur), puis connexion Google. Un compte non listé est renvoyé sur ferme.html dès sa connexion.
   // Une fois reconnu, l'appareil garde l'accès (clé locale « ptu-testeur ») sans le « ?testeur ». Barrière d'affichage seulement : la vraie
   // protection des données PTU, ce sont les règles Firestore (voir MEMOIRE.md).
-  var PTU_TESTEURS = ['e7olNUvRKaSdPPhzNMbyJgmAdUu1', 'ZjnCVWvL0rTVorvimZREv1v6mwC2'];   // Eliéta, pub killer (2e compte de test, ajouté le 2026-12-02)
+  var PTU_TESTEURS = ['e7olNUvRKaSdPPhzNMbyJgmAdUu1', 'ZjnCVWvL0rTVorvimZREv1v6mwC2', 'baooiYAim4Ufdxhn33qfjzrnW2A2'];   // Eliéta, pub killer (2e compte de test), cardjho (bêta-testeur) — ajoutés le 2026-12-02
   var ferme = ptu && PTU_FERME && !local, pageFerme = /\/ferme\.html$/.test(p);
   var passe = false; try { passe = /[?&]testeur(=|&|$)/.test(location.search) || localStorage.getItem('ptu-testeur') === '1'; } catch (e) {}
   function versFerme() { try { var me = document.currentScript && document.currentScript.src; location.replace(new URL('ferme.html', me || location.href).href); } catch (e) {} }
@@ -67,7 +67,9 @@
   // Appelé par le Coffre et le Clicker à chaque changement de connexion : garde ou retire l'accès selon le compte.
   // TESTS ILLIMITÉS (2026-12-01, demande de l'utilisateur) : sur le PTU SEULEMENT, les comptes testeurs listés ci-dessus n'ont pas de limite
   // d'entrées par jour (Donjons : Entraînement, Quotidien, Fosse). Toujours faux sur le Live (ptu = false).
-  window.CHANNEL.illimite = function () { return false; };   // RETIRÉ le 2026-12-02 (demande de l'utilisateur) : plus d'entrées illimitées
+  window.CHANNEL.illimite = function () { return false; };
+  // OUTILS MJ (2026-12-02, demande de l'utilisateur) : PTU SEULEMENT, comptes de PTU_TESTEURS seulement ; toujours faux sur le Live.
+  window.CHANNEL.estTesteur = function (uid) { return !!(ptu && uid && PTU_TESTEURS.indexOf(uid) >= 0); };   // RETIRÉ le 2026-12-02 (demande de l'utilisateur) : plus d'entrées illimitées
   window.CHANNEL.verifTesteur = function (uid) {
     if (!ferme || !uid) return;
     if (PTU_TESTEURS.indexOf(uid) >= 0) { try { localStorage.setItem('ptu-testeur', '1'); } catch (e) {} return; }
