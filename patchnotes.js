@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.46', name: 'La Fosse ouvre ses grilles', date: '2026-12-01',
+    v: '2.a3.47', name: 'La Fosse, plus lisible', date: '2026-12-02',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🛠️ Améliorations', items: [
+        '**Entrées du jour** : un compteur clair (3 par jour, tous niveaux confondus). Une fois les 3 utilisées : l’entraînement infini (illusion, sans gain).',
+        '**Gains** : seule la 1re entrée du jour compte pour la relique de l’Antre ; à l’entraînement, les gains sont barrés.',
+        '**Bulle de texte** : sa hauteur ne bouge plus pendant le combat.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.46', fold: true, name: 'La Fosse ouvre ses grilles', date: '2026-12-01',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '⚔️ Nouveauté : La Fosse (onglet Défis)', items: [
