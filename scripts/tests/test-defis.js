@@ -94,7 +94,7 @@ const FO = global.DjFosse, MO = global.QuetesMoteur;
   const c = new FO.Combat(FO.bossDe('gorge-brume', 0), [{ nom: 'Moi', f: me(), joueur: true }, FO.pnj(0, 0), FO.pnj(0, 1)], () => 0.3); c.demarrer();
   ok(c.jouer({ type: 'proteger', cible: 0 }) === null && c.jouer({ type: 'soigner', cible: 0 }) === null, 'actions impossibles refusées (se protéger soi-même, soin sans objet)');
   ok(c.ordonner({ type: 'attaquer', qui: 'tous' }) && c.ordonner({ type: 'attaquer', qui: 'tous' }) === null, 'un seul ordre par tour');
-  const ev = c.jouer({ type: 'special' }); ok(ev && ev.some(e => e.t === 'att' && e.src === 0 && e.special) && !c.eq[0].spe === !ev.some(e => e.t === 'recharge' && e.src === 0), 'attaque spéciale : utilisée puis à recharger (6 au d6)');
+  const ev = c.jouer({ type: 'special' }); ok(ev && ev.some(e => e.t === 'att' && e.src === 0 && e.special) && !c.eq[0].spe === !ev.some(e => e.t === 'd6' && e.src === 0 && e.ok), 'attaque spéciale : utilisée puis à recharger (6 au d6)');
   ok(ev.some(e => e.t === 'obeit' || e.t === 'refus'), 'l’ordre est suivi ou refusé (« préfère jouer sa stratégie »)');
   ok(c.ordre.length === 4 && c.ordre.includes('B'), 'initiative : 3 membres + le boss'); }
 { const B = DF.vide(), L = JSON.parse(JSON.stringify(B)), C = JSON.parse(JSON.stringify(B)); FO.entrer(L, 'j', 1); FO.entrer(C, 'j', 1); C.fosse.gagne = true; L.trophees.x = 2; C.trophees.x = 1;

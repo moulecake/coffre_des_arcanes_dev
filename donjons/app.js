@@ -161,7 +161,7 @@
     $('b-son').textContent = S.son ? '♪' : '✕'; $('b-son').style.color = S.son ? 'var(--or)' : 'var(--dim)';
     majStk();
   }
-  $('b-son').addEventListener('click', () => { S.son = !S.son; sauver(); majTete(); if (S.son) Son.reussite(); });
+  $('b-son').addEventListener('click', () => { S.son = !S.son; sauver(); majTete(); if (S.son) { Son.reussite(); if (fosse && !fosse.c.fin) Musique.jouer(); } else Musique.arreter(); });
   const NAV = [['expedition', 'Expédition', () => G.D20(OR)], ['mage', 'Mage', () => G.SLOT.armure(OR)], ['comptoir', 'Comptoir', () => G.ICO.po(OR)], ['bestiaire', 'Bestiaire', () => G.FAM['bête'](OR)]].concat(window.DjDefis && $('e-defis') ? [['defis', 'Défis', () => G.ICO.defi(OR)]] : []);
   $('nav').innerHTML = NAV.map(([k, l, ic]) => '<button class="pastille" data-nav="' + k + '"><i>' + ic() + '</i>' + l + '</button>').join('');
   $('nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) aller(b.dataset.nav); });
@@ -977,6 +977,7 @@
       + '<b>' + PORTES_DEFIS[k][0] + '</b><span>' + PORTES_DEFIS[k][1] + '</span></button>';
     el.innerHTML = '<div class="portes defis">' + porte('fosse') + porte('antre') + '<div class="sep-joutes" aria-hidden="true"><i></i><span>⟡ Joutes ⟡</span><i></i></div>' + porte('arene') + '</div>'
       + pane;
+    if (fosse && fosse.etape && fosse.etape.fini) { const t = el.querySelector('.dialogue-f .texte'), su = el.querySelector('.suite-f'); if (t) t.textContent = fosse.etape.lignes.join(String.fromCharCode(10)); if (su) su.hidden = vitesseF !== 'manuel'; }
   }
   function paneScelle(k) {
     const t = k === 'fosse' ? 'Chaque jour, une menace différente attend au fond de la Fosse. Vous y descendrez à trois : vous et deux mages engagés au Registre de la Tour (ou des étudiants soudoyés). Quatre niveaux, de Novice à Archimage.'
@@ -1079,7 +1080,7 @@
       etat().po -= cout; FO.entrer(etat().defis, jour, fosseNiv, e.rattrapage); DF.noterJour(etat().defis, Date.now(), 'fosse'); DJ.stat(etat(), 'fosse.entree.' + FO.NIVEAUX[fosseNiv].k); DJ.stat(etat(), 'achat.fosse', cout); sauver();
       const allies = fossePnj.map(k => FO.pnj(fosseNiv, k)).map(a => Object.assign(a, { f: FO.voile(a.f, FO.NIVEAUX[fosseNiv].plafond) }));
       fosse = { c: new FO.Combat(FO.bossDe(dj.id, fosseNiv, dj.meca), [{ nom: (ext.pseudo || 'Mage') + ' (vous)', f, joueur: true }].concat(allies)), n: fosseNiv, jour, sous: null, file: [], ev: null, novice: fosseNiv === 0 };
-      Son.coup(); window.scrollTo(0, 0); fileFosse(fosse.c.demarrer()); } });
+      Son.coup(); window.scrollTo(0, 0); Musique.jouer(); fileFosse(fosse.c.demarrer()); } });
   }
   // ---- COMBAT (v2, tour par tour) : scène « visual novel » qui change de couleur à chaque phase, ordre d'initiative, cartes d'équipe qui
   // s'illuminent quand elles agissent et tremblent / rougissent quand elles sont touchées, dés animés pour VOS jets, ordres aux alliés.
@@ -1087,72 +1088,155 @@
   const COUP_F = { frappe: 'Frappe', charge: 'Charge ×2', balayage: 'Balayage', souffle: 'Souffle' };
   const PH_TEINTE = { 1: '#f5c08a', 2: '#fb923c', 3: '#f87171' };
   const ACT_F = { attaquer: ['Attaquer', 'frapper le boss'], proteger: ['Protéger', 'prendre le coup d’un allié'], soigner: ['Soigner', 'un soin de la besace'], special: ['Attaque spéciale', 'avantage + 1 dé'] };
-  const DUREE_EV = { att: 1000, soin: 800, garde: 750, phase: 2000, annonce: 1100, ordre: 900, obeit: 700, refus: 1000, recharge: 900, regen: 800, ko: 1000, jds: 650, fin: 700, tour: 380, round: 450, 'a-vous': 0 };
-  function fileFosse(evts) { if (!evts) return; fosse.file = fosse.file.concat(evts); if (!fosse.ev) suiteFosse(); }
-  function suiteFosse() {
-    if (!fosse) return; const ev = fosse.file.shift();
-    if (!ev) { fosse.ev = null; fosse.vite = false; rDefis(); return; }
-    fosse.ev = ev; rDefis(); const d = (DUREE_EV[ev.t] == null ? 600 : DUREE_EV[ev.t]) * (fosse.vite ? 0.25 : 1);
-    if (ev.t === 'att' && ev.src === 0 && !fosse.vite) {   // VOS jets : le dé de l'Expédition
-      lancerDe({ des: ev.des, n: ev.d, mode: ev.mode, crit: ev.d === 20 ? 'ok' : ev.d === 1 ? 'ko' : null, cl: ev.touche ? 'ok' : 'ko', verdict: (ev.touche ? (ev.crit ? 'Critique ! ' : 'Touché ! ') + '−' + ev.deg + ' PV' : 'Raté') + ' · ' + ev.d + ' + ' + ev.atq + ' = ' + ev.total + ' contre DEF ' + ev.def }, () => setTimeout(suiteFosse, 350));
-      return; }
-    if (ev.t === 'att') (ev.touche ? Son.coup : Son.echec)(); else if (ev.t === 'phase') Son.albinos(); else if (ev.t === 'soin' || ev.t === 'recharge') Son.reussite();
-    setTimeout(suiteFosse, d);
+  // ---- RYTHME « visual novel » : les évènements du moteur sont regroupés en BULLES (une par tour de personnage) ; le texte s'écrit ;
+  // 1er toucher = tout le texte d'un coup ; 2e toucher = bulle suivante. Mode Manuel ou Auto ×1 / ×2 / ×5 (bouton qui cycle, mémorisé).
+  // Le joueur joue toujours ses tours lui-même : seul le défilement accélère. En ×5, les animations lourdes sont coupées.
+  const VITESSES = ['manuel', 'x1', 'x2', 'x5'], FACT = { manuel: 1, x1: 1, x2: 2, x5: 5 };
+  let vitesseF = (() => { try { const v = localStorage.getItem(CHANNEL.lsk('fosse-vitesse')); return VITESSES.includes(v) ? v : 'manuel'; } catch (e) { return 'manuel'; } })();
+  const SEP = { tour: 1, round: 1, 'a-vous': 1, phase: 1, init: 1, fin: 1 };
+  function fileFosse(evts) { if (!evts) return; fosse.file = fosse.file.concat(evts); if (!fosse.etape) etapeSuivante(); }
+  function etapeSuivante() {
+    if (!fosse) return; clearTimeout(fosse.tAuto); cancelTexte();
+    let ev = fosse.file.shift();
+    while (ev && ev.t === 'round') { fosse.round = ev.n; ev = fosse.file.shift(); }
+    if (!ev || ev.t === 'a-vous') { fosse.etape = null; rDefis(); if (fosse.c.fin) finCombatSon(); return; }
+    const E = { evs: [ev], qui: ev.t === 'tour' ? ev.qui : ev.t === 'ordre' ? 0 : ev.t === 'annonce' ? 'B' : ev.src != null ? ev.src : null, type: ev.t === 'init' ? 'init' : ev.t === 'phase' ? 'phase' : ev.t === 'fin' ? 'fin' : 'bulle' };
+    if (E.type === 'bulle') while (fosse.file.length && !SEP[fosse.file[0].t]) E.evs.push(fosse.file.shift());
+    E.lignes = E.evs.map(e => e.txt).filter(Boolean);
+    if (E.type === 'bulle' && !E.lignes.length) { etapeSuivante(); return; }   // tour sans rien à dire (ex. début de tour d'un allié)
+    fosse.etape = E;
+    // vos dés d'abord (d20 d'attaque, d6 de recharge, d20 d'initiative), puis la bulle
+    const moi = E.evs.find(e => (e.t === 'att' && e.src === 0) || (e.t === 'd6' && e.src === 0)), ji = E.type === 'init' ? E.evs[0].jets.find(j => j.k === 0) : null;
+    const montrer = () => { rDefis(); taperTexte(); };
+    if (vitesseF === 'x5') { montrer(); return; }
+    if (ji) { rDefis(); lancerDe({ des: [ji.d], n: ji.d, mode: '', crit: null, cl: 'ok', verdict: 'Initiative : ' + ji.d + (ji.bonus ? ' + ' + ji.bonus : '') + ' = ' + ji.total }, montrer); return; }
+    if (moi && moi.t === 'att') { lancerDe({ des: moi.des, n: moi.d, mode: moi.mode, crit: moi.d === 20 ? 'ok' : moi.d === 1 ? 'ko' : null, cl: moi.touche ? 'ok' : 'ko', verdict: (moi.touche ? (moi.crit ? 'Critique ! ' : 'Touché ! ') + '−' + moi.deg + ' PV' : 'Raté') + ' · ' + moi.d + ' + ' + moi.atq + ' = ' + moi.total + ' contre DEF ' + moi.def }, montrer); return; }
+    if (moi && moi.t === 'd6') { lancerD6(moi.d, montrer); return; }
+    montrer();
   }
+  // texte qui s'écrit (comme l'Expédition) ; en Auto, la bulle suivante vient seule après un temps de lecture
+  let tapeRaf = 0;
+  function cancelTexte() { cancelAnimationFrame(tapeRaf); }
+  function taperTexte() {
+    const E = fosse && fosse.etape, el = document.querySelector('.dialogue-f .texte'); if (!E || !el) return;
+    const plein = E.lignes.join('\n'), f = FACT[vitesseF], vit = 32 * f; let t0 = performance.now();
+    E.fini = false; el.textContent = '';
+    const pas = now => { const n = Math.floor((now - t0) / 1000 * vit); if (n >= plein.length || REDUIT) { finTexte(); return; } const ec = document.querySelector('.dialogue-f .texte'); if (ec) ec.textContent = plein.slice(0, n); tapeRaf = requestAnimationFrame(pas); };
+    if (E.type === 'phase' || E.type === 'init') { el.textContent = plein; finTexte(); return; }
+    tapeRaf = requestAnimationFrame(pas);
+  }
+  function finTexte() {
+    const E = fosse && fosse.etape; if (!E) return; cancelTexte(); E.fini = true;
+    const el = document.querySelector('.dialogue-f .texte'); if (el) el.textContent = E.lignes.join('\n');
+    const s = document.querySelector('.dialogue-f .suite-f'); if (s) s.hidden = vitesseF !== 'manuel';
+    if (vitesseF !== 'manuel') { const lu = (E.type === 'phase' ? 2600 : E.type === 'init' ? 2400 : 900 + 28 * E.lignes.join('').length) / FACT[vitesseF]; fosse.tAuto = setTimeout(etapeSuivante, lu); }
+  }
+  // 1er toucher : tout le texte ; 2e : la suite
+  function toucherScene() { const E = fosse && fosse.etape; if (!E) return false; if (!E.fini) finTexte(); else etapeSuivante(); return true; }
+  // d6 de recharge : petit cube qui roule, puis le chiffre (6 = rechargée)
+  function lancerD6(d, suite) {
+    const el = $('de'), cube = '<svg viewBox="0 0 64 64" class="d6"><rect x="10" y="10" width="44" height="44" rx="9" fill="rgba(10,14,26,.94)" stroke="#fde68a" stroke-width="2"/><rect x="16" y="16" width="32" height="32" rx="6" fill="none" stroke="#fde68a" stroke-opacity=".25"/><text class="d6n" x="32" y="42" text-anchor="middle" font-size="26" font-family="Cinzel,serif" font-weight="900" fill="#fde68a">?</text></svg>';
+    el.innerHTML = '<div class="boite"><div class="mode">recharge de l’attaque spéciale</div><div class="des"><div class="wrapd">' + cube + '</div></div><div class="verdict ' + (d === 6 ? 'ok' : 'ko') + '">' + (d === 6 ? '6 ! Attaque spéciale rechargée' : d + ' : pas encore (il faut un 6)') + '</div></div>';
+    const n = el.querySelector('.d6n'); el.className = 'de'; void el.offsetWidth; el.classList.add('on', 'lance');
+    let fini = false; const tic = setInterval(() => { n.textContent = 1 + Math.floor(Math.random() * 6); }, 70);
+    const fin = () => { if (fini) return; fini = true; clearInterval(tic); n.textContent = d; el.classList.add('fini'); (d === 6 ? Son.critique : Son.echec)(); t3 = setTimeout(ferme, 1100); };
+    let t3 = 0; const ferme = () => { clearTimeout(t3); el.classList.remove('on'); deFin = null; suite && suite(); };
+    deFin = () => { if (!fini) fin(); else ferme(); }; Son.lancer(false); setTimeout(fin, REDUIT ? 0 : 900);
+  }
+  // ---- MUSIQUE de combat 8 bits (Web Audio, boucle parfaite, générée ici : aucun fichier) + jingles ----
+  const Musique = (function () {
+    let ac = null, gain = null, minuteur = 0, pas = 0, prochain = 0, on = false;
+    const N = n => 440 * Math.pow(2, (n - 69) / 12), BPM = 128, SEIZE = 60 / BPM / 4;
+    // la mineur : basse (triangle), mélodie (carré), arpèges ; 64 doubles-croches = 4 mesures, enchaînées sans couture
+    const BASSE = [45, 45, 57, 45, 41, 41, 53, 41, 43, 43, 55, 43, 40, 40, 52, 44];
+    const MELO = [69, 0, 72, 0, 76, 0, 74, 72, 71, 0, 72, 0, 69, 0, 0, 0, 65, 0, 69, 0, 72, 0, 71, 69, 67, 0, 71, 0, 74, 0, 0, 0, 67, 0, 71, 0, 74, 0, 72, 71, 69, 0, 67, 0, 64, 0, 0, 0, 64, 0, 68, 0, 71, 0, 76, 0, 74, 0, 72, 0, 71, 0, 68, 0];
+    const note = (t, f, d, type, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); g.connect(gain); o.start(t); o.stop(t + d + 0.02); };
+    const bruit = (t, v) => { const b = ac.createBuffer(1, ac.sampleRate * 0.04, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.04); s.connect(g); g.connect(gain); s.start(t); };
+    function planifier() {
+      while (prochain < ac.currentTime + 0.12) {
+        const k = pas % 64, mes = Math.floor(k / 16);
+        if (k % 4 === 0) note(prochain, N(BASSE[mes * 4 + (k % 16) / 4]), SEIZE * 3.6, 'triangle', 0.22);
+        if (MELO[k]) note(prochain, N(MELO[k]), SEIZE * 1.8, 'square', 0.05);
+        if (k % 2 === 1) note(prochain, N((MELO[k - 1] || 69) - 12 + [0, 3, 7][(k >> 1) % 3]), SEIZE * 0.8, 'square', 0.018);
+        if (k % 4 === 2) bruit(prochain, 0.05); if (k % 8 === 0) note(prochain, 90, 0.08, 'sine', 0.25);
+        prochain += SEIZE; pas++;
+      }
+    }
+    const voulue = () => { try { return localStorage.getItem(CHANNEL.lsk('fosse-musique')) !== '0'; } catch (e) { return true; } };
+    return {
+      voulue, basculer() { try { localStorage.setItem(CHANNEL.lsk('fosse-musique'), voulue() ? '0' : '1'); } catch (e) {} voulue() ? this.jouer() : this.arreter(); },
+      jouer() { if (on || !S.son || !voulue()) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; }
+        gain = ac.createGain(); gain.gain.value = 0.55; gain.connect(ac.destination); on = true; pas = 0; prochain = ac.currentTime + 0.05; planifier(); minuteur = setInterval(planifier, 40); },
+      arreter() { if (!on) return; on = false; clearInterval(minuteur); try { gain.gain.setTargetAtTime(0, ac.currentTime, 0.15); } catch (e) {} },
+      jingle(vic) { if (!S.son) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } const g0 = ac.createGain(); g0.gain.value = 0.5; g0.connect(ac.destination); const keep = gain; gain = g0;
+        const t = ac.currentTime + 0.05, L = vic ? [[69, 0], [73, .12], [76, .24], [81, .36], [76, .52], [81, .64]] : [[69, 0], [68, .2], [67, .4], [63, .62]];
+        L.forEach(([n, d], i) => note(t + d, N(n), i === L.length - 1 ? 0.9 : 0.22, 'square', 0.07)); L.forEach(([n, d]) => note(t + d, N(n - 24), 0.3, 'triangle', 0.2)); gain = keep; }
+    };
+  })();
+  function finCombatSon() { if (fosse && !fosse.jingle) { fosse.jingle = true; Musique.arreter(); Musique.jingle(fosse.c.fin === 'victoire'); } }
   const nomF = m => m.nom.split(',')[0];
   function combatFosse() {
-    const C = fosse.c, b = C.boss, ev = fosse.ev || {}, anim = !!fosse.ev, sous = fosse.sous;
-    if (C.fin && !anim) return finFosse();
-    const qui = ev.t === 'tour' ? ev.qui : ev.src != null ? ev.src : C.attente && !anim ? 0 : null, touche = ev.t === 'att' && ev.touche ? ev.cib : null;
+    const C = fosse.c, b = C.boss, E = fosse.etape, evs = E ? E.evs : [], sous = fosse.sous, x5 = vitesseF === 'x5';
+    if (C.fin && !E) return finFosse();
+    const qui = E ? E.qui : C.attente ? 0 : null;
+    const coups = {}, soins = {}; evs.forEach(e => { if (e.t === 'att' && e.touche) coups[e.cib] = (coups[e.cib] || 0) + e.deg; if (e.t === 'soin') soins[e.cib] = (soins[e.cib] || 0) + e.v; });
     const a = C.annonce, vise = (a.type === 'frappe' || a.type === 'charge') && C.eq[a.cible] && !C.eq[a.cible].ko ? a.cible : null, tous = a.type === 'balayage' || a.type === 'souffle';
-    const cs = fosse.novice && C.attente && !anim ? C.conseil() : null, col = PH_TEINTE[b.phase];
+    const cs = fosse.novice && C.attente && !E ? C.conseil() : null, col = PH_TEINTE[b.phase];
     const barre = (v, m) => '<div class="barre"><i style="transform:scaleX(' + Math.max(0, v / m).toFixed(3) + ')"></i></div>';
+    const init = E && E.type === 'init' ? E.evs[0].jets : null, phaseEv = E && E.type === 'phase' ? E.evs[0] : null;
     // --- la scène ---
-    let h = '<div class="scene-vn fosse-vn"><div class="scene-fond ciel-fosse fp' + b.phase + '" data-f-vite>' + G.decor('fosse', col) + '<div class="brume"></div>'
-      + '<div class="hud"><div class="pv boss">' + barre(b.pv, b.pvMax) + '<small>' + esc(b.nom) + '</small></div><div class="droite"><div class="pips">' + [1, 2, 3].map(n => '<i class="' + (n < b.phase ? 'fait' : n === b.phase ? 'ici' : '') + '">' + n + '</i>').join('') + '</div><small>tour ' + Math.max(1, C.tour) + '</small></div></div>'
-      + '<div class="creature fosse-cr' + (touche === 'B' ? ' touche' : '') + (qui === 'B' ? ' agit' : '') + '"><div class="halo"></div>' + portraitBoss(b.id, col) + (touche === 'B' ? '<span class="flottant">−' + ev.deg + '</span>' : '') + '</div>'
-      + (C.fin ? '' : '<div class="intention-vn' + (a.type === 'charge' ? ' fort' : '') + '"><small>prépare</small><b>' + COUP_F[a.type] + '</b><span>' + (tous ? 'toute l’équipe' : vise != null ? '→ ' + esc(nomF(C.eq[vise])) : '') + '</span></div>')
-      + (b.phase > 1 ? '<div class="meca-vn">' + [2, 3].filter(n => b.phase >= n).map(n => '<span>' + FO.MECA[b.meca[n - 1]].nom + '</span>').join('') + '</div>' : '')
-      + (ev.t === 'phase' ? '<div class="phase-ban"><b>Phase ' + ev.n + '</b><span>' + FO.MECA[ev.meca].nom + '</span><small>' + esc(FO.MECA[ev.meca].txt) + '</small></div>' : '')
+    let h = '<div class="scene-vn fosse-vn"><div class="scene-fond ciel-fosse fp' + b.phase + '">' + G.decor('fosse', col) + '<div class="brume"></div>'
+      + '<div class="hud"><div class="pv boss">' + barre(b.pv, b.pvMax) + '<small>' + esc(b.nom) + '</small></div><div class="droite"><div class="pips">' + [1, 2, 3].map(n => '<i class="' + (n < b.phase ? 'fait' : n === b.phase ? 'ici' : '') + '">' + n + '</i>').join('') + '</div><small>tour ' + Math.max(1, fosse.round || C.tour) + '</small></div></div>'
+      + '<div class="creature fosse-cr' + (coups.B ? ' touche' : '') + (qui === 'B' ? ' agit' : '') + '"><div class="halo"></div>' + portraitBoss(b.id, col) + (coups.B ? '<span class="flottant">−' + coups.B + '</span>' : '') + '</div>'
+      + (C.fin || init ? '' : '<div class="intention-vn' + (a.type === 'charge' ? ' fort' : '') + '"><small>prépare</small><b>' + COUP_F[a.type] + '</b><span>' + (tous ? 'toute l’équipe' : vise != null ? '→ ' + esc(nomF(C.eq[vise])) : '') + '</span></div>')
+      + (b.phase > 1 && !init ? '<div class="meca-vn">' + [2, 3].filter(n => b.phase >= n).map(n => '<span>' + FO.MECA[b.meca[n - 1]].nom + '</span>').join('') + '</div>' : '')
+      + (init ? '<div class="debut-ban"><b>Début du combat</b><div class="jets">' + init.slice().sort((x, y) => y.total - x.total).map(j => '<span class="' + (j.k === 'B' ? 'boss' : j.k === 0 ? 'moi' : '') + '"><em>' + j.total + '</em>' + esc(j.k === 'B' ? b.nom.replace(/^(Le |La |L’)/, '') : j.k === 0 ? 'Vous' : nomF(C.eq[j.k])) + '<small>d20 ' + j.d + (j.bonus ? ' + ' + j.bonus : '') + '</small></span>').join('') + '</div></div>' : '')
+      + (phaseEv ? '<div class="phase-ban"><b>Phase ' + phaseEv.n + '</b><span>' + FO.MECA[phaseEv.meca].nom + '</span><small>' + esc(FO.MECA[phaseEv.meca].txt) + '</small></div>' : '')
       + '</div></div>';
-    // --- l'ordre d'initiative ---
-    h += '<div class="initiative">' + C.ordre.map((k, n) => { const m = k === 'B' ? null : C.eq[k];
-      return '<span class="' + (n === C.pos ? 'ici ' : '') + (k === 'B' ? 'boss' : m.joueur ? 'moi' : '') + (m && m.ko ? ' ko' : '') + '">' + esc(k === 'B' ? b.nom.replace(/^(Le |La |L’)/, '') : m.joueur ? 'Vous' : nomF(m)) + '</span>'; }).join('<i>›</i>') + '</div>';
+    // --- l'ordre d'initiative (le tour en cours brille) ---
+    const quiK = qui === 'B' ? 'B' : qui;
+    h += '<div class="initiative">' + C.ordre.map(k => { const m = k === 'B' ? null : C.eq[k];
+      return '<span class="' + (k === quiK && !init ? 'ici ' : '') + (k === 'B' ? 'boss' : m.joueur ? 'moi' : '') + (m && m.ko ? ' ko' : '') + '">' + esc(k === 'B' ? b.nom.replace(/^(Le |La |L’)/, '') : m.joueur ? 'Vous' : nomF(m)) + '</span>'; }).join('<i>›</i>') + '</div>';
     // --- l'équipe ---
     const cibleOk = m => { if (!sous || m.ko) return false;
       if (sous.etape === 'qui') return m.i > 0 && (sous.type !== 'special' || m.spe) && (sous.type !== 'soigner' || m.fioles > 0);
       if (sous.type === 'proteger') return m.i !== (sous.qui == null ? 0 : sous.qui);
       if (sous.type === 'soigner') return m.pv < m.pvMax; return false; };
     h += (sous ? '<p class="choisir">' + esc(sous.invite) + '</p>' : '') + '<div class="equipe-f">' + C.eq.map(m => {
-      const ok = cibleOk(m), tag = ok ? 'button' : 'div', soin = ev.t === 'soin' && ev.cib === m.i, garde = C.eq.find(x => !x.ko && x.garde === m.i && x.i !== m.i);
-      return '<' + tag + ' class="carte-f' + (m.joueur ? ' moi' : '') + (m.ko ? ' ko' : '') + (qui === m.i ? ' agit' : '') + (touche === m.i ? ' touche' : '') + (soin ? ' soigne' : '') + (vise === m.i || (tous && !m.ko) ? ' vise' : '') + (ok ? ' cible' : '') + (sous && !ok ? ' grise' : '') + '"' + (ok ? ' data-fc="' + m.i + '"' : '') + '>'
+      const ok = cibleOk(m), tag = ok ? 'button' : 'div', garde = C.eq.find(x => !x.ko && x.garde === m.i && x.i !== m.i);
+      return '<' + tag + ' class="carte-f' + (m.joueur ? ' moi' : '') + (m.ko ? ' ko' : '') + (qui === m.i ? ' agit' : '') + (coups[m.i] ? ' touche' : '') + (soins[m.i] ? ' soigne' : '') + (vise === m.i || (tous && !m.ko) ? ' vise' : '') + (ok ? ' cible' : '') + (sous && !ok ? ' grise' : '') + '"' + (ok ? ' data-fc="' + m.i + '"' : '') + '>'
         + '<b>' + esc(nomF(m)) + '</b>' + barre(m.pv, m.pvMax) + '<small>' + (m.ko ? 'hors de combat' : m.pv + '/' + m.pvMax + ' PV') + '</small>'
-        + '<span class="etats"><i class="spe' + (m.spe ? ' pret' : '') + '" title="' + (m.spe ? 'attaque spéciale prête' : 'attaque spéciale : se recharge sur un 6 (d6)') + '">✦</i>' + (garde ? '<i class="bouclier" title="protégé par ' + esc(nomF(garde)) + '">⛉</i>' : '') + (m.ordre ? '<i class="ordre-ic" title="ordre reçu">!</i>' : '') + (!m.joueur ? '<i class="fio" title="fiole de soin">' + m.fioles + '</i>' : '') + '</span>'
-        + (touche === m.i ? '<span class="flottant">−' + ev.deg + '</span>' : '') + (soin ? '<span class="flottant vert">+' + ev.v + '</span>' : '') + '</' + tag + '>'; }).join('') + '</div>';
-    // --- le texte (comme l'Expédition) ---
-    const plaque = qui === 'B' ? b.nom : qui != null && C.eq[qui] ? (qui === 0 ? 'Vous' : nomF(C.eq[qui])) : ev.t === 'phase' ? 'Phase ' + ev.n : '';
-    const texte = anim ? (ev.txt || C.texteAnnonce()) : C.fin ? '' : 'À vous de jouer. ' + C.texteAnnonce();
-    h += '<div class="dialogue-f"><span class="plaque' + (qui === 'B' ? ' ko' : '') + '">' + esc(plaque || 'La Fosse') + '</span><div class="texte">' + esc(texte) + '</div>' + (cs ? '<div class="conseil"><i>ᛟ</i>' + esc(cs.txt) + '</div>' : '') + '</div>';
+        + '<span class="etats"><i class="spe' + (m.spe ? ' pret' : '') + '" title="' + (m.spe ? 'attaque spéciale prête' : 'attaque spéciale : se recharge sur un 6 au d6') + '">✦</i>' + (garde ? '<i class="bouclier" title="protégé par ' + esc(nomF(garde)) + '">⛉</i>' : '') + (m.ordre ? '<i class="ordre-ic" title="ordre reçu">!</i>' : '') + (!m.joueur ? '<i class="fio" title="fiole de soin">' + m.fioles + '</i>' : '') + '</span>'
+        + (coups[m.i] ? '<span class="flottant">−' + coups[m.i] + '</span>' : '') + (soins[m.i] ? '<span class="flottant vert">+' + soins[m.i] + '</span>' : '') + '</' + tag + '>'; }).join('') + '</div>';
+    // --- la bulle (texte qui s'écrit) + rythme + musique ---
+    const plaque = E ? (qui === 'B' ? b.nom : qui != null && C.eq[qui] ? (qui === 0 ? 'Vous' : nomF(C.eq[qui])) : E.type === 'phase' ? 'Phase ' + evs[0].n : E.type === 'init' ? 'Initiative' : 'La Fosse') : 'À vous';
+    h += '<div class="ctrl-f"><button class="btn mini" data-f-vitesse>' + (vitesseF === 'manuel' ? '▸ Manuel' : '▸▸ Auto ×' + FACT[vitesseF]) + '</button><button class="btn mini' + (Musique.voulue() ? '' : ' off') + '" data-f-mus aria-label="Couper ou remettre la musique">♫ Musique</button></div>'
+      + '<div class="dialogue-f" data-f-suite><span class="plaque' + (qui === 'B' ? ' ko' : '') + '">' + esc(plaque) + '</span><div class="texte">' + (E ? '' : esc(C.fin ? '' : C.texteAnnonce())) + '</div>'
+      + (E ? '<div class="suite-f" hidden>▸ toucher pour continuer</div>' : '') + (cs ? '<div class="conseil"><i>ᛟ</i>' + esc(cs.txt) + '</div>' : '') + '</div>';
     // --- vos actions (seulement à votre tour) ---
-    if (C.attente && !anim && !C.fin) {
+    if (C.attente && !E && !C.fin) {
       const moi = C.eq[0];
       if (sous && sous.etape === 'ordre') h += '<div class="f-actions">' + [['attaquer', 'Attaquez !'], ['proteger', 'Protégez !'], ['soigner', 'Soignez !'], ['special', 'Attaque spéciale !']].map(([k, l]) => {
           const dispo = k === 'special' ? C.eq.some(m => m.i > 0 && !m.ko && m.spe) : k === 'soigner' ? C.eq.some(m => m.i > 0 && !m.ko && m.fioles > 0) : C.eq.some(m => m.i > 0 && !m.ko);
           return '<button class="f-act ordre" data-fot="' + k + '"' + (dispo ? '' : ' disabled') + '><b>' + l + '</b></button>'; }).join('') + '<button class="btn large" data-fx>Annuler</button></div>';
       else if (sous) h += '<div class="f-actions">' + (sous.etape === 'qui' && sous.type === 'special' && C.eq.filter(m => m.i > 0 && !m.ko && m.spe).length > 1 ? '<button class="f-act ordre large" data-fq="tous"><b>Les deux alliés</b></button>' : '') + '<button class="btn large" data-fx>Annuler</button></div>';
       else { const dispo = { attaquer: true, proteger: C.eq.some(m => m.i > 0 && !m.ko), soigner: !!C.soinDispo(), special: moi.spe };
-        h += '<div class="f-actions">' + Object.keys(ACT_F).map(k => '<button class="f-act' + (cs && cs.a.type === k ? ' conseil' : '') + '" data-fa="' + k + '"' + (dispo[k] ? '' : ' disabled') + '><b>' + ACT_F[k][0] + '</b><small>' + (k === 'attaquer' ? 'dé ' + moi.f.de : k === 'special' && !moi.spe ? 'se recharge sur un 6' : k === 'soigner' && !dispo.soigner ? 'aucun soin en besace' : ACT_F[k][1]) + '</small>' + (cs && cs.a.type === k ? '<span class="badge-c">conseillé</span>' : '') + '</button>').join('')
-          + '<button class="f-act ordre large" data-fo' + (C.ordreDonne ? ' disabled' : '') + '><b>Ordre</b><small>' + (C.ordreDonne ? 'ordre donné pour ce tour' : 'gratuit · un par tour · les alliés peuvent préférer leur stratégie') + '</small></button></div>'; }
-    } else if (anim) h += '<p class="dim sm" style="text-align:center;margin:10px 0">Touchez la scène pour accélérer.</p>';
+        h += '<div class="f-actions">' + Object.keys(ACT_F).map(k => '<button class="f-act' + (cs && cs.a.type === k ? ' conseil' : '') + '" data-fa="' + k + '"' + (dispo[k] ? '' : ' disabled') + '><b>' + ACT_F[k][0] + '</b><small>' + (k === 'attaquer' ? 'dé ' + moi.f.de : k === 'special' && !moi.spe ? 'se recharge sur un 6 au d6' : k === 'soigner' && !dispo.soigner ? 'aucun soin en besace' : ACT_F[k][1]) + '</small>' + (cs && cs.a.type === k ? '<span class="badge-c">conseillé</span>' : '') + '</button>').join('')
+          + '<button class="f-act ordre large centre" data-fo' + (C.ordreDonne ? ' disabled' : '') + '><b>Ordre</b><small>' + (C.ordreDonne ? 'ordre donné pour ce tour' : 'les allié·es peuvent préférer leur stratégie') + '</small></button></div>'; }
+    }
     // --- historique (fermé à chaque action) ---
-    h += '<details class="journal-f"><summary>Historique</summary>' + C.log.slice(-30).map(l => '<div class="journal-l' + (/^— /.test(l) ? ' t' : '') + '">' + esc(l) + '</div>').join('') + '</details>';
-    return '<article class="pane defi-pane fosse combat">' + h + '</article>';
+    h += '<details class="journal-f"><summary>Historique</summary>' + C.log.slice(-40).map(l => '<div class="journal-l' + (/^— /.test(l) ? ' t' : '') + '">' + esc(l) + '</div>').join('') + '</details>';
+    return '<article class="pane defi-pane fosse combat' + (x5 ? ' rapide' : '') + '">' + h + '</article>';
   }
   // clics du combat
   function clicCombat(e) {
     const C = fosse && fosse.c; if (!C) return false;
-    if (e.target.closest('[data-f-vite]') && fosse.ev) { fosse.vite = true; return true; }
-    if (fosse.ev || !C.attente) return !!e.target.closest('.fosse.combat');
+    if (e.target.closest('[data-f-vitesse]')) { vitesseF = VITESSES[(VITESSES.indexOf(vitesseF) + 1) % VITESSES.length]; try { localStorage.setItem(CHANNEL.lsk('fosse-vitesse'), vitesseF); } catch (er) {}
+      const bt = e.target.closest('[data-f-vitesse]'); bt.textContent = vitesseF === 'manuel' ? '▸ Manuel' : '▸▸ Auto ×' + FACT[vitesseF]; document.querySelector('.fosse.combat').classList.toggle('rapide', vitesseF === 'x5');
+      if (fosse.etape && fosse.etape.fini) { clearTimeout(fosse.tAuto); if (vitesseF !== 'manuel') finTexte(); } return true; }
+    if (e.target.closest('[data-f-mus]')) { Musique.basculer(); e.target.closest('[data-f-mus]').classList.toggle('off', !Musique.voulue()); return true; }
+    if (fosse.etape) { if (!e.target.closest('button,a,details')) toucherScene(); return true; }   // n'importe où : 1er toucher = tout le texte, 2e = la suite
+    if (!C.attente) return !!e.target.closest('.fosse.combat');
     const jouer = act => { fosse.sous = null; fileFosse(C.jouer(act)); };
     const fa = e.target.closest('[data-fa]'); if (fa) { const k = fa.dataset.fa;
       if (k === 'attaquer' || k === 'special') { jouer({ type: k }); return true; }
@@ -1202,7 +1286,7 @@
     if (e.target.closest('[data-f-mage]')) { curseurSet = 'fosse'; aller('mage'); return; }
     if (e.target.closest('[data-f-entrer]')) { entrerFosse(); return; }
     if (fosse && clicCombat(e)) return;
-    if (e.target.closest('[data-f-retour]')) { fosse = null; rDefis(); return; }
+    if (e.target.closest('[data-f-retour]')) { Musique.arreter(); fosse = null; rDefis(); return; }
     if (e.target.closest('[data-antre-recl]')) { reclamerAntre(); return; }
     if (e.target.closest('[data-antre-ill]')) {
       const p = DF.prixIllusion(etat().defis, Date.now());
