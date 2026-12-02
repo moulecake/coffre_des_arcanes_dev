@@ -7,7 +7,19 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.49', name: 'Petits réglages du Registre', date: '2026-12-02',
+    v: '2.a3.50', name: 'Recruter un compagnon', date: '2026-12-02',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🛠️ La Fosse, plus claire', items: [
+        '**Recruter un compagnon** : un seul bouton par place d’allié ouvre la liste des mages du Registre (gratuits) et des étudiants de l’Académie (payés à l’entrée du combat), avec recherche et filtres.',
+        '**Bouton retour ‹** : dans les fenêtres ouvertes l’une après l’autre (Registre, Livret…), il ramène à la précédente ; la croix ferme tout.',
+        '**Partager** : seulement depuis votre propre Livret.',
+        '**Entrer / Sortir** : les boutons de la Fosse portent des noms plus simples.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.49', fold: true, name: 'Petits réglages du Registre', date: '2026-12-02',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🛠️ Réglages', items: [

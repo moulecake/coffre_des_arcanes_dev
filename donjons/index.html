@@ -671,6 +671,12 @@ html.perf-lite .fosse-cr.agit,html.perf-lite .fosse-cr.touche,html.perf-lite .ca
 .etoiles{display:flex;gap:2px} .etoiles button{font-size:22px;line-height:1;color:rgba(255,255,255,.2);transition:color .15s,transform .15s} .etoiles button.on{color:#fbbf24;text-shadow:0 0 8px rgba(251,191,36,.6)} .etoiles button:not(:disabled):active{transform:scale(1.2)}
 textarea.partage{width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border-radius:10px;border:1px solid var(--bd2);background:rgba(0,0,0,.35);color:#e2e8f0;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
 html.perf-lite .chandelle .fumee{animation:none!important}
+/* fenêtres : bouton retour « ‹ » à gauche de la croix ; recruter un compagnon */
+.retour-m{position:absolute;top:12px;right:50px;width:30px;height:30px;border-radius:50%;border:1px solid var(--bd2);display:grid;place-items:center;color:var(--or2);background:rgba(232,176,74,.08)} .retour-m[hidden]{display:none}
+.mtete:has(.retour-m:not([hidden])) h3{padding-right:84px}
+.recruter{grid-column:2;grid-row:1/3;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:99px;border:1px solid rgba(232,176,74,.55);background:linear-gradient(160deg,rgba(232,176,74,.16),rgba(232,176,74,.04));color:var(--or2);font:700 11px Inter;letter-spacing:.03em;box-shadow:0 0 14px -6px rgba(232,176,74,.7);transition:transform .15s}
+.recruter i{width:16px;height:16px} .recruter i svg{width:100%;height:100%} .recruter:active{transform:scale(.97)}
+.reg-carte.pnj{border-color:rgba(148,163,184,.25)} .cout-pnj{grid-column:1/-1;display:flex;align-items:center;gap:5px;font:700 11px Inter;color:var(--or)} .cout-pnj em{font-style:normal;font-weight:500;color:var(--dim)} .cout-pnj .ic-po{width:14px;height:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- v2.a3.39 PERF (Mode optimisé = html.perf-lite, préférence partagée avec le Coffre et le Clicker) :
    toutes les animations INFINIES décoratives coupées ; les animations d'action (dé, page, révélation) restent ---------- */
@@ -745,7 +751,7 @@ html.ciel-off *,html.ciel-off *::before,html.ciel-off *::after{animation-play-st
 </main>
 
 <!-- Éléments fixes : directement sous <body> -->
-<div class="modale" id="modale"><div class="mbox" id="mbox" role="dialog" aria-modal="true" aria-labelledby="f-titre"><div class="mtete"><h3 id="f-titre"></h3><button class="fermer" id="f-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="mcorps" id="f-corps"></div></div></div>
+<div class="modale" id="modale"><div class="mbox" id="mbox" role="dialog" aria-modal="true" aria-labelledby="f-titre"><div class="mtete"><h3 id="f-titre"></h3><button class="retour-m" id="f-retour" hidden aria-label="Revenir à la fenêtre précédente"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="fermer" id="f-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="mcorps" id="f-corps"></div></div></div>
 <div class="info-pop" id="info-pop" role="status"></div>
 <div class="stk" id="stk" aria-hidden="true"></div>
 <div class="de" id="de" aria-live="polite"></div>
