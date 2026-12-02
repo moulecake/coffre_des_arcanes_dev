@@ -50,12 +50,13 @@
   // S = { q: [jours Quotidien], f: [jours Fosse], deg, dj: {jour: dégâts}, env, recu, ill }
   const sVide = () => ({ q: [], f: [], deg: 0, dj: {}, env: 0, recu: false, ill: 0 });
   const fVide = () => ({ j: '', essais: 0, gagne: false, ratt: false, niv: -1 });
-  const vide = () => ({ antre: {}, butin: [], fosse: fVide(), trophees: {}, tropheeSem: {}, reg: { vus: {}, notes: {}, payes: {} } });   // fosse / trophees : La Fosse (fosse.js)
+  const vide = () => ({ antre: {}, butin: [], fosse: fVide(), trophees: {}, tropheeSem: {}, reg: { vus: {}, notes: {}, payes: {} }, fosseMax: -1, votes: { j: '', n: 0 } });   // fosse / trophees : La Fosse (fosse.js)
   function norm(X) {
     if (!X || typeof X !== 'object') return vide();
     if (!X.antre || typeof X.antre !== 'object' || Array.isArray(X.antre)) X.antre = {};
     if (!Array.isArray(X.butin)) X.butin = [];
     X.fosse = Object.assign(fVide(), X.fosse && typeof X.fosse === 'object' ? X.fosse : {});
+    if (typeof X.fosseMax !== 'number') X.fosseMax = -1; if (!X.votes || typeof X.votes !== 'object') X.votes = { j: '', n: 0 };
     if (!X.reg || typeof X.reg !== 'object') X.reg = {}; ['vus', 'notes', 'payes'].forEach(k => { if (!X.reg[k] || typeof X.reg[k] !== 'object') X.reg[k] = {}; });
     ['trophees', 'tropheeSem'].forEach(k => { if (!X[k] || typeof X[k] !== 'object' || Array.isArray(X[k])) X[k] = {}; });
     Object.keys(X.antre).forEach(k => { const s = Object.assign(sVide(), X.antre[k] || {});
@@ -82,6 +83,8 @@
     new Set([...Object.keys(L.trophees), ...Object.keys(C.trophees)]).forEach(k => { M.trophees[k] = Math.max(L.trophees[k] == null ? -1 : L.trophees[k], C.trophees[k] == null ? -1 : C.trophees[k]); });
     M.reg = { vus: Object.assign({}, C.reg.vus, L.reg.vus), notes: Object.assign({}, C.reg.notes, L.reg.notes), payes: {} };   // Registre : jamais deux fois le même paiement
     new Set([...Object.keys(L.reg.payes), ...Object.keys(C.reg.payes)]).forEach(j => { const a = L.reg.payes[j] || {}, b = C.reg.payes[j] || {}; M.reg.payes[j] = { fr: Math.max(a.fr || 0, b.fr || 0), po: Math.max(a.po || 0, b.po || 0) }; });
+    M.fosseMax = Math.max(L.fosseMax, C.fosseMax);   // niveaux débloqués : jamais perdus
+    M.votes = L.votes.j === C.votes.j ? { j: L.votes.j, n: Math.max(L.votes.n, C.votes.n) } : Object.assign({}, L.votes.j > C.votes.j ? L.votes : C.votes);
     M.tropheeSem = { archi: [L.tropheeSem.archi || '', C.tropheeSem.archi || ''].sort().pop() };
     const vu = new Set(); M.butin = [].concat(C.butin, L.butin).filter(x => x && x.k && !vu.has(x.k) && vu.add(x.k));
     return norm(M);

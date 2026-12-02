@@ -67,7 +67,7 @@ service cloud.firestore {
     function engCreeOk(uid, id) {
       let d = request.resource.data;
       return signedIn() && request.auth.uid != uid && d.par == request.auth.uid && id == request.auth.uid + '_' + d.jour
-        && d.keys().hasOnly(['par', 'jour', 'ts', 'niv', 'sem']) && d.jour is string && d.niv is int;
+        && d.keys().hasOnly(['par', 'jour', 'ts', 'niv', 'sem', 'ecart']) && d.jour is string && d.niv is int && (!('ecart' in d) || d.ecart is bool);
     }
     function engNoteOk() {
       return signedIn() && resource.data.par == request.auth.uid && !('note' in resource.data)

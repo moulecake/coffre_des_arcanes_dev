@@ -75,7 +75,9 @@ const FO = global.DjFosse, MO = global.QuetesMoteur;
   ok(p > 25 && FO.puissance(g) <= 26 && g.traits.has('feu') && FO.voile(f, 99) === f, 'Voile : ramené au plafond, traits gardés, rien sous le plafond'); }
 { const n = FO.pnj(1, 0); ok(FO.puissance(Object.assign({}, n.f)) < FO.NIVEAUX[1].plafond && n.trait, 'PNJ : sous le plafond, avec un trait'); }
 { const X = DF.vide(), j = '2026-12-08';
-  ok(!FO.entree(X, j, 2, 10).ok, 'entrée : Puissance minimale exigée');
+  ok(!FO.entree(X, j, 1, 99).ok && FO.entree(X, j, 1, 99).verrou, 'Adepte verrouillé tant que le Novice n’est pas vaincu');
+  ok(FO.entree(X, j, 0, 1).ok && FO.entree(X, j, 0, 1).avert, 'Novice ouvert à tous, avertissement si la Puissance est trop basse');
+  X.fosseMax = 3;
   let e = FO.entree(X, j, 1, 30); ok(e.ok && e.prix === 150 && e.rang === 0 && !e.entrainement, 'entrée : prix du niveau'); FO.entrer(X, j, 1);
   e = FO.entree(X, j, 3, 45); ok(e.ok && e.rang === 1, '2e entrée, autre niveau : compte dans les 3'); FO.entrer(X, j, 3); FO.entrer(X, j, 0);
   e = FO.entree(X, j, 2, 40); ok(e.ok && e.entrainement && e.prix === 0, 'après 3 entrées (tous niveaux) : entraînement gratuit'); FO.entrer(X, j, 2, true); ok(FO.journee(X, j).essais === 3, 'l’entraînement ne consomme rien');
@@ -124,6 +126,14 @@ const RG = require(path.join(ROOT, 'donjons/registre.js'));
 { const fp = { nom: 'Eliéta', ecoleNom: 'Divination', rang: 5, p: 42, eq: { main: 'obj-0001' }, besace: [], trait: 'lumiere', notes: { s: 9, n: 2 }, slots: { main: 'Main droite' } }, objs = { 'obj-0001': { nom: 'Soufflet', rarete: 'R' } };
   const d = RG.partage(fp, objs, true), t = RG.partage(fp, objs, false); ok(d.startsWith('```ansi') && d.includes('[') && !t.includes('') && t.includes('★ 4,5') && t.includes('Main droite'), 'partage : Discord (ANSI) et texte brut'); }
 ok(RG.trier([{ uid: 'a', p: 10, vu: LUN }, { uid: 'b', p: 40, vu: LUN }, { uid: 'c', p: 30, vu: LUN }], ['a'], 30, LUN).map(m => m.uid).join('') === 'acb', 'Registre : favoris d’abord, puis Puissance proche du conseil');
+
+// déblocage, écart, recrutement, votes
+{ const X = DF.vide(); FO.entrer(X, 'j', 0); FO.recompense(X, 'j', 0, 'gorge-brume', 'S'); ok(X.fosseMax === 0 && FO.entree(X, 'j2', 1, 30).ok && !FO.entree(X, 'j2', 2, 40).ok, 'vaincre le Novice débloque l’Adepte (et pas plus)');
+  ok(FO.ecart(0, 34) && !FO.ecart(0, 33) && FO.ecart(2, 60) && !FO.ecart(3, 500), 'écart : au-delà du plafond × 1,3 (jamais en Archimage)');
+  ok(!FO.recrutable(0, 46).ok && FO.recrutable(0, 25).ok && !FO.recrutable(3, 30).ok && FO.recrutable(3, 60).ok, 'recrutable : entre conseil − 10 et plafond × 1,3');
+  const V = DF.vide(); let po = 0; for (let k = 0; k < 8; k++) po += FO.voter(V, 'j'); ok(po === 30 && FO.voter(V, 'j2') === 5, 'votes : 5 PO, 6 payés par jour');
+  const L = DF.vide(), C = DF.vide(); L.fosseMax = 2; C.fosseMax = 1; ok(DF.fusion(L, C, null).fosseMax === 2, 'niveaux débloqués : jamais perdus à la fusion'); }
+{ const R = {}, fp = { sem: 'S', notes: { s: 0, n: 0 } }, g = RG.agreger(R, [{ id: 'e1', jour: 'j', sem: 'S', ecart: true, note: 5 }], fp, LUN); ok(g.fr === 0 && fp.allie === 1 && fp.notes.n === 0, 'écart : compté pour le mage, jamais payé ni noté'); }
 
 console.log(fails ? '✗ ' + fails + ' échec(s)' : '✓ Défis : tous les tests passent');
 process.exit(fails ? 1 : 0);

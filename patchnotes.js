@@ -7,7 +7,19 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.50', name: 'Recruter un compagnon', date: '2026-12-02',
+    v: '2.a3.51', name: 'La Fosse se mérite', date: '2026-12-02',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚔️ La Fosse', items: [
+        '**Niveaux à débloquer** : vaincre un niveau ouvre le suivant (Novice → Adepte → Maître → Archimage). Un avertissement prévient si votre Puissance est bien en dessous de celle conseillée.',
+        '**Compagnons à votre mesure** : seuls les mages dont la Puissance convient au niveau peuvent être recrutés (les autres sont grisés, avec la raison).',
+        '**Trop fort pour le niveau ?** Vous pouvez y aller, mais vos compagnons mages ne seront ni payés ni notés.',
+        '**Notez vos compagnons** : +5 PO par note (6 notes payées par jour). En sortant sans avoir noté, la Fosse vous le rappelle. Le nombre de votes s’affiche à côté de la note.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.50', fold: true, name: 'Recruter un compagnon', date: '2026-12-02',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🛠️ La Fosse, plus claire', items: [

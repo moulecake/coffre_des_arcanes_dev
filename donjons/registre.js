@@ -43,9 +43,10 @@
     const sem = fp.sem, gains = { fr: 0, po: 0 }; R.vus = R.vus || {}; R.payes = R.payes || {}; R.notes = R.notes || {};
     engs.forEach(e => {
       if (!R.vus[e.id]) { R.vus[e.id] = 1; fp.allie = (fp.allie || 0) + 1; if (e.sem === sem) fp.semN = (fp.semN || 0) + 1;
+        if (e.ecart) return;   // engagement en « écart » (meneur trop fort pour le niveau) : compté, mais jamais payé ni noté
         const P = R.payes[e.jour] = R.payes[e.jour] || { fr: 0, po: 0 };
         if (!P.fr) { P.fr = 1; gains.fr++; } else { const po = Math.min(PO_ENGAGEMENT, PO_JOUR_MAX - P.po); if (po > 0) { P.po += po; gains.po += po; } } }
-      if (e.note >= 1 && e.note <= 5 && !R.notes[e.id]) { R.notes[e.id] = 1;
+      if (!e.ecart && e.note >= 1 && e.note <= 5 && !R.notes[e.id]) { R.notes[e.id] = 1;
         fp.notes = { s: ((fp.notes && fp.notes.s) || 0) + e.note, n: ((fp.notes && fp.notes.n) || 0) + 1 };
         fp.notesEq = { s: ((fp.notesEq && fp.notesEq.s) || 0) + e.note, n: ((fp.notesEq && fp.notesEq.n) || 0) + 1 };
         if (ecart(fp)) { fp.nDepuis = (fp.nDepuis || 0) + 1; if (fp.nDepuis >= NOTES_POUR_EFFACER) { fp.pNotes = fp.p; fp.nDepuis = 0; } } else if (!fp.pNotes) fp.pNotes = fp.p; }
@@ -85,7 +86,7 @@
     const q = root.query(root.collection(root.db, col()), root.where('sem', '==', sem), root.limit(60)), r = await root.getDocs(q);
     return r.docs.map(d => Object.assign({ uid: d.id }, d.data()));
   }
-  async function engager(uid, par, jour, niv, sem) { await root.setDoc(root.doc(root.db, col(), uid, 'eng', par + '_' + jour), { par, jour, ts: Date.now(), niv, sem }); }
+  async function engager(uid, par, jour, niv, sem, ecart) { await root.setDoc(root.doc(root.db, col(), uid, 'eng', par + '_' + jour), { par, jour, ts: Date.now(), niv, sem, ecart: !!ecart }); }
   async function noter(uid, par, jour, note) { await root.setDoc(root.doc(root.db, col(), uid, 'eng', par + '_' + jour), { note }, { merge: true }); }
   async function mesEngagements(uid, depuis) {
     const q = root.query(root.collection(root.db, col(), uid, 'eng'), root.where('jour', '>=', depuis), root.limit(200)), r = await root.getDocs(q);
