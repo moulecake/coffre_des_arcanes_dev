@@ -90,9 +90,10 @@
     this.eq = membres.map((m, i) => Object.assign({ i, pv: m.f.pvMax, pvMax: m.f.pvMax, ko: false, spe: true, garde: null, ordre: null, fioles: m.joueur ? 0 : 1,
       kiki: { deg: 0, prot: 0, traits: 0, soin: 0 } }, m));
     this.soinsUtilises = new Set();
-    const init = (bonus) => 1 + Math.floor(this.rng() * 20) + bonus;
-    const L = this.eq.map(m => ({ k: m.i, v: init(Math.floor((m.f.jds || 0) / 2)) + (m.joueur ? 0.5 : 0) })).concat([{ k: 'B', v: init(Math.floor(boss.atq / 2)) }]);
-    this.ordre = L.sort((a, b) => b.v - a.v).map(x => x.k); this.pos = -1; this.attente = false; this.ordreDonne = false;
+    // INITIATIVE : chacun lance un d20 + bonus (½ JdS ; le boss : ½ ATQ) ; jets gardés pour l'ouverture du combat
+    const jet = (k, bonus) => { const d = 1 + Math.floor(this.rng() * 20); return { k, d, bonus, total: d + bonus }; };
+    this.jets = this.eq.map(m => jet(m.i, Math.floor((m.f.jds || 0) / 2))).concat([jet('B', Math.floor(boss.atq / 2))]);
+    this.ordre = this.jets.slice().sort((a, b) => b.total - a.total || (a.k === 0 ? -1 : b.k === 0 ? 1 : 0)).map(x => x.k); this.pos = -1; this.attente = false; this.ordreDonne = false;
     this.annonce = this.choisir();
   }
   const P = Combat.prototype;
@@ -112,7 +113,9 @@
   // une attaque d'un membre sur le boss
   P.frapper = function (m, special) {
     const b = this.boss; if (b.pv <= 0 || m.ko) return;
-    const faible = b.faiblesse.some(t => m.f.traits.has(t)), av = faible || special, ds = !!this.desav[m.i] || this.brume(m); this.desav[m.i] = false;
+    const tf = b.faiblesse.find(t => m.f.traits.has(t)), faible = !!tf, av = faible || special, sonne = !!this.desav[m.i], brume = this.brume(m), ds = sonne || brume; this.desav[m.i] = false;
+    const raisons = [].concat(faible ? ['point faible « ' + (({ lumiere: 'lumière', detection: 'détection', elementaire: 'élémentaire', electricite: 'électricité' })[tf] || String(tf).replace(/_/g, ' ')) + ' »'] : [], special ? ['attaque spéciale'] : []), contre = [].concat(sonne ? ['sonné par le souffle'] : [], brume ? ['brume'] : []);
+    const mod = av && ds ? ' (avantage et désavantage s’annulent : ' + raisons.concat(contre).join(', ') + ')' : av ? ' (avantage : ' + raisons.join(', ') + ')' : ds ? ' (désavantage : ' + contre.join(', ') + ')' : '';
     const def = b.def + (this.mecaActive('carapace') ? 2 : 0), r = M.d20(this.rng, av, ds), touche = r.d === 20 || (r.d !== 1 && r.d + m.f.atq >= def);
     let deg = 0;
     if (touche) { let de = faible ? M.plusUnDe(m.f.de) : m.f.de; if (special) { de = M.plusUnDe(de); if (faible) de = M.plusUnDe(de); }
@@ -120,7 +123,7 @@
       b.pv = Math.max(0, b.pv - deg); m.kiki.deg += deg; }
     if (special) m.kiki.traits++;
     this.emit({ t: 'att', src: m.i, cib: 'B', des: r.des, d: r.d, mode: r.mode, atq: m.f.atq, total: r.d + m.f.atq, def, touche, deg, crit: r.d === 20, special, faible,
-      txt: (m.joueur ? 'Vous ' + (special ? 'lancez votre attaque spéciale' : 'frappez') : nomCourt(m) + (special ? ' lance son attaque spéciale' : ' frappe')) + (touche ? ' : −' + deg + ' PV' + (r.d === 20 ? ' (critique !)' : '') + (faible ? ' · point faible !' : '') : ' : raté.') });
+      txt: (m.joueur ? 'Vous ' + (special ? 'lancez votre attaque spéciale' : 'frappez') : nomCourt(m) + (special ? ' lance son attaque spéciale' : ' frappe')) + mod + (touche ? ' : −' + deg + ' PV' + (r.d === 20 ? ' (critique !)' : '') + (faible ? ' · point faible !' : '') : ' : raté.') });
     this.phases();
   };
   P.phases = function () {
@@ -165,7 +168,8 @@
   // début du tour d'un membre : sa garde tombe, son attaque spéciale peut se recharger (6 au d6)
   P.debutTour = function (m) {
     m.garde = null; this.emit({ t: 'tour', qui: m.i, txt: '' });
-    if (!m.spe) { const d = 1 + Math.floor(this.rng() * 6); if (d === 6) { m.spe = true; this.emit({ t: 'recharge', src: m.i, d, txt: (m.joueur ? 'Votre' : 'L’') + ' attaque spéciale ' + (m.joueur ? '' : 'de ' + nomCourt(m) + ' ') + 'est rechargée (6 au d6) !' }); } }
+    if (!m.spe) { const d = 1 + Math.floor(this.rng() * 6), ok = d === 6; if (ok) m.spe = true;   // recharge de l'attaque spéciale : un d6, seulement sur un 6
+      this.emit({ t: 'd6', src: m.i, d, ok, txt: (m.joueur ? 'Vous lancez' : nomCourt(m) + ' lance') + ' le d6 de recharge : ' + d + (ok ? ' — attaque spéciale rechargée !' : ' — pas encore.') }); }
   };
   // stratégie d'un allié (et du joueur en simulation)
   P.strategie = function (m) {
@@ -209,7 +213,7 @@
     }
     return this.evts.splice(0);
   };
-  P.demarrer = function () { this.emit({ t: 'annonce', a: Object.assign({}, this.annonce), txt: 'Le combat commence. ' + this.texteAnnonce() }); return this.avancer(); };
+  P.demarrer = function () { this.emit({ t: 'init', jets: this.jets.map(j => Object.assign({}, j)), txt: 'Initiative : ' + this.ordre.map(k => k === 'B' ? this.boss.nom : this.eq[k].joueur ? 'vous' : nomCourt(this.eq[k])).join(', puis ') + '.' }); this.emit({ t: 'annonce', a: Object.assign({}, this.annonce), txt: this.texteAnnonce() }); return this.avancer(); };
   // action du joueur : { type: 'attaquer' | 'proteger' | 'soigner' | 'special', cible } → évènements jusqu'à son prochain tour (ou null si impossible)
   P.jouer = function (act) {
     const moi = this.eq[0]; if (this.fin || !this.attente || !this.possible(moi, act)) return null;

@@ -625,6 +625,21 @@ button.membre{width:100%;text-align:left;cursor:pointer} .membre.cible{border-co
 .dialogue-f .texte{font-size:13.5px;line-height:1.55;min-height:2.6em}
 .f-act.ordre{border-color:rgba(134,239,172,.35)} .f-act.ordre b{color:#bbf7d0} .f-actions .large{grid-column:1/-1}
 html.perf-lite .fosse-cr.agit,html.perf-lite .fosse-cr.touche,html.perf-lite .carte-f.touche{animation:none!important}
+/* ---------- Fosse v3 : rythme visual novel, début du combat, contrôles (2026-12-02) ---------- */
+.debut-ban{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle,rgba(0,0,0,.5),rgba(0,0,0,.88));animation:banniere2 .6s ease both}
+.debut-ban b{font:900 24px Cinzel,serif;color:#fde68a;letter-spacing:.1em;text-shadow:0 0 18px rgba(253,230,138,.5)}
+.debut-ban .jets{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 10px}
+.debut-ban .jets span{display:flex;flex-direction:column;align-items:center;min-width:64px;padding:6px 8px;border-radius:10px;border:1px solid var(--bd2);background:rgba(10,14,26,.85);font:600 11px Inter;color:#e2e8f0;animation:jetIn .5s ease both}
+.debut-ban .jets span:nth-child(2){animation-delay:.25s}.debut-ban .jets span:nth-child(3){animation-delay:.5s}.debut-ban .jets span:nth-child(4){animation-delay:.75s}
+.debut-ban .jets em{font:900 20px Cinzel,serif;font-style:normal;color:var(--or2)} .debut-ban .jets small{font-size:9.5px;color:var(--dim)} .debut-ban .jets .boss{border-color:rgba(239,68,68,.6)} .debut-ban .jets .boss em{color:#fca5a5} .debut-ban .jets .moi{border-color:rgba(232,176,74,.6)}
+@keyframes banniere2{from{opacity:0}} @keyframes jetIn{from{opacity:0;transform:translateY(8px) scale(.9)}}
+.ctrl-f{display:flex;justify-content:space-between;gap:6px;margin:10px 0 0} .ctrl-f .btn.off{opacity:.45;text-decoration:line-through}
+.dialogue-f{cursor:pointer} .dialogue-f .texte{white-space:pre-line} .suite-f{margin-top:6px;text-align:right;font:700 10px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--or2);animation:lum 1.6s ease-in-out infinite}
+.f-act.centre{align-items:center;text-align:center}
+.flottant{font-size:26px;animation-duration:1.8s} .carte-f .flottant{font-size:20px;top:-6px} @keyframes flotte{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}30%{transform:translate(-50%,-4px) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+.fosse-cr.agit{animation-duration:.8s} .fosse-cr.touche,.carte-f.touche{animation-duration:.7s}
+.fosse.rapide .fosse-cr,.fosse.rapide .carte-f,.fosse.rapide .phase-ban,.fosse.rapide .debut-ban,.fosse.rapide .debut-ban .jets span{animation:none!important} .fosse.rapide .flottant{animation-duration:.6s}
+.d6{width:96px;height:96px} .de.lance:not(.fini) .d6{animation:d6roule .9s ease-out} @keyframes d6roule{0%{transform:translateY(-40px) rotate(-200deg)}60%{transform:translateY(6px) rotate(20deg)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- v2.a3.39 PERF (Mode optimisé = html.perf-lite, préférence partagée avec le Coffre et le Clicker) :
    toutes les animations INFINIES décoratives coupées ; les animations d'action (dé, page, révélation) restent ---------- */
