@@ -27,7 +27,7 @@
   function vide(now) {
     return { v: V, ts: now || 0, rev: 0, eq: {}, besace: [], sets: [], lk: {}, po: 0, tp: 0, fioles: 0, appeaux: 0, appeauArme: null, deCouleur: 'neutre',
       best: {}, cd: {}, cdRed: {}, record: 0, jour: { d: '', essais: 0, quotidien: false }, fr: { earned: 0 }, tutoFait: false, st: {},
-      cmd: { j: '', liste: [], relance: 0, s: '', hebdo: null }, defis: { antre: {}, butin: [] } };   // defis : DjDefis (donjons/defis.js, chargé AVANT data.js)
+      cmd: { j: '', liste: [], relance: 0, s: '', hebdo: null }, defis: { antre: {}, butin: [] }, pano: {}, cat: 'donjon' };   // pano/cat : dernier équipement porté par catégorie (Donjon, Fosse, Arène)   // defis : DjDefis (donjons/defis.js, chargé AVANT data.js)
   }
   // remet d'aplomb un état lu (ancien format, champ manquant, JSON abîmé) sans jamais perdre de progression
   function norm(D) {
