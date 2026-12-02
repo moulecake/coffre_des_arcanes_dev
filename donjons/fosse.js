@@ -238,26 +238,30 @@
   // ---- entrée, récompenses (état : D.defis.fosse = { j, essais, gagne, ratt } ; D.defis.trophees = { bossId: niveau max } ) ----
   function journee(X, jour) { const F = X.fosse = X.fosse && X.fosse.j === jour ? X.fosse : { j: jour, essais: 0, gagne: false, ratt: false, niv: -1 }; return F; }
   // peut-on entrer ? renvoie { ok, prix, raison, rattrapage }
+  // ENTRÉES : 3 par jour, TOUTES difficultés confondues ; gains DÉGRESSIFS (dès la 2e, le coût des étudiants n'est plus remboursé :
+  // une entrée avec des PNJ n'est rentable que la 1re fois → on joue avec de vrais mages). Une défaite consomme l'entrée.
+  // Une fois les 3 entrées utilisées : ENTRAÎNEMENT (illusion, gratuite, sans aucune récompense) pour tester ses équipements.
+  const ENTREES = 3, DEGRESSIF = [{ k: 1.25, pnj: true, fr: 1 }, { k: 1.2, pnj: false, fr: 0.5 }, { k: 1.05, pnj: false, fr: 0 }];
   function entree(X, jour, n, p) {
     const F = journee(X, jour), N = NIVEAUX[n];
     if (p < N.pmin) return { ok: false, raison: 'Puissance ' + p + ' : il faut au moins ' + N.pmin + ' pour le niveau ' + N.nom + '.' };
-    if (F.essais === 0) return { ok: true, prix: N.prix };
-    if (F.essais === 1 && !F.gagne && !F.ratt && n < 3) return { ok: true, prix: N.prix * RATTRAPAGE, rattrapage: true };
-    return { ok: false, raison: F.gagne ? 'Le boss du jour est vaincu : revenez demain.' : 'Plus d’entrée aujourd’hui : revenez demain.' };
+    if (F.essais < ENTREES) return { ok: true, prix: N.prix, rang: F.essais };
+    return { ok: true, prix: 0, entrainement: true };
   }
-  function entrer(X, jour, n, rattrapage) { const F = journee(X, jour); F.essais++; if (rattrapage) F.ratt = true; F.niv = n; }
-  // gain de PO : (entrée + étudiants) × 1,25 + une part aléatoire selon le niveau (Novice +5 à +30 … Archimage +50 à +300)
+  function entrer(X, jour, n, entrainement) { const F = journee(X, jour); if (!entrainement) F.essais++; F.niv = n; }
+  // gain de PO de la k-ième entrée du jour (0, 1, 2) : base × coefficient + une part aléatoire selon le niveau
   const ALEA_PO = [[5, 30], [10, 60], [20, 120], [50, 300]];
-  const gainPO = (n, pnj) => { const b = Math.round((NIVEAUX[n].prix + (pnj || 0)) * 1.25); return [b + ALEA_PO[n][0], b + ALEA_PO[n][1]]; };
-  function recompense(X, jour, n, bossId, semaine, rng, pnj) {
-    const F = journee(X, jour), N = NIVEAUX[n]; F.gagne = true;
+  const gainPO = (n, pnj, k) => { const d = DEGRESSIF[Math.min(2, k || 0)], b = Math.round((NIVEAUX[n].prix + (d.pnj ? (pnj || 0) : 0)) * d.k); return [b + ALEA_PO[n][0], b + ALEA_PO[n][1]]; };
+  const gainFr = (n, k) => Math.floor(NIVEAUX[n].fr * DEGRESSIF[Math.min(2, k || 0)].fr);
+  function recompense(X, jour, n, bossId, semaine, rng, pnj, k) {
+    const F = journee(X, jour); F.gagne = true;
     const T = X.trophees = X.trophees || {}, TS = X.tropheeSem = X.tropheeSem || {};
     let trophee = false;
     if (n === 3 && TS.archi !== semaine) { trophee = true; TS.archi = semaine; } else if (n === 2 && (rng || Math.random)() < CHANCE_TROPHEE_MAITRE) trophee = true;
     if (trophee && (T[bossId] == null || T[bossId] < n)) T[bossId] = n; else if (trophee && T[bossId] >= n) trophee = 'deja';
-    const [a, b] = gainPO(n, pnj); return { po: a + Math.floor((rng || Math.random)() * (b - a + 1)), fr: N.fr, trophee };
+    const [a, b] = gainPO(n, pnj, k); return { po: a + Math.floor((rng || Math.random)() * (b - a + 1)), fr: gainFr(n, k), trophee };
   }
 
-  root.DjFosse = { gainPO, NIVEAUX, BOSS_FOSSE, MECA, GAIN_PO, RATTRAPAGE, puissance, voile, pnj, prixPnj, pool, creature, duJour, bossDe, Combat, journee, entree, entrer, recompense };
+  root.DjFosse = { ENTREES, gainPO, gainFr, NIVEAUX, BOSS_FOSSE, MECA, GAIN_PO, RATTRAPAGE, puissance, voile, pnj, prixPnj, pool, creature, duJour, bossDe, Combat, journee, entree, entrer, recompense };
   if (typeof module !== 'undefined') module.exports = root.DjFosse;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -76,10 +76,12 @@ const FO = global.DjFosse, MO = global.QuetesMoteur;
 { const n = FO.pnj(1, 0); ok(FO.puissance(Object.assign({}, n.f)) < FO.NIVEAUX[1].plafond && n.trait, 'PNJ : sous le plafond, avec un trait'); }
 { const X = DF.vide(), j = '2026-12-08';
   ok(!FO.entree(X, j, 2, 10).ok, 'entrée : Puissance minimale exigée');
-  let e = FO.entree(X, j, 1, 30); ok(e.ok && e.prix === 150 && !e.rattrapage, 'entrée : prix du niveau'); FO.entrer(X, j, 1);
-  e = FO.entree(X, j, 1, 30); ok(e.ok && e.rattrapage && e.prix === 300, 'rattrapage après défaite : ×2'); FO.entrer(X, j, 1, true);
-  ok(!FO.entree(X, j, 1, 30).ok, 'pas de 3e entrée');
-  const Y = DF.vide(); FO.entrer(Y, j, 0); FO.recompense(Y, j, 0, 'gorge-brume', '2026-12-07'); ok(!FO.entree(Y, j, 0, 30).ok, 'victoire : plus d’entrée le même jour');
+  let e = FO.entree(X, j, 1, 30); ok(e.ok && e.prix === 150 && e.rang === 0 && !e.entrainement, 'entrée : prix du niveau'); FO.entrer(X, j, 1);
+  e = FO.entree(X, j, 3, 45); ok(e.ok && e.rang === 1, '2e entrée, autre niveau : compte dans les 3'); FO.entrer(X, j, 3); FO.entrer(X, j, 0);
+  e = FO.entree(X, j, 2, 40); ok(e.ok && e.entrainement && e.prix === 0, 'après 3 entrées (tous niveaux) : entraînement gratuit'); FO.entrer(X, j, 2, true); ok(FO.journee(X, j).essais === 3, 'l’entraînement ne consomme rien');
+  const g1 = FO.gainPO(2, 240, 0), g2 = FO.gainPO(2, 240, 1), g3 = FO.gainPO(2, 240, 2);
+  ok(g1[0] > 640 && g2[1] < 640 && g3[1] < g2[1] && FO.gainFr(2, 0) === 3 && FO.gainFr(2, 1) === 1 && FO.gainFr(2, 2) === 0, 'gains dégressifs : avec des étudiants, seule la 1re entrée est rentable');
+  const Y = DF.vide();
   ok(FO.entree(Y, '2026-12-09', 0, 30).ok, 'nouveau jour : nouvelle entrée'); }
 { const X = DF.vide(), r1 = FO.recompense(X, 'j', 3, 'gorge-brume', 'S1'), r2 = FO.recompense(X, 'j2', 3, 'gorge-brume', 'S1');
   ok(r1.trophee === true && X.trophees['gorge-brume'] === 3 && r2.trophee === false && r1.po >= 1300 && r1.po <= 1550 && r1.fr === 3, 'Archimage : trophée à la 1re victoire de la semaine, PO = entrée × 1,25 + aléa'); }
