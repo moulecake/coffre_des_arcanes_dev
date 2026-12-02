@@ -1071,9 +1071,9 @@
       + '<button class="cta" data-f-entrer' + (e.ok && !f.erreurs.length && etat().po >= cout && (e.entrainement || RG && RG.inscrit(reg.ma, semF())) ? '' : ' disabled') + '>' + (e.entrainement ? '(Illusion) Entraînement infini · pas de gain' : e.ok ? 'Entrer · ' + cout + ' PO' : 'Fosse fermée') + '</button>'
       + '<p class="erreur">' + esc(!e.ok ? e.raison : f.erreurs.length ? 'Fiche invalide : ' + f.erreurs[0] : etat().po < cout ? 'Il vous manque ' + (cout - etat().po) + ' PO.' : '') + '</p>'
       + (() => {   // gains : barrés à l'entraînement ; « +1 jour pour l'Antre » seulement à la 1re entrée du jour
-        const tr = !!e.entrainement, rg = tr ? 0 : e.rang || 0, g = FO.gainPO(fosseNiv, coutPnj(fosseNiv), rg), fr = FO.gainFr(fosseNiv, rg), x = c => c + (tr ? ' barre' : '');
+        const tr = !!e.entrainement, rg = tr ? 0 : e.rang || 0, g = FO.gainPO(fosseNiv, coutPnj(fosseNiv), rg), fr = FO.gainFr(fosseNiv, rg), x = c => c + (tr ? ' raye' : '');
         return '<span class="lbl-m">Si vous gagnez</span><div class="infos">' + bulle('+' + g[0] + ' à ' + g[1] + ' PO', x('or'), 'po', OR) + (fr || tr ? bulle('+' + (fr || FO.gainFr(fosseNiv, 0)) + ' fragment' + ((fr || FO.gainFr(fosseNiv, 0)) > 1 ? 's' : ''), x('cy'), 'fragment', '#22d3ee') : '')
-          + (fosseNiv === 3 ? bulle('trophée assuré (1re victoire de la semaine)', x('vio')) : fosseNiv === 2 ? bulle('parfois un trophée', x('vio')) : '') + bulle('+1 jour pour la relique de l’Antre', 'ko' + (tr || rg > 0 ? ' barre' : '')) + '</div>'
+          + (fosseNiv === 3 ? bulle('trophée assuré (1re victoire de la semaine)', x('vio')) : fosseNiv === 2 ? bulle('parfois un trophée', x('vio')) : '') + bulle('+1 jour pour la relique de l’Antre', 'ko' + (tr || rg > 0 ? ' raye' : '')) + '</div>'
           + '<div class="infos">' + bulle(tr ? 'Égide offerte (illusion)' : 'Égide : aucune recharge d’objet', 'vio') + (rg > 0 && !tr ? bulle('gains réduits (entrée ' + (rg + 1) + ')', 'ko') : '') + '</div>';
       })()
       + (troph.length ? '<span class="lbl-m">Trophées</span><div class="trophees">' + troph.map(k => tropheeHtml(k, T[k])).join('') + '</div>' : '')
