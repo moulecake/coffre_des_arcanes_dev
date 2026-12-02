@@ -984,7 +984,7 @@
     // porte de l'Antre : elle perd sa couleur du haut vers le bas à mesure que le Fléau est blessé (voile « saturation », une seule transformation)
     const ea = DF.etat(antre.doc, antre.prec, Date.now(), ctxDefis()), pa = Math.floor(ea.pct * 100);
     const porte = k => '<button class="porte ciel-' + k + (defisSel === k ? ' on' : '') + (k === 'antre' && ea.tombe ? ' terrasse' : '') + '" data-defi="' + k + '">' + G.decor(k, TEINTE_DEFI[k])
-      + (k === 'antre' ? '<i class="usure" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i><i class="usure voile" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i>' + (ea.tombe || !pa ? '' : '<i class="front" style="top:' + (ea.pct * 100).toFixed(1) + '%"></i>') + '<span class="vtag blesse">' + (ea.tombe ? 'terrassé' : pa + ' %') + '</span>' : k === 'fosse' && FO ? '<span class="vtag' + (fosseJour().gagne ? ' fait">vaincu' : '">' + (fosseJour().essais ? 'tentée' : 'ouverte')) + '</span>' : '<span class="vtag scel">bientôt</span>')
+      + (k === 'antre' ? '<i class="usure" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i><i class="usure voile" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i>' + (ea.tombe || !pa ? '' : '<i class="front" style="top:' + (ea.pct * 100).toFixed(1) + '%"></i>') + '<span class="vtag blesse">' + (ea.tombe ? 'terrassé' : pa + ' %') + '</span>' : k === 'fosse' && FO ? '<span class="vtag' + (fosseJour().essais >= FO.ENTREES ? ' fait">entraînement' : '">' + (FO.ENTREES - fosseJour().essais) + ' entrée' + (FO.ENTREES - fosseJour().essais > 1 ? 's' : '')) + '</span>' : '<span class="vtag scel">bientôt</span>')
       + '<b>' + PORTES_DEFIS[k][0] + '</b><span>' + PORTES_DEFIS[k][1] + '</span></button>';
     el.innerHTML = '<div class="portes defis">' + porte('fosse') + porte('antre') + '<div class="sep-joutes" aria-hidden="true"><i></i><span>⟡ Joutes ⟡</span><i></i></div>' + porte('arene') + '</div>'
       + pane;
@@ -1035,19 +1035,19 @@
     + [0, 90, 180, 270].map(a => '<path d="M50 1.5 l2 4 -2 2.6 -2 -2.6 z" fill="' + c + '" fill-opacity=".8" transform="rotate(' + a + ' 50 50)"/>').join('') + '</svg>';
   // =====================================================================
   // LA FOSSE (Défis, phase 3a) — boss du jour en équipe de 3 : vous + 2 alliés (étudiants soudoyés ; le Registre de la Tour viendra en 3b).
-  // Entrée payée = Égide (aucune recharge d'objet). 1 entrée par jour, + 1 rattrapage (×2) après une défaite. Combat : fosse.js (DjFosse).
+  // Entrée payée = Égide (aucune recharge d'objet). 3 entrées par jour (tous niveaux), gains dégressifs, puis entraînement gratuit sans récompense. Combat : fosse.js (DjFosse).
   // =====================================================================
   const FO = window.DjFosse;
   let fosseNiv = 0, fossePnj = [0, 1], fosse = null;   // fosse = { c: Combat, n, prix, sous } pendant le combat (non sauvegardé : quitter = défaite)
   // entrée possible ? (testeurs du PTU : sans limite par jour, mais la Puissance minimale et le prix restent)
-  const entreeF = (jour, n, p) => { const e = FO.entree(etat().defis, jour, n, p); return !e.ok && illimite() && p >= FO.NIVEAUX[n].pmin ? { ok: true, prix: FO.NIVEAUX[n].prix, test: true } : e; };
+  const entreeF = (jour, n, p) => { const e = FO.entree(etat().defis, jour, n, p); return e.entrainement && illimite() ? { ok: true, prix: FO.NIVEAUX[n].prix, rang: 2, test: true } : e; };   // testeurs PTU : vraies entrées sans limite
   const fosseJour = () => FO.journee(etat().defis, DJ.jourCle(Date.now()));
   const portraitBoss = (id, col) => { const c = FO.creature(id); return (G.FLEAU[id] || G.FAM[c && c.famille] || G.INCONNU)(col); };
   function paneFosse() {
     if (fosse) return combatFosse();
     if ((etat().cat || 'donjon') !== 'fosse') changerCat('fosse');
     const jour = DJ.jourCle(Date.now()), dj = FO.duJour(jour, ctxDefis().chapitre), c = FO.creature(dj.id), f = fiche(), p = FO.puissance(f), F = fosseJour();
-    const N = FO.NIVEAUX[fosseNiv], e = entreeF(jour, fosseNiv, p), allies = fossePnj.map((k, i) => FO.pnj(fosseNiv, k)), cout = e.ok ? e.prix + fossePnj.reduce((x) => x + FO.prixPnj(fosseNiv), 0) : 0;
+    const N = FO.NIVEAUX[fosseNiv], e = entreeF(jour, fosseNiv, p), allies = fossePnj.map((k, i) => FO.pnj(fosseNiv, k)), cout = e.ok && !e.entrainement ? e.prix + 2 * FO.prixPnj(fosseNiv) : 0;
     const niv = FO.NIVEAUX.map((x, n) => '<button class="niv' + (n === fosseNiv ? ' on' : '') + (p < x.pmin ? ' bloque' : '') + '" data-fniv="' + n + '"><b>' + x.nom + '</b><small>' + x.prix + ' PO · conseillé ' + x.conseil + '</small></button>').join('');
     const T = etat().defis.trophees || {}, troph = Object.keys(T).filter(k => T[k] >= 0);
     return '<article class="pane defi-pane fosse">'
@@ -1060,11 +1060,11 @@
       + '<span class="lbl-m">Votre équipe</span><div class="equipe">' + membreHtml({ nom: 'Vous', f, joueur: true }, p)
       + allies.map((a, i) => membreHtml(a, FO.puissance(a.f), i)).join('') + '</div>'
       + '<p class="dim sm" style="margin:6px 0 10px">Le Registre de la Tour (engager le mage d’un autre joueur) ouvrira bientôt. Pour l’instant, deux étudiants se laissent soudoyer (' + FO.prixPnj(fosseNiv) + ' PO chacun).</p>'
-      + '<button class="cta" data-f-entrer' + (e.ok && !f.erreurs.length && etat().po >= cout ? '' : ' disabled') + '>' + (e.ok ? (e.rattrapage ? 'Seconde chance · ' : 'Descendre · ') + cout + ' PO' : 'Fosse fermée') + '</button>'
+      + '<button class="cta" data-f-entrer' + (e.ok && !f.erreurs.length && etat().po >= cout ? '' : ' disabled') + '>' + (e.entrainement ? 'S’entraîner (illusion) · gratuit' : e.ok ? 'Descendre · ' + cout + ' PO' : 'Fosse fermée') + '</button>'
       + '<p class="erreur">' + esc(!e.ok ? e.raison : f.erreurs.length ? 'Fiche invalide : ' + f.erreurs[0] : etat().po < cout ? 'Il vous manque ' + (cout - etat().po) + ' PO.' : '') + '</p>'
-      + '<span class="lbl-m">Si vous gagnez</span><div class="infos">' + bulle('+' + FO.gainPO(fosseNiv, 2 * FO.prixPnj(fosseNiv))[0] + ' à ' + FO.gainPO(fosseNiv, 2 * FO.prixPnj(fosseNiv))[1] + ' PO', 'or', 'po', OR) + bulle('+' + N.fr + ' fragment' + (N.fr > 1 ? 's' : ''), 'cy', 'fragment', '#22d3ee')
+      + '<span class="lbl-m">Si vous gagnez</span><div class="infos">' + (e.entrainement ? bulle('entraînement : aucune récompense', 'vio') : bulle('+' + FO.gainPO(fosseNiv, 2 * FO.prixPnj(fosseNiv), e.rang)[0] + ' à ' + FO.gainPO(fosseNiv, 2 * FO.prixPnj(fosseNiv), e.rang)[1] + ' PO', 'or', 'po', OR) + (FO.gainFr(fosseNiv, e.rang) ? bulle('+' + FO.gainFr(fosseNiv, e.rang) + ' fragment' + (FO.gainFr(fosseNiv, e.rang) > 1 ? 's' : ''), 'cy', 'fragment', '#22d3ee') : ''))
       + (fosseNiv === 3 ? bulle('trophée assuré (1re victoire de la semaine)', 'vio') : fosseNiv === 2 ? bulle('parfois un trophée', 'vio') : '') + bulle('+1 jour pour la relique de l’Antre', 'ko') + '</div>'
-      + '<div class="infos">' + bulle('Égide : aucune recharge d’objet', 'vio') + (fosseNiv < 3 ? bulle('défaite : seconde chance (×2)', '') : bulle('Archimage : pas de seconde chance', 'ko')) + '</div>'
+      + '<div class="infos">' + bulle('Égide : aucune recharge d’objet', 'vio') + bulle(e.entrainement ? 'vos 3 entrées du jour sont utilisées' : 'entrée ' + (e.rang + 1) + ' / ' + FO.ENTREES + ' du jour' + (e.rang ? ' · gains réduits' : ''), e.rang ? 'ko' : '') + bulle('3 entrées par jour, tous niveaux confondus', '') + '</div>'
       + (troph.length ? '<span class="lbl-m">Trophées</span><div class="trophees">' + troph.map(k => tropheeHtml(k, T[k])).join('') + '</div>' : '')
       + '</article>';
   }
@@ -1082,16 +1082,16 @@
   }
   function entrerFosse() {
     const jour = DJ.jourCle(Date.now()), f = fiche(), p = FO.puissance(f), e = entreeF(jour, fosseNiv, p); if (!e.ok || f.erreurs.length) return;
-    const cout = e.prix + 2 * FO.prixPnj(fosseNiv); if (etat().po < cout) return;
+    const cout = e.entrainement ? 0 : e.prix + 2 * FO.prixPnj(fosseNiv); if (etat().po < cout) return;
     const dj = FO.duJour(jour, ctxDefis().chapitre), cb = FO.creature(dj.id), N = FO.NIVEAUX[fosseNiv];
     ouvrir('Descendre dans la Fosse', '<div class="f-recap"><div class="fleau-portrait petit"><div class="halo"></div><div class="fleau-gly">' + portraitBoss(dj.id, '#f97316') + '</div></div><div><b>' + esc(cb.nom) + '</b><div class="infos" style="margin:4px 0 0">' + bulle(N.nom, 'or') + bulle('Phase 2 · ' + FO.MECA[dj.meca[1]].nom, '') + bulle('Phase 3 · ' + FO.MECA[dj.meca[2]].nom, '') + '</div></div></div>'
       + (fosseNiv === 0 ? '<ol class="etapes"><li><b>Chacun joue à son tour</b>, dans l’ordre d’initiative affiché sous la scène.</li><li><b>Vous ne jouez que votre mage</b> : attaquer, protéger, soigner ou attaque spéciale. En Novice, un <em>conseil</em> vous guide.</li><li><b>Vos alliés jouent seuls</b>, mais vous pouvez leur donner un <b>ordre</b> à chaque tour. Le boss change de phase à 66 % puis à 33 % de ses PV.</li></ol>' : '')
-      + '<div class="infos">' + bulle('Égide ' + e.prix + ' PO', 'vio', 'po', '#c4b5fd') + bulle('2 étudiants ' + (2 * FO.prixPnj(fosseNiv)) + ' PO', '', 'po', '#cbd5e1') + (e.rattrapage ? bulle('seconde chance (×2)', 'ko') : '') + (e.test ? bulle('test illimité (PTU)', 'cy') : '') + '</div>'
-      + '<p class="dim sm">Le combat se joue d’une traite : quitter la page compte comme une défaite.</p><div class="mpied"><button class="btn" data-fermer>Annuler</button><button class="btn pri" data-oui>Descendre · ' + cout + ' PO</button></div>',
+      + '<div class="infos">' + (e.entrainement ? bulle('Entraînement : une illusion de l’Académie, gratuite et sans récompense', 'vio') : bulle('Égide ' + e.prix + ' PO', 'vio', 'po', '#c4b5fd') + bulle('2 étudiants ' + (2 * FO.prixPnj(fosseNiv)) + ' PO', '', 'po', '#cbd5e1') + bulle('entrée ' + (e.rang + 1) + ' / ' + FO.ENTREES, e.rang ? 'ko' : '')) + (e.test ? bulle('test illimité (PTU)', 'cy') : '') + '</div>'
+      + '<p class="dim sm">Le combat se joue d’une traite : quitter la page compte comme une défaite.</p><div class="mpied"><button class="btn" data-fermer>Annuler</button><button class="btn pri" data-oui>' + (e.entrainement ? 'S’entraîner' : 'Descendre · ' + cout + ' PO') + '</button></div>',
       { click: ev => { if (!ev.target.closest('[data-oui]')) return; fermer();
-      etat().po -= cout; FO.entrer(etat().defis, jour, fosseNiv, e.rattrapage); DF.noterJour(etat().defis, Date.now(), 'fosse'); DJ.stat(etat(), 'fosse.entree.' + FO.NIVEAUX[fosseNiv].k); DJ.stat(etat(), 'achat.fosse', cout); sauver();
+      etat().po -= cout; FO.entrer(etat().defis, jour, fosseNiv, e.entrainement); if (!e.entrainement) { DF.noterJour(etat().defis, Date.now(), 'fosse'); DJ.stat(etat(), 'fosse.entree.' + FO.NIVEAUX[fosseNiv].k); DJ.stat(etat(), 'achat.fosse', cout); } else DJ.stat(etat(), 'fosse.entrainement'); sauver();
       const allies = fossePnj.map(k => FO.pnj(fosseNiv, k)).map(a => Object.assign(a, { f: FO.voile(a.f, FO.NIVEAUX[fosseNiv].plafond) }));
-      fosse = { c: new FO.Combat(FO.bossDe(dj.id, fosseNiv, dj.meca), [{ nom: (ext.pseudo || 'Mage') + ' (vous)', f, joueur: true }].concat(allies)), n: fosseNiv, jour, sous: null, file: [], ev: null, novice: fosseNiv === 0 };
+      fosse = { c: new FO.Combat(FO.bossDe(dj.id, fosseNiv, dj.meca), [{ nom: (ext.pseudo || 'Mage') + ' (vous)', f, joueur: true }].concat(allies)), n: fosseNiv, jour, sous: null, file: [], ev: null, novice: fosseNiv === 0, entrainement: !!e.entrainement, rang: e.rang || 0 };
       Son.coup(); window.scrollTo(0, 0); Musique.tempo(1); Musique.jouer(); fileFosse(fosse.c.demarrer()); } });
   }
   // ---- COMBAT (v2, tour par tour) : scène « visual novel » qui change de couleur à chaque phase, ordre d'initiative, cartes d'équipe qui
@@ -1103,7 +1103,7 @@
   // ---- RYTHME « visual novel » : les évènements du moteur sont regroupés en BULLES (une par tour de personnage) ; le texte s'écrit ;
   // 1er toucher = tout le texte d'un coup ; 2e toucher = bulle suivante. Mode Manuel ou Auto ×1 / ×2 / ×5 (bouton qui cycle, mémorisé).
   // Le joueur joue toujours ses tours lui-même : seul le défilement accélère. En ×5, les animations lourdes sont coupées.
-  const VITESSES = ['manuel', 'x1', 'x2', 'x3'], FACT = { manuel: 1, x1: 1, x2: 2, x3: 3 }, LIB_V = { manuel: '⏸ Manuel', x1: '▶ Auto ×1', x2: '▶▶ Auto ×2', x3: '▶▶▶ Auto ×3' };
+  const VITESSES = ['manuel', 'x1', 'x2', 'x5'], FACT = { manuel: 1, x1: 1, x2: 2, x5: 5 }, LIB_V = { manuel: '⏸ Manuel', x1: '▶ Auto ×1', x2: '▶▶ Auto ×2', x5: '▶▶▶ Auto ×5' };
   let vitesseF = (() => { try { const v = localStorage.getItem(CHANNEL.lsk('fosse-vitesse')); return VITESSES.includes(v) ? v : 'manuel'; } catch (e) { return 'manuel'; } })();
   const SEP = { tour: 1, round: 1, 'a-vous': 1, phase: 1, init: 1, fin: 1 };
   function fileFosse(evts) { if (!evts) return; fosse.file = fosse.file.concat(evts); if (!fosse.etape) etapeSuivante(); }
@@ -1120,7 +1120,7 @@
     // vos dés d'abord (d20 d'attaque, d6 de recharge, d20 d'initiative), puis la bulle
     const moi = E.evs.find(e => (e.t === 'att' && e.src === 0) || (e.t === 'd6' && e.src === 0)), ji = E.type === 'init' ? E.evs[0].jets.find(j => j.k === 0) : null;
     const montrer = () => { rDefis(); taperTexte(); };
-    if (vitesseF === 'x3') { montrer(); return; }
+    if (vitesseF === 'x5') { montrer(); return; }
     if (ji) { rDefis(); lancerDe({ des: [ji.d], n: ji.d, mode: '', crit: null, cl: 'ok', verdict: 'Initiative : ' + ji.d + (ji.bonus ? ' + ' + ji.bonus : '') + ' = ' + ji.total }, montrer); return; }
     if (moi && moi.t === 'att') { lancerDe({ des: moi.des, n: moi.d, mode: moi.mode, crit: moi.d === 20 ? 'ok' : moi.d === 1 ? 'ko' : null, cl: moi.touche ? 'ok' : 'ko', verdict: (moi.touche ? (moi.crit ? 'Critique ! ' : 'Touché ! ') + '−' + moi.deg + ' PV' : 'Raté') + ' · ' + moi.d + ' + ' + moi.atq + ' = ' + moi.total + ' contre DEF ' + moi.def }, montrer); return; }
     if (moi && moi.t === 'd6') { lancerD6(moi.d, montrer); return; }
@@ -1215,7 +1215,7 @@
   function finCombatSon() { if (fosse && !fosse.jingle) { fosse.jingle = true; Musique.arreter(); Musique.jingle(fosse.c.fin === 'victoire'); } }
   const nomF = m => m.nom.split(',')[0];
   function combatFosse() {
-    const C = fosse.c, b = C.boss, E = fosse.etape, evs = E ? E.evs : [], sous = fosse.sous, x5 = vitesseF === 'x3';
+    const C = fosse.c, b = C.boss, E = fosse.etape, evs = E ? E.evs : [], sous = fosse.sous, x5 = vitesseF === 'x5';
     if (C.fin && !E) return finFosse();
     const qui = E ? E.qui : C.attente ? 0 : null;
     const coups = {}, soins = {}; evs.forEach(e => { if (e.t === 'att' && e.touche) coups[e.cib] = (coups[e.cib] || 0) + e.deg; if (e.t === 'soin') soins[e.cib] = (soins[e.cib] || 0) + e.v; });
@@ -1271,7 +1271,7 @@
   function clicCombat(e) {
     const C = fosse && fosse.c; if (!C) return false;
     if (e.target.closest('[data-f-vitesse]')) { vitesseF = VITESSES[(VITESSES.indexOf(vitesseF) + 1) % VITESSES.length]; try { localStorage.setItem(CHANNEL.lsk('fosse-vitesse'), vitesseF); } catch (er) {}
-      const bt = e.target.closest('[data-f-vitesse]'); bt.textContent = LIB_V[vitesseF]; document.querySelector('.fosse.combat').classList.toggle('rapide', vitesseF === 'x3');
+      const bt = e.target.closest('[data-f-vitesse]'); bt.textContent = LIB_V[vitesseF]; document.querySelector('.fosse.combat').classList.toggle('rapide', vitesseF === 'x5');
       if (fosse.etape && fosse.etape.fini) { clearTimeout(fosse.tAuto); finTexte(); } return true; }
     if (e.target.closest('[data-f-mus]')) { Musique.basculer(); e.target.closest('[data-f-mus]').classList.toggle('off', !Musique.voulue()); return true; }
     if (fosse.etape) { if (!e.target.closest('button,a,details')) toucherScene(); return true; }   // n'importe où : 1er toucher = tout le texte, 2e = la suite
@@ -1297,13 +1297,13 @@
   function finFosse() {
     const C = fosse.c, win = C.fin === 'victoire';
     if (!fosse.verse) {
-      fosse.verse = win ? FO.recompense(etat().defis, fosse.jour, fosse.n, C.boss.id, DF.semaineCle(Date.now()), Math.random, 2 * FO.prixPnj(fosse.n)) : { po: 0, fr: 0 };
-      if (win) { DJ.gagnerPO(etat(), fosse.verse.po); DJ.gagnerFragments(etat(), fosse.verse.fr); Son.critique(); } else Son.echec();
+      fosse.verse = win && !fosse.entrainement ? FO.recompense(etat().defis, fosse.jour, fosse.n, C.boss.id, DF.semaineCle(Date.now()), Math.random, 2 * FO.prixPnj(fosse.n), fosse.rang) : { po: 0, fr: 0, entrainement: fosse.entrainement };
+      if (win && !fosse.entrainement) { DJ.gagnerPO(etat(), fosse.verse.po); DJ.gagnerFragments(etat(), fosse.verse.fr); Son.critique(); } else (win ? Son.reussite : Son.echec)();
       DJ.stat(etat(), 'fosse.fin.' + (win ? 'victoire' : 'defaite')); DJ.stat(etat(), 'fosse.tours', C.tour); sauver();
     }
     const v = fosse.verse, kiki = '<table class="kiki"><tr><th></th><th>Dégâts</th><th>Protégé</th><th>Traits</th><th>Soins</th></tr>' + C.eq.map(m => '<tr><td>' + esc(m.nom.split(',')[0]) + '</td><td>' + m.kiki.deg + '</td><td>' + m.kiki.prot + '</td><td>' + m.kiki.traits + '</td><td>' + m.kiki.soin + '</td></tr>').join('') + '</table>';
     return '<article class="pane defi-pane fosse fin"><div class="res ' + (win ? 'ok' : 'ko') + '">' + (win ? 'Victoire !' : 'Défaite') + '</div>'
-      + '<p style="line-height:1.6">' + (win ? esc(C.boss.nom) + ' est vaincu en ' + C.tour + ' tours.</p><div class="infos" style="justify-content:center">' + bulle('+' + v.po + ' PO', 'or', 'po', OR) + bulle('+' + v.fr + ' fragment' + (v.fr > 1 ? 's' : ''), 'cy', 'fragment', '#22d3ee') + (v.trophee === true ? bulle('nouveau trophée !', 'vio') : '') + '</div><p>' : 'L’équipe a été repoussée. ' + (entreeF(fosse.jour, fosse.n, 99).ok ? 'Une seconde chance est possible aujourd’hui (prix ×2).' : 'Revenez demain.')) + '</p>'
+      + '<p style="line-height:1.6">' + (win && v.entrainement ? 'L’illusion se dissipe : ' + esc(C.boss.nom) + ' vaincu en ' + C.tour + ' tours. Un entraînement ne rapporte rien, mais vos équipements ont fait leurs preuves.</p><div class="infos" style="justify-content:center">' : win ? esc(C.boss.nom) + ' est vaincu en ' + C.tour + ' tours.</p><div class="infos" style="justify-content:center">' + bulle('+' + v.po + ' PO', 'or', 'po', OR) + (v.fr ? bulle('+' + v.fr + ' fragment' + (v.fr > 1 ? 's' : ''), 'cy', 'fragment', '#22d3ee') : '') + (v.trophee === true ? bulle('nouveau trophée !', 'vio') : '') + '</div><p>' : 'L’équipe a été repoussée. ' + (entreeF(fosse.jour, fosse.n, 99).ok ? 'Une seconde chance est possible aujourd’hui (prix ×2).' : 'Revenez demain.')) + '</p>'
       + (v.trophee === true ? '<div class="trophees">' + tropheeHtml(C.boss.id, fosse.n) + '</div>' : '')
       + '<span class="lbl-m">Votre équipe (récapitulatif)</span>' + kiki
       + '<button class="cta" data-f-retour style="margin-top:12px">Remonter</button></article>';

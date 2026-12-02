@@ -14,10 +14,10 @@ const PATCHNOTES = [
         '**Une menace par jour** : chaque jour, un boss différent attend au fond de la Fosse, avec sa stratégie du jour (une mécanique par phase).',
         '**En équipe de trois** : vous et deux alliés. Pour l’instant, deux étudiants se laissent soudoyer ; le Registre de la Tour (engager le mage d’un autre joueur) arrive bientôt.',
         '**Quatre niveaux**, de Novice à Archimage. Votre **Puissance** (onglet Mage) ouvre les niveaux ; le **Voile égalisateur** ramène les alliés trop forts au niveau choisi.',
-        '**Un vrai combat d’équipe** : le boss annonce son prochain coup. Attaquez, protégez un allié menacé, utilisez un objet ou déchaînez le trait d’un allié. Trois phases, et un récapitulatif de l’équipe à la fin.',
-        '**L’Égide** : l’entrée se paie en PO, mais vos objets ne partent pas en recharge. Une entrée par jour, et une seconde chance (prix doublé) après une défaite.',
+        '**Un vrai combat au tour par tour** : l’initiative décide de l’ordre, le boss annonce son prochain coup. Vous jouez votre mage (attaquer, protéger, soigner, attaque spéciale qui se recharge sur un 6) et donnez des ordres à vos alliés… qui peuvent préférer leur stratégie. Trois phases, une musique de combat et un récapitulatif à la fin.',
+        '**L’Égide** : l’entrée se paie en PO, mais vos objets ne partent pas en recharge. **3 entrées par jour**, tous niveaux confondus, avec des gains qui diminuent ; ensuite, un **entraînement** gratuit (sans récompense) pour tester vos équipements.',
         '**Trophées** : en Maître (parfois) et en Archimage (première victoire de la semaine), un sceau du boss rejoint votre collection.',
-        '**Mes équipements** : rangez-les par catégorie (Donjon, Fosse, Arène) ; le bouton « Équiper mon mage » de la Fosse ouvre directement la bonne catégorie.',
+        '**Mes équipements** : rangez-les par catégorie (Donjon, Fosse, Arène) ; chaque catégorie garde son dernier équipement porté. Filtres de rareté cumulables et filtre des objets harmonisés (H).',
         '**L’Antre** compte désormais vos jours de Fosse pour la relique légendaire.'
       ] }
     ]
