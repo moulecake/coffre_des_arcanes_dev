@@ -57,6 +57,23 @@ service cloud.firestore {
         && d.parties == a.get('parties', 0) + 1;
     }
 
+    // DÉFIS — Registre de la Tour (2026-12-02) : fiche publique d'un mage (lisible par les connectés, écrite par son propriétaire) ;
+    // engagements : créés par l'engageur (id = engageur_jour, jamais sur soi), puis une note 1-5 ajoutée UNE fois.
+    function mageOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['nom', 'ecole', 'rang', 'eq', 'besace', 'trait', 'p', 'sem', 'ins', 'vu', 'sig', 'v', 'meneur', 'allie', 'semN', 'semSem', 'notes', 'notesEq', 'pNotes', 'nDepuis'])
+        && d.nom is string && d.nom.size() <= 40 && (!('p' in d) || (d.p is int && d.p >= 0 && d.p <= 1000));
+    }
+    function engCreeOk(uid, id) {
+      let d = request.resource.data;
+      return signedIn() && request.auth.uid != uid && d.par == request.auth.uid && id == request.auth.uid + '_' + d.jour
+        && d.keys().hasOnly(['par', 'jour', 'ts', 'niv', 'sem']) && d.jour is string && d.niv is int;
+    }
+    function engNoteOk() {
+      return signedIn() && resource.data.par == request.auth.uid && !('note' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note']) && request.resource.data.note is int && request.resource.data.note >= 1 && request.resource.data.note <= 5;
+    }
+
     // ---- LIVE ----
     match /players/{uid} {                       // progression complète : visible et modifiable par son propriétaire uniquement (pas de suppression côté client)
       allow read: if me(uid);
@@ -81,6 +98,16 @@ service cloud.firestore {
       allow update: if signedIn() && antreCle(k) && antreMajOk();
     }
 
+    match /mages/{uid} {
+      allow read: if signedIn();
+      allow create, update: if me(uid) && mageOk();
+      match /eng/{id} {
+        allow read: if me(uid);
+        allow create: if engCreeOk(uid, id);
+        allow update: if engNoteOk();
+      }
+    }
+
     // ---- PTU (test public) : mêmes principes, collections préfixées ----
     match /ptu_players/{uid} {
       allow read, delete: if me(uid);            // suppression autorisée : bouton « Réinitialiser mon compte PTU »
@@ -101,6 +128,16 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn() && antreCle(k) && antreCreeOk();
       allow update: if signedIn() && antreCle(k) && antreMajOk();
+    }
+
+    match /ptu_mages/{uid} {
+      allow read: if signedIn();
+      allow create, update: if me(uid) && mageOk();
+      match /eng/{id} {
+        allow read: if me(uid);
+        allow create: if engCreeOk(uid, id);
+        allow update: if engNoteOk();
+      }
     }
 
     // Tout le reste est fermé.

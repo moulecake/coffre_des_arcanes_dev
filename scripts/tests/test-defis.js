@@ -109,5 +109,21 @@ const FO = global.DjFosse, MO = global.QuetesMoteur;
   L.jour.essais = 4; M = DJ.fusion(L, C, B); ok(M.jour.essais === 1, 'un essai joué localement s’ajoute au cloud');
   M = DJ.fusion(L, C, null); ok(M.jour.essais === 4 && M.jour.quotidien, 'sans base : max / OU (jamais de jeu perdu)'); }
 
+// ================= REGISTRE DE LA TOUR =================
+const RG = require(path.join(ROOT, 'donjons/registre.js'));
+{ const now = LUN + 2 * J + 10 * H, fp = { vu: now - 25 * H, ins: LUN };
+  ok(RG.demotive(fp, now) && !RG.demotive({ vu: now - 2 * H, ins: LUN }, now) && !RG.demotive({ vu: now - 30 * H, ins: now - 1 * H }, now), 'Démotivé : > 24 h sans visite, jamais le jour de l’inscription');
+  const f = { atq: 10, def: 20, pv: 35, pvMax: 35, traits: new Set(['feu']) }, g = RG.ficheDe(f, true); ok(g.atq === 9 && g.def === 19 && g.pvMax === 32 && RG.ficheDe(f, false) === f, 'Démotivé : −15 % (ATQ, DEF au-dessus de 10, PV au-dessus de 15)'); }
+{ const R = {}, fp = { sem: 'S', p: 30, allie: 0, notes: { s: 0, n: 0 } }, now = LUN;
+  const engs = [{ id: 'a_j1', jour: 'j1', sem: 'S' }, { id: 'b_j1', jour: 'j1', sem: 'S', note: 5 }, { id: 'c_j1', jour: 'j1', sem: 'S', note: 3 }, { id: 'd_j2', jour: 'j2', sem: 'S' }];
+  const g = RG.agreger(R, engs, fp, now); ok(g.fr === 2 && g.po === 30 && fp.allie === 4 && fp.semN === 4 && fp.notes.n === 2 && fp.notes.s === 8, 'prêteur : 1 fragment par jour engagé, puis 15 PO par engagement');
+  const g2 = RG.agreger(R, engs, fp, now); ok(g2.fr === 0 && g2.po === 0 && fp.allie === 4 && fp.notes.n === 2, 'prêteur : relire les mêmes engagements ne paie rien deux fois');
+  const many = Array.from({ length: 8 }, (_, k) => ({ id: 'x' + k + '_j3', jour: 'j3', sem: 'S' })); const g3 = RG.agreger(R, many, fp, now); ok(g3.fr === 1 && g3.po === 60, 'prêteur : PO plafonnées à 60 par jour'); }
+{ const fp = { p: 40, pNotes: 30, nDepuis: 0, notes: { s: 0, n: 0 }, notesEq: { s: 0, n: 0 }, sem: 'S' }; ok(RG.ecart(fp), '⚠ quand la Puissance a changé de plus de 25 %');
+  const R = {}; RG.agreger(R, [1, 2, 3].map(k => ({ id: 'n' + k, jour: 'j', note: 4 })), fp, LUN); ok(!RG.ecart(fp) && fp.pNotes === 40, '⚠ effacé après 3 nouvelles notes'); }
+{ const fp = { nom: 'Eliéta', ecoleNom: 'Divination', rang: 5, p: 42, eq: { main: 'obj-0001' }, besace: [], trait: 'lumiere', notes: { s: 9, n: 2 }, slots: { main: 'Main droite' } }, objs = { 'obj-0001': { nom: 'Soufflet', rarete: 'R' } };
+  const d = RG.partage(fp, objs, true), t = RG.partage(fp, objs, false); ok(d.startsWith('```ansi') && d.includes('[') && !t.includes('') && t.includes('★ 4,5') && t.includes('Main droite'), 'partage : Discord (ANSI) et texte brut'); }
+ok(RG.trier([{ uid: 'a', p: 10, vu: LUN }, { uid: 'b', p: 40, vu: LUN }, { uid: 'c', p: 30, vu: LUN }], ['a'], 30, LUN).map(m => m.uid).join('') === 'acb', 'Registre : favoris d’abord, puis Puissance proche du conseil');
+
 console.log(fails ? '✗ ' + fails + ' échec(s)' : '✓ Défis : tous les tests passent');
 process.exit(fails ? 1 : 0);

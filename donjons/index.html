@@ -18,11 +18,11 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
   import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-  import { getFirestore, doc, setDoc, getDoc, runTransaction, increment } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+  import { getFirestore, doc, setDoc, getDoc, runTransaction, increment, collection, query, where, getDocs, limit } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
   const app = initializeApp({ apiKey: "AIzaSyBkwZIkmAAuYtZpoVokvhZd5MYlTfkLyww", authDomain: "coffre-des-arcanes.firebaseapp.com", projectId: "coffre-des-arcanes",
     storageBucket: "coffre-des-arcanes.firebasestorage.app", messagingSenderId: "905578088250", appId: "1:905578088250:web:38f331566593c3b485f203" });
   window.auth = getAuth(app); window.db = getFirestore(app);
-  window.onAuthStateChanged = onAuthStateChanged; window.doc = doc; window.getDoc = getDoc; window.increment = increment;
+  window.onAuthStateChanged = onAuthStateChanged; window.doc = doc; window.getDoc = getDoc; window.increment = increment; window.collection = collection; window.query = query; window.where = where; window.getDocs = getDocs; window.limit = limit;
   const FS = CHANNEL.wrapFirestore({ setDoc, runTransaction }); window.setDoc = FS.setDoc; window.runTransaction = FS.runTransaction;
 </script>
 <script src="../nav.js" defer></script>
@@ -653,6 +653,24 @@ html.perf-lite .fosse-cr.agit,html.perf-lite .fosse-cr.touche,html.perf-lite .ca
 .entrees-f span{font:700 10px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)} .entrees-f b{font:900 18px Cinzel,serif;color:var(--or2)} .entrees-f small{grid-column:1/-1;color:var(--dim);font-size:11px}
 .pips-e{display:flex;gap:5px} .pips-e i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fdba74,#c2410c);box-shadow:0 0 8px -2px #f97316} .pips-e i.use{background:rgba(255,255,255,.08);box-shadow:none;border:1px solid var(--bd2)}
 .tag.barre{text-decoration:line-through;opacity:.45}
+/* ---------- Registre de la Tour + Livret d'Académie (Défis 3b, 2026-12-02) ---------- */
+.membre .choix-allie{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:4px} .membre.pj{cursor:pointer;border-color:rgba(34,211,238,.4)}
+.pj-tag,.pnj-tag{font:800 8.5px Inter;letter-spacing:.1em;text-transform:uppercase;padding:1px 6px;border-radius:99px;vertical-align:2px} .pj-tag{color:#67e8f9;border:1px solid rgba(34,211,238,.5)} .pnj-tag{color:var(--dim);border:1px solid var(--bd2)}
+.inscr-f{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px dashed rgba(232,176,74,.5);background:rgba(232,176,74,.06);font-size:12.5px;line-height:1.45} .inscr-f span{flex:1} .inscr-f.ok{border-style:solid;border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.06)}
+.chandelle{display:inline-block;width:12px;height:15px;vertical-align:-2px} .chandelle .fumee{animation:fumee 2.4s ease-in-out infinite;transform-origin:8px 6px} @keyframes fumee{0%{opacity:0;transform:translateY(2px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-3px) scaleX(1.3)}}
+.registre{display:grid;gap:6px}
+.reg-carte{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:rgba(0,0,0,.25);text-align:left;color:var(--tx,#e2e8f0)}
+.reg-carte b{font-size:13px} .reg-carte small{font-size:11px;color:var(--dim)} .reg-carte .reg-p{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;align-items:center;font:900 18px Cinzel,serif;color:var(--or2)} .reg-carte .reg-p small{font:600 8.5px Inter;letter-spacing:.08em;text-transform:uppercase}
+.reg-carte .reg-n{font-size:11px;color:#fde68a} .reg-carte .fav{color:var(--or2)} .reg-carte.demot{filter:grayscale(.85);opacity:.75}
+.livret{position:relative;perspective:900px;min-height:280px} .lv-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .6s cubic-bezier(.3,.7,.2,1);padding:12px;border-radius:14px;border:1px solid rgba(232,176,74,.4);background:linear-gradient(160deg,rgba(232,176,74,.08),rgba(10,14,26,.9) 50%)}
+.lv-face.verso{position:absolute;inset:0;transform:rotateY(180deg)} .livret.verso-on .recto{transform:rotateY(-180deg)} .livret.verso-on .verso{transform:rotateY(0)}
+.lv-tete{display:flex;flex-direction:column;margin-bottom:8px} .lv-tete b{font:900 18px Cinzel,serif;color:var(--or2)} .lv-tete span{font-size:11.5px;color:var(--dim)}
+.lv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px} .lv-stats div{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--bd)} .lv-stats b{font:900 15px Cinzel,serif;color:#fde68a} .lv-stats small{font-size:9.5px;color:var(--dim);text-align:center}
+.lv-objets{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px} .lv-objets span{width:34px;height:34px;border-radius:8px;border:1px solid color-mix(in srgb,var(--rc) 50%,transparent);padding:2px} .lv-objets img{width:100%;height:100%}
+.noter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25)} .noter span{font-size:12.5px}
+.etoiles{display:flex;gap:2px} .etoiles button{font-size:22px;line-height:1;color:rgba(255,255,255,.2);transition:color .15s,transform .15s} .etoiles button.on{color:#fbbf24;text-shadow:0 0 8px rgba(251,191,36,.6)} .etoiles button:not(:disabled):active{transform:scale(1.2)}
+textarea.partage{width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border-radius:10px;border:1px solid var(--bd2);background:rgba(0,0,0,.35);color:#e2e8f0;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+html.perf-lite .chandelle .fumee{animation:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- v2.a3.39 PERF (Mode optimisé = html.perf-lite, préférence partagée avec le Coffre et le Clicker) :
    toutes les animations INFINIES décoratives coupées ; les animations d'action (dé, page, révélation) restent ---------- */
@@ -741,6 +759,7 @@ html.ciel-off *,html.ciel-off *::before,html.ciel-off *::after{animation-play-st
 <script src="contenu-s01.js"></script>
 <script src="donjon.js"></script>
 <script src="fosse.js"></script>
+<script src="registre.js"></script>
 <script src="glyphes.js"></script>
 <script src="defis.js"></script>
 <script src="data.js"></script>

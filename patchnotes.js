@@ -7,7 +7,20 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.47', name: 'La Fosse, plus lisible', date: '2026-12-02',
+    v: '2.a3.48', name: 'Le Registre de la Tour', date: '2026-12-02',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '📜 Nouveauté : le Registre de la Tour (La Fosse)', items: [
+        '**Engagez de vrais mages** : votre équipe peut accueillir le mage d’un autre joueur (gratuit), à la place d’un étudiant soudoyé.',
+        '**Inscription chaque semaine** : pour descendre dans la Fosse, inscrivez votre mage au Registre et choisissez son trait de prédilection. Chaque jour où il est engagé vous rapporte 1 fragment (puis quelques PO).',
+        '**Le Livret d’Académie** : la carte d’identité de chaque mage (Puissance, notes ★, équipement à inspecter, combats comme Meneur ou Allié), à retourner, à mettre en favori et à partager (texte brut ou Discord).',
+        '**Notes** : après un combat, notez les mages engagés (de 1 à 5 étoiles).',
+        '**Démotivé** : un mage qui ne vient pas pendant 24 h perd 15 % quand il est engagé. Une visite suffit à le remotiver !'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.47', fold: true, name: 'La Fosse, plus lisible', date: '2026-12-02',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🛠️ Améliorations', items: [
