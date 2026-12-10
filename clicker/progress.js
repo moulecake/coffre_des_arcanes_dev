@@ -55,7 +55,7 @@ const ProgLib = (() => {
   const pending = S => { const d = new Set(S.pdone || []); return (S.pend || []).filter(e => e && !d.has(e.k)); };
   const ack = (S, k) => { if (!Array.isArray(S.pdone)) S.pdone = []; if (!S.pdone.includes(k)) S.pdone.push(k); };
   // Règles
-  const slots = sp => Math.max(1, Math.min(EX.rankMax, (sp && sp.rank) | 0 || 1));
+  const slots = sp => Math.max(1, Math.min(EX.rankMax + 1, (sp && sp.rank) | 0 || 1));
   const rankOf = id => +id[3], doneAt = (sp, r) => Object.keys(sp.learned || {}).filter(id => rankOf(id) === r).length;
   const canLearn = (sp, r) => r <= (sp.rank | 0 || 1) && !sp.course && !sp.exam;
   const FILL = [["V0", "G0"], ["V0", "V1", "G0", "G1"]];

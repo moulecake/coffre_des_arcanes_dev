@@ -136,7 +136,7 @@ const CarteObjet = (() => {
 
   // ---------- Inclinaison 3D (toutes les cartes) ----------
   const calme = () => document.documentElement.classList.contains('perf-lite') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let tl = { card: null, iris: null, rx: 0, ry: 0, raf: 0, g0: null, gyro: false };
+  let tl = { card: null, iris: null, rx: 0, ry: 0, raf: 0, g0: null, m0: null, gyro: false };
   function poser() { tl.raf = 0; if (!tl.card) return;
     tl.card.style.transform = 'perspective(900px) rotateX(' + tl.rx.toFixed(2) + 'deg) rotateY(' + tl.ry.toFixed(2) + 'deg)';
     if (tl.iris) tl.iris.style.transform = 'translate3d(' + (tl.ry * 3.2).toFixed(1) + '%,' + (-tl.rx * 2.4).toFixed(1) + '%,0)'; }
@@ -144,8 +144,26 @@ const CarteObjet = (() => {
   function souris(e) { if (e.pointerType !== 'mouse' || !tl.card) return; const r = tl.card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; viser(-y * 14, x * 16); }
   function sortie() { viser(0, 0); }
   function gyro(e) { if (e.beta == null || e.gamma == null) return; if (!tl.g0) tl.g0 = { b: e.beta, g: e.gamma }; viser(-(e.beta - tl.g0.b) * .45, (e.gamma - tl.g0.g) * .55); }
+  // v2.a3.66 : inclinaison par la GRAVITÉ (accéléromètre) : marche téléphone à plat, debout (portrait) ou couché (paysage).
+  // Les angles bêta/gamma de l'orientation deviennent instables quand le téléphone est tenu debout (blocage de cardan).
+  // Repère de départ = la position de la main, qui se recentre doucement : seules les inclinaisons comptent.
+  const IOS_M = !!(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function');
+  function motion(e) {
+    const a = e.accelerationIncludingGravity; if (!a || a.x == null || a.y == null || a.z == null) return;
+    let x = a.x, y = a.y, z = a.z; if (IOS_M) { x = -x; y = -y; z = -z; }                     // iPhone : axes inversés par rapport à Android
+    const ang = ((screen.orientation && screen.orientation.angle) != null ? screen.orientation.angle : (window.orientation || 0)) % 360;
+    if (ang === 90) { const t = x; x = -y; y = t; } else if (ang === 270 || ang === -90) { const t = x; x = y; y = -t; } else if (ang === 180) { x = -x; y = -y; }
+    const n = Math.hypot(x, y, z); if (!(n > 1)) return; x /= n; y /= n; z /= n;
+    if (!tl.m0) tl.m0 = { x, y, z }; const m = tl.m0; m.x += (x - m.x) * .02; m.y += (y - m.y) * .02; m.z += (z - m.z) * .02;
+    let pitch = (Math.atan2(y, z) - Math.atan2(m.y, m.z)) * 57.3; if (pitch > 180) pitch -= 360; if (pitch < -180) pitch += 360;
+    const roll = (Math.asin(Math.max(-1, Math.min(1, x))) - Math.asin(Math.max(-1, Math.min(1, m.x)))) * 57.3;
+    viser(-pitch * .5, -roll * .6);
+  }
   function demanderGyro() {   // iPhone : l'accès au capteur se demande pendant un toucher
-    if (tl.gyro || !window.DeviceOrientationEvent) return; tl.gyro = true;
+    if (tl.gyro) return;
+    if (window.DeviceMotionEvent) { tl.gyro = 'm'; const go = () => addEventListener('devicemotion', motion);
+      if (IOS_M) DeviceMotionEvent.requestPermission().then(r => { if (r === 'granted') go(); }).catch(() => {}); else go(); return; }
+    if (!window.DeviceOrientationEvent) return; tl.gyro = 'o';
     const go = () => addEventListener('deviceorientation', gyro);
     if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') go(); }).catch(() => {}); else go();
   }
@@ -154,11 +172,11 @@ const CarteObjet = (() => {
     if (!tl.card || calme()) { tl.card = null; return; }
     tl.card.classList.add('co-tilt');
     ov.addEventListener('pointermove', souris); ov.addEventListener('pointerleave', sortie);
-    if (matchMedia('(pointer: coarse)').matches) { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') ov.addEventListener('pointerdown', demanderGyro, { once: true }); else demanderGyro(); }
+    if (matchMedia('(pointer: coarse)').matches) { if (IOS_M || (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')) ov.addEventListener('pointerdown', demanderGyro, { once: true }); else demanderGyro(); }
   }
   function debrancherInclinaison() {
     ov.removeEventListener('pointermove', souris); ov.removeEventListener('pointerleave', sortie); ov.removeEventListener('pointerdown', demanderGyro);
-    if (tl.gyro) removeEventListener('deviceorientation', gyro); tl.gyro = false; if (tl.raf) cancelAnimationFrame(tl.raf); tl = { card: null, iris: null, rx: 0, ry: 0, raf: 0, g0: null, gyro: false };
+    if (tl.gyro) { removeEventListener('deviceorientation', gyro); removeEventListener('devicemotion', motion); } tl.gyro = false; if (tl.raf) cancelAnimationFrame(tl.raf); tl = { card: null, iris: null, rx: 0, ry: 0, raf: 0, g0: null, m0: null, gyro: false };
   }
 
   function ouvrir(id) {

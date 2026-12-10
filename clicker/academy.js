@@ -286,7 +286,7 @@ window.Academy = (() => {
       "<div class='ac-sigl'><svg class='ac-sig' viewBox='0 0 240 64' aria-hidden='true'><path d='M8 46c8-32 18-36 22-14 3 15-7 25-11 13 15 7 23-27 35-19 8 6-6 23 4 21 12-2 14-25 26-17 8 6-4 21 6 19 14-2 22-15 34-10 10 4 18 6 32-6M10 56c40-7 120-9 214-2'/></svg><span>Signature du candidat</span></div>" +
       "<button class='ac-dbtn' id='acDbtn'>PARAPHER ET POURSUIVRE</button></div></div>";
     el.scrollTop = 0; buzz2([30, 30, 30]); tone(180, 90, .6, .1);
-    if (!rm) T.push(setTimeout(() => { const d = el.querySelector(".ac-dpl"); if (!d) return; d.classList.add("hit"); buzz2([90, 40, 160]); tone(110, 40, .5, .14); tone(660, 1320, .9, .05, "sine"); setTimeout(() => d.classList.remove("hit"), 500); }, 2300));
+    if (!rm) T.push(setTimeout(() => { const d = el.querySelector(".ac-dwrap"); if (!d) return; d.classList.add("hit");   /* v2.a3.66 : secousse sur le cadre (sur le parchemin, retirer .hit relançait son déroulé) */ buzz2([90, 40, 160]); tone(110, 40, .5, .14); tone(660, 1320, .9, .05, "sine"); setTimeout(() => d.classList.remove("hit"), 500); }, 2300));
     const finish = () => {
       T.forEach(clearTimeout); el.hidden = true; el.innerHTML = ""; const was = celOpen; celOpen = 0;
       if (e) { Prog.ack(S, e.k); save(); if (window.cloudSave) cloudSave(true); top(); sel = null; grid(); detail(); const g = $("acGr"); if (g) { g.scrollIntoView({ block: "center", behavior: rm ? "auto" : "smooth" }); const th = g.querySelectorAll("th")[n + 1]; if (th) { th.classList.add("ac-newcol"); setTimeout(() => th.classList.remove("ac-newcol"), 4000); } } toast("Sorts du rang " + (n + 1) + " désormais étudiables"); celebrate(); }

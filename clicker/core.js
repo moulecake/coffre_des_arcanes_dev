@@ -23,7 +23,12 @@ const fEh = v => { const t = fE(v), i = t.lastIndexOf(" "); return t.slice(0, i)
 
 let S = { eth: 0, sg: 0, b: {}, seen: Date.now() };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
-const save = () => { Stats.flush(); S.seen = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); };
+// v2.a3.66 SYNCHRO MULTI-APPAREILS : tant que l'état de référence n'est pas choisi (cloud lu, ou pas de compte), AUCUN gain hors-ligne n'est calculé
+// et `seen` (instant jusqu'où les gains sont comptés) n'est pas avancé : sinon un appareil rouvert recomptait la période déjà jouée ailleurs
+// (micro-fragments → clés en double) puis, « plus avancé », écrasait l'Éther et la Sagesse de l'autre appareil.
+let AWAY_PENDING = true, awayCbs = [];
+const save = () => { if (AWAY_PENDING) return; Stats.flush(); S.seen = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); };
+const whenAway = f => { if (AWAY_PENDING) awayCbs.push(f); else f(); };
 // v2.a3.6 : MIGRATION de l'apprentissage des sorts (S.spV < 2 → seul S.sp est remis à zéro ; bâtiments, Éther, Sagesse, fragments, stats intacts). Avant tout accès cloud.
 const SP_MIGRATED = Prog.migrate(S);
 // ============================================================
@@ -183,20 +188,50 @@ async function pushSchedule(force) {
 //    remplacer un cloud plus avancé (autre appareil) : on recharge alors le cloud au lieu de l'écraser.
 //  • v2.a3.6 : `progScore(X, Y)` ne compte les sorts appris / examens que si X et Y ont la même version d'apprentissage `spV` (logique pure : clicker/progress.js).
 const progScore = (X, Y) => Prog.score(X, Y);
-let cloudT = 0, cloudReady = false, cloudUid = "", spReload = 0;
+let cloudT = 0, cloudReady = false, cloudUid = "", spReload = 0, syncTs = 0;
+const DEV = (() => { const k = CHANNEL.lsk("ck-dev"); try { let d = localStorage.getItem(k); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem(k, d); } return d; } catch (e) { return "t" + Math.random().toString(36).slice(2, 8); } })();
+// v2.a3.66 : choix de l'état de référence entre CET appareil et le cloud. Une copie déjà synchronisée de ce compte : la plus RÉCEMMENT jouée gagne
+// (Éther, Sagesse, pages… avancent sur chaque appareil : comparer des « scores » faisait gagner la vieille copie qui avait lu plus de pages),
+// sauf si l'autre copie a plus de bâtiments (un achat n'est jamais perdu). Remise à zéro volontaire (rz) : toujours prioritaire.
+function decideBase(L, R, foreign) {
+  if (!R || foreign || !L || !L.uid) return Prog.decide(L, R, foreign);   // compte étranger, jamais synchronisé ici, ou pas de cloud : règle d'origine
+  if ((L.rz || 0) !== (R.rz || 0)) return (R.rz || 0) > (L.rz || 0) ? "cloud" : "local";
+  const bs = X => Object.values(X.b || {}).reduce((a, v) => a + (v || 0), 0), cloudNeuf = (R.seen || 0) >= (L.seen || 0);
+  const nw = cloudNeuf ? R : L, vx = cloudNeuf ? L : R;
+  if (bs(vx) > bs(nw)) return cloudNeuf ? "local" : "cloud";
+  return cloudNeuf ? "cloud" : "local";
+}
+// fin de l'attente : gains hors-ligne depuis `seen` (le plus récent connu), puis reprise normale
+function finishAway() {
+  if (!AWAY_PENDING) return; AWAY_PENDING = false; last = Date.now();
+  const e = (Date.now() - (S.seen || Date.now())) / 1e3; if (e > 10) away(e);
+  save(); const cb = awayCbs; awayCbs = []; cb.forEach(f => { try { f(); } catch (er) { console.warn(er); } });
+}
+// retour sur la page après une absence : on relit le cloud AVANT de compter l'absence (un autre appareil a pu jouer entre-temps)
+async function resume(dt, prev) {
+  const u = window.auth && window.auth.currentUser;
+  if (!u || !cloudReady || cloudUid !== u.uid || !window.getDoc) { away(dt); return; }
+  AWAY_PENDING = true; const local = () => { AWAY_PENDING = false; last = Date.now(); away((Date.now() - prev) / 1e3); save(); const cb = awayCbs; awayCbs = []; cb.forEach(f => { try { f(); } catch (er) {} }); };
+  let c = null; try { const snap = await window.getDoc(window.doc(window.db, CHANNEL.col("players"), u.uid)); c = snap.exists() ? snap.data().clicker : null; } catch (e) { local(); return; }
+  if (!c || c.dev === DEV || (c.ts || 0) <= syncTs) { local(); return; }          // personne d'autre n'a écrit : l'absence se compte ici
+  S.seen = prev; cloudReady = false; cloudLoad(u);                                  // un autre appareil a joué entre-temps : on part de sa copie
+}
 async function cloudSave(force) {
   pushSchedule(force);
   const u = window.auth && window.auth.currentUser, n = Date.now(); if (!u || !cloudReady || cloudUid !== u.uid || (!force && n - cloudT < 3e4)) return; cloudT = n;
-  const ref = window.doc(window.db, CHANNEL.col("players"), u.uid), body = () => (Stats.flush(), { clicker: { json: JSON.stringify(S), earned: (S.fr && S.fr.earned) || 0, ts: n } });
+  const ref = window.doc(window.db, CHANNEL.col("players"), u.uid), body = () => (Stats.flush(), { clicker: { json: JSON.stringify(S), earned: (S.fr && S.fr.earned) || 0, ts: n, dev: DEV } });
   try {
     if (!window.runTransaction) return void await window.setDoc(ref, body(), { merge: true });
     await window.runTransaction(window.db, async tx => {
       const cur = await tx.get(ref), C = cur.exists() && cur.data().clicker; let R = null;
       if (C && C.json) { try { R = JSON.parse(C.json); } catch (e) {} }
       if (R) { if (sameSeason(S, R)) Stats.mergeFrom(S, R); if (Prog.fixSp(S, S, R)) spReload = 1; }      // stats : max par clé, jamais de régression ; sp : la version d'apprentissage la plus haute gagne, célébrations en union
-      if (R && progScore(R, S) > progScore(S, R)) throw new Error("STALE");                  // le cloud est plus avancé : on ne l'écrase pas
+      if (R && (R.rz || 0) > (S.rz || 0)) throw new Error("STALE");                       // remise à zéro plus récente ailleurs : on la récupère
+      if (R && Object.values(R.b || {}).reduce((a, v) => a + (v || 0), 0) > Object.values(S.b || {}).reduce((a, v) => a + (v || 0), 0) && (R.seen || 0) > (S.seen || 0)) throw new Error("STALE");   // plus de bâtiments ET plus récent : on ne l'écrase pas
+      if (C && C.dev && C.dev !== DEV && (C.ts || 0) > syncTs) throw new Error("STALE");     // v2.a3.66 : un AUTRE appareil a écrit depuis notre dernière lecture → on relit au lieu d'écraser
       tx.set(ref, body(), { merge: true });
     });
+    syncTs = n;
     if (spReload) { spReload = 0; Spells.init(); }
   } catch (e) {
     if (e && e.message === "STALE") { cloudReady = false; cloudLoad(u); }                // autre appareil plus avancé → on le récupère
@@ -220,9 +255,9 @@ async function cloudLoad(u) {
   try {
     const snap = await window.getDoc(window.doc(window.db, CHANNEL.col("players"), u.uid)), c = snap.exists() ? snap.data().clicker : null, st = snap.exists() ? snap.data().state : null;
     if (st) { CK = { fr: st.fragments || 0, claimed: st.clickerClaimed || 0, pseudo: st.pseudo || "" }; lastT = lastE = -1; }   // pseudo : nom du candidat sur le diplôme   // lecture seule : segments de la clé
-    if (CHANNEL.ptu && !st) { toast("PTU : choisis d'abord ton compte PTU depuis le Coffre"); return; }   // le compte PTU est créé par le Coffre (copie du live ou départ à zéro) ; le clicker n'écrit rien avant
+    if (CHANNEL.ptu && !st) { toast("PTU : choisis d'abord ton compte PTU depuis le Coffre"); finishAway(); return; }   // le compte PTU est créé par le Coffre (copie du live ou départ à zéro) ; le clicker n'écrit rien avant
     let R = null; if (c && c.json) { try { R = JSON.parse(c.json); } catch (e) {} }
-    const foreign = !!(S.uid && S.uid !== u.uid), base = Prog.decide(S, R, foreign);
+    const foreign = !!(S.uid && S.uid !== u.uid), base = decideBase(S, R, foreign);
     Stats.flush(); const keepSt = foreign ? null : Stats.pick(S), L0 = foreign ? { spV: Prog.SPV, sp: Prog.emptySp(), pend: [], pdone: [], lock: 0 } : { spV: S.spV, sp: S.sp, pend: S.pend, pdone: S.pdone, lock: S.lock, season: S.season };   // stats et apprentissage locaux à réappliquer si l'état cloud remplace S
     if (base === "cloud") {                                                              // le cloud est plus avancé (ou égal et plus récent)
       const fr = mergeFr(foreign ? {} : S.fr || {}, R.fr || {});
@@ -230,9 +265,10 @@ async function cloudLoad(u) {
     } else if (base === "reset") {                                                       // compte sans sauvegarde, état local d'un AUTRE compte : on repart à zéro
       Object.keys(S).forEach(k => delete S[k]); Object.assign(S, { eth: 0, sg: 0, b: {}, seen: Date.now() }); Prog.migrate(S); Spells.init();
     } else if (R) { S.fr = mergeFr(S.fr || {}, R.fr || {}); if (sameSeason(S, R)) Stats.mergeFrom(S, R); if (Prog.fixSp(S, L0, R)) Spells.init(); }
+    if (base !== "cloud" && R && (R.seen || 0) > (S.seen || 0)) S.seen = R.seen;   // gains hors-ligne : jamais avant la dernière activité connue (tous appareils)
     S.uid = u.uid; if (!(S.g && S.g.need > 0)) { S.g = { n: 0, t: "norm", need: 0, got: 0 }; nextPage(false); }
-    lastT = lastE = -1; save(); cloudReady = true; cloudUid = u.uid; cloudSave(true);
-  } catch (e) { console.warn("cloudLoad", e); }
+    syncTs = (c && c.ts) || 0; lastT = lastE = -1; cloudReady = true; cloudUid = u.uid; finishAway(); save(); cloudSave(true);
+  } catch (e) { console.warn("cloudLoad", e); finishAway(); }
 }
 
 let lastEh = "", heat = 0, hot = 0, hotMs = 5000, last = Date.now(), ac, tt;
@@ -514,8 +550,10 @@ function away(sec) {                                   // hors-ligne : timestamp
 }
 
 function tick() {
-  const n = Date.now(), dt = (n - last) / 1e3; last = n;
-  if (dt > 5) { away(dt); return; }                    // onglet endormi
+  const n = Date.now(), dt = (n - last) / 1e3;
+  if (AWAY_PENDING) { last = n; return; }            // état de référence pas encore choisi (cloud en cours de lecture)
+  if (dt > 5) { if (document.hidden) return; const prev = last; last = n; resume(dt, prev); return; }   // onglet endormi : compté au retour, après relecture du cloud
+  last = n;
   const c = Passives.calc(); S.eth += c.ethPS * dt; Stats.add("eth", c.ethPS * dt); Stats.add("imp", c.impPS * dt); Stats.tick(dt, Spells.active(), c.ethPS, c.sgPS); statT(dt);
   if (c.sgPS > 0) gainSg(c.sgPS * dt * pageX(), false);             // lecture automatique : silencieuse
   fragTick(dt, c);
@@ -609,7 +647,7 @@ function initLex() {
 }
 
 addEventListener("DOMContentLoaded", () => {
-  Stats.add("sess", 1); const e = (Date.now() - S.seen) / 1e3; if (e > 10) away(e);
+  Stats.add("sess", 1);   // v2.a3.66 : l'absence est comptée dans finishAway() (après la lecture du cloud)
   Passives.build($("bV"), "V"); Passives.build($("bG"), "G"); Spells.init();
   S.g = S.g || { n: 0, t: "norm", need: 0, got: 0 }; if (!(S.g.need > 0)) nextPage(false);
   $("orb").onclick = clickV; $("tome").onclick = clickG; initVeil(); initCursor(); initBook(); initKey(); initStars(); initTent(); initSticky(); initNumTip(); initLex();
@@ -623,7 +661,7 @@ addEventListener("DOMContentLoaded", () => {
   const closeIntro = () => { S.introSeen = $("introNo").checked; save(); cloudSave(true); $("intro").hidden = true; };
   $("introGo").onclick = closeIntro; $("help").onclick = showIntro; addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("intro").hidden) closeIntro(); });
   // La célébration en attente (pli de l'Académie) s'affiche EN PREMIER ; l'accueil vient ensuite.
-  setTimeout(() => { if (SP_MIGRATED) { toast("Apprentissage des sorts remis à zéro — Sagesse, Éther et bâtiments conservés"); save(); cloudSave(true); } Academy.setAfter(() => Hud.showAway(() => { if (!S.introSeen) setTimeout(showIntro, 300); })); Academy.celebrate(); }, 400);
+  setTimeout(() => whenAway(() => { if (SP_MIGRATED) { toast("Apprentissage des sorts remis à zéro — Sagesse, Éther et bâtiments conservés"); save(); cloudSave(true); } Academy.setAfter(() => Hud.showAway(() => { if (!S.introSeen) setTimeout(showIntro, 300); })); Academy.celebrate(); }), 400);
   // EFFORT : tout appui sur la page (achats, sorts, decks, onglets…) compte, sauf aide/son/retour. Capture + passif = aucun coût perceptible.
   addEventListener("pointerdown", ev => { const t = ev.target; if (!t || !t.closest || t.closest("#intro,#help,#snd,a.back,#eth,#sg,#eth2,#sg2,#ethps,#sgps,#numtip,#acW")) return; const n = Date.now(); if ((t.closest("#orb") && n < hot) || (t.closest("#tome") && n < hotG)) return; Spells.effort(); }, { capture: true, passive: true });   // (pas d'effort crédité pendant une pause de surchauffe)
   // Retour natif (◁) : ferme la fenêtre du dessus (nav.js) — mêmes actions que leurs boutons de fermeture
@@ -634,7 +672,9 @@ addEventListener("DOMContentLoaded", () => {
     Nav.add("gate", { open: () => !$("gate").hidden, close: () => { $("gate").hidden = true; } });
   }
   setInterval(tick, 100); setInterval(save, 5000); setInterval(() => !document.hidden && cloudSave(), 6e4);
-  if (window.auth && window.onAuthStateChanged) window.onAuthStateChanged(window.auth, u => { if (!u) return; try { CHANNEL.verifTesteur(u.uid); } catch (e) {} cloudLoad(u); });   // v2.a3.38 : PTU fermé sauf testeurs
+  if (window.auth && window.onAuthStateChanged) window.onAuthStateChanged(window.auth, u => { if (!u) { finishAway(); return; } try { CHANNEL.verifTesteur(u.uid); } catch (e) {} cloudLoad(u); });
+  else finishAway();
+  setTimeout(() => { if (AWAY_PENDING && !cloudReady) finishAway(); }, navigator.onLine === false ? 3000 : 15000);   // hors connexion : on joue sur la copie locale   // v2.a3.38 : PTU fermé sauf testeurs
   addEventListener("pagehide", () => { save(); cloudSave(true); }); document.addEventListener("visibilitychange", () => { if (document.hidden) { save(); cloudSave(true); } });
   window.Clicker = { state: () => S, calc: Passives.calc, save, fE, fN };   // API pour spells / cloud (étapes suivantes)
 });

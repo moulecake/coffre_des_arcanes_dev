@@ -9,7 +9,7 @@
 // ============================================================
 // Adresse propre : on masque « index.html » dans la barre d'adresse (affichage seulement).
 if (/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
-const CURRENT_VERSION = "2.a3.65";
+const CURRENT_VERSION = "2.a3.66";
 document.querySelectorAll('[id="app-version"]').forEach(e => { e.textContent = CURRENT_VERSION; });   // 2 pieds de page (accueil + app)
 
 // DROP RATES — C:40 | PC:25 | R:20 | TR:8 | L:5 | A:2
@@ -242,7 +242,7 @@ const serializeState = () => serializeStateOf(state);
 const unpackState = cs => Object.assign({}, cs, { inventory: unpackInventory(cs.inventory) });
 const snapLocal = () => Object.assign({}, state, { inventory: copyInv(state.inventory) });
 const freshState = () => ({ version: CURRENT_VERSION, keys: MAX_KEYS, lastRegen: Date.now(), inventory: {}, chestsOpened: 0, fragments: 0, pseudo: '' });
-const snapBase = st => ({ uid: st.uid || '', rev: st.rev || 0, inv: copyInv(st.inventory), keys: st.keys || 0, fragments: st.fragments || 0, clickerClaimed: st.clickerClaimed || 0, donjonsClaimed: st.donjonsClaimed || 0, chestsOpened: st.chestsOpened || 0, spGot: st.spGot || 0, spUsed: st.spUsed || 0 });
+const snapBase = st => ({ uid: st.uid || '', rev: st.rev || 0, inv: copyInv(st.inventory), keys: st.keys || 0, fragments: st.fragments || 0, clickerClaimed: st.clickerClaimed || 0, donjonsClaimed: st.donjonsClaimed || 0, chestsOpened: st.chestsOpened || 0, spGot: st.spGot || 0, spUsed: st.spUsed || 0, lastRegen: st.lastRegen || 0 });
 function loadBase() { try { const b = JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); if (b) b.inv = unpackInventory(b.inv); return b; } catch (e) { return null; } }
 function storeBase(b) { _base = b; try { localStorage.setItem(BASE_KEY, JSON.stringify(Object.assign({}, b, { inv: packInventory(b.inv) }))); } catch (e) {} }
 function ensureSuperset(inv, ref) { for (const k in (ref || {})) if (ref[k] > 0 && !(inv[k] > 0)) inv[k] = ref[k]; return inv; }
@@ -281,7 +281,9 @@ function mergeStates(base, L, C) {
   { const bt = [...new Set([].concat(C.donjonsButin || [], L.donjonsButin || []))]; if (bt.length) M.donjonsButin = bt; }   // objets des Donjons déjà récupérés (clés k) : union, jamais retirés
   if (L.chromaLast != null || C.chromaLast != null) M.chromaLast = Math.max(L.chromaLast || 0, C.chromaLast || 0);   // garantie des chromatiques : repère le plus récent
   M.patchSeen = newerVer(L.patchSeen, C.patchSeen);                        // dernier patchnote lu : le plus récent des deux
-  M.lastRegen = keys >= MAX_KEYS ? Date.now() : (base ? Math.min(L.lastRegen || Date.now(), C.lastRegen || Date.now()) : (C.lastRegen || Date.now()));
+  // v2.a3.66 : recharge des clés à 3 voies (avant : le plus ANCIEN des deux → la période déjà rechargée sur l'autre appareil l'était une 2e fois)
+  const lrL = L.lastRegen || 0, lrC = C.lastRegen || 0, lrB = base ? base.lastRegen || 0 : null;
+  M.lastRegen = keys >= MAX_KEYS ? Date.now() : !base ? (lrC || Date.now()) : lrL === lrB ? (lrC || Date.now()) : lrC === lrB ? (lrL || Date.now()) : Math.max(lrL, lrC) || Date.now();
   M.pseudo = C.pseudo || L.pseudo || '';
   if (L.perso && (!C.perso || (L.perso.ts || 0) > (C.perso.ts || 0))) M.perso = L.perso;
   { const st = cstMerge(L.st, C.st); if (st) M.st = st; }   // statistiques du Coffre : max par clé, jalons les plus anciens
@@ -611,6 +613,7 @@ function applyVersionUpdate() {
 // REGEN
 // ============================================================
 function processRegen(){
+  if (_authPending || (window.auth?.currentUser && !_cloudLoaded)) return;   // v2.a3.66 : jamais avant la synchro (sinon recharge comptée sur les deux appareils)
   const now = Date.now();
   const elapsed = now - state.lastRegen;
   const charges = Math.floor(elapsed / REGEN_MS);
@@ -1049,7 +1052,7 @@ function renderInventory(){
       + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
       + 'Mage :&nbsp;<strong>' + escapeLeaderboardHtml(state.pseudo) + '</strong>'
       + '</div>'
-      + '<button class="share-btn" style="padding:4px 10px; font-size:11px; margin:0;" onclick="toggleProfilePanel()">🎛️ Menu</button>'
+      + '<button class="menu-btn" onclick="toggleProfilePanel()" aria-label="Ouvrir le menu (profil, options, codes, patchnote)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><linearGradient id="mnb-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#c084fc"/></linearGradient></defs><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="url(#mnb-g)" stroke-width="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="url(#mnb-g)" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="url(#mnb-g)" stroke-width="1.6"/><path d="M17 13.2v7.6M13.2 17h7.6" stroke="url(#mnb-g)" stroke-width="1.6" stroke-linecap="round"/></svg><span>Menu</span></button>'
       + '</div>'
     : '';
   const search=document.getElementById('search-input').value.toLowerCase();
@@ -1065,13 +1068,14 @@ function renderInventory(){
 
   // Tabs
   const tabs=document.getElementById('sidebar-tabs');
-  const tabDefs=[['all','Tout']].concat(nChroma ? [['chroma','✦ Chroma']] : []).concat([['A','Artefact'],['L','Légendaire'],['TR','T. Rare'],['R','Rare'],['PC','P. Commun'],['C','Commun']]);
+  const nDbl=entries.filter(([,c])=>c>1).length; if(activeTab==='dbl'&&!nDbl) activeTab='all';   // v2.a3.66 : filtre « Doublons » (doubles, triples et plus)
+  const tabDefs=[['all','Tout']].concat(nChroma ? [['chroma','✦ Chroma']] : []).concat(nDbl ? [['dbl','Doublons ×' + nDbl]] : []).concat([['A','Artefact'],['L','Légendaire'],['TR','T. Rare'],['R','Rare'],['PC','P. Commun'],['C','Commun']]);
   tabs.innerHTML=tabDefs.map(([k,l])=>`<button class="tab-btn ${activeTab===k?'active':''}" onclick="setTab('${k}')">${l}</button>`).join('');
 
   // Filter + sort
   const order={A:0,L:1,TR:2,R:3,PC:4,C:5};
   const filtered=entries
-    .filter(([k])=>{ const [n,,,r]=k.split('|'); return (activeTab==='all'||r===activeTab||(activeTab==='chroma'&&isChroma(k)))&&(!search||n.toLowerCase().includes(search)); })
+    .filter(([k,c])=>{ const [n,,,r]=k.split('|'); return (activeTab==='all'||r===activeTab||(activeTab==='chroma'&&isChroma(k))||(activeTab==='dbl'&&c>1))&&(!search||n.toLowerCase().includes(search)); })
     .sort(([a],[b])=>{ const ra=a.split('|')[3],rb=b.split('|')[3]; return (order[ra]??9)-(order[rb]??9) || (isChroma(b)-isChroma(a)); });
 
   const list=document.getElementById('inv-list');
@@ -1080,7 +1084,7 @@ function renderInventory(){
   } else {
     // Store keys in a temp lookup so onclick can reference by index safely
     window._invKeys = filtered.map(([k])=>k);
-    list.innerHTML=filtered.map(([k,cnt],idx)=>{
+    list.innerHTML='<div class="inv-rb">' + filtered.map(([k,cnt],idx)=>{
       const [n,lnk,,rar]=k.split('|'), ch=isChroma(k);
       const extraHTML = ch ? (cnt > 1 ? '<span class="inv-count rc-' + rar + '">×' + cnt + '</span>' : '')
         : cnt > 1
@@ -1093,8 +1097,9 @@ function renderInventory(){
         + '<span class="inv-name' + (ch ? ' inv-chroma' : '') + '">' + (ch ? '✦ ' : '') + n + '</span>'
         + extraHTML
         + '</div>';
-    }).join('');
+    }).join('') + '</div>';
   }
+  brancherRebond(list);
 
   // Stats
   const stats={A:0,L:0,TR:0,R:0,PC:0,C:0};
@@ -1104,6 +1109,22 @@ function renderInventory(){
 }
 
 function setTab(t){ activeTab=t; renderInventory(); }
+// v2.a3.66 : effet « rebond » (rubber-banding) en bout de liste sur mobile. iPhone : rebond natif de Safari, rien à faire.
+// Android : on tire la liste (amorti), elle revient en ressort au lâcher. Seul .inv-rb bouge (transform : géré par le compositeur).
+function brancherRebond(el) {
+  if (!el || el._rb || !matchMedia('(pointer: coarse)').matches || /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
+  el._rb = 1; el.style.overscrollBehaviorY = 'contain';
+  let y0 = 0, d = 0, tire = false;
+  const inner = () => el.querySelector('.inv-rb'), poser = v => { const i = inner(); if (i) i.style.transform = v ? 'translate3d(0,' + v.toFixed(1) + 'px,0)' : ''; };
+  el.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; d = 0; tire = false; const i = inner(); if (i) i.style.transition = 'none'; }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    const dy = e.touches[0].clientY - y0, haut = el.scrollTop <= 0, bas = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+    if ((haut && dy > 0) || (bas && dy < 0)) { tire = true; d = Math.sign(dy) * Math.min(90, Math.pow(Math.abs(dy), .82) * .55); poser(d); }
+    else if (tire) { tire = false; d = 0; poser(0); }
+  }, { passive: true });
+  const lacher = () => { if (!d) return; const i = inner(); if (i) { i.style.transition = 'transform .45s cubic-bezier(.2,1.4,.4,1)'; } d = 0; poser(0); };
+  el.addEventListener('touchend', lacher, { passive: true }); el.addEventListener('touchcancel', lacher, { passive: true });
+}
 
 // v2.a3.38 : carte d'un objet du catalogue MCC en modale (carte-objet.js, SVG chargés à la demande depuis data/svg/). Compteurs cst « ov » / « ov.<id> ».
 let _carteInit = false;
@@ -1231,22 +1252,46 @@ async function submitCustomPseudo(){
 
 
 // <!-- FOOTER TEXTES ET LOGIQUE JURIDIQUE -->
-const LEGAL_TEXTS = {
+const LEGAL_TEXTS = {   // v2.a3.66 : textes mis à jour (objets originaux, plus de contenu SRD ; RGPD ; CGU)
 mentions: {
         title: "Mentions Légales",
-        body: "<p>L'application <strong>Le Coffre des Arcanes</strong> (Arcane Vault) est un outil interactif de simulation et de mini-jeux, édité par <strong>Moulecake</strong>.<br><strong>Contact :</strong> killpubs@gmail.com</p><p><strong>Hébergement :</strong> Ce site est hébergé par GitHub, Inc. (88 Colin P Kelly Jr St, San Francisco, CA 94107, USA) via GitHub Pages, et utilise les services d'infrastructure de Google / Firebase pour l'authentification.</p><p><strong>Propriété et Licences :</strong> Ce travail inclut du contenu extrait du System Reference Document (SRD) par Wizards of the Coast LLC, disponible sur <a href=\"https://www.dndbeyond.com/srd\" target=\"_blank\" rel=\"noopener noreferrer\">dndbeyond.com/srd</a>, et licencié sous Creative Commons Attribution 4.0 International (CC-BY-4.0).<br>Dungeons &amp; Dragons, D&amp;D et leurs logos associés sont des marques déposées de Wizards of the Coast LLC. <strong>Le Coffre des Arcanes</strong> est un produit indépendant, non affilié, endossé ou sponsorisé par Wizards of the Coast.</p>"
+        body: "<p><strong>Le Coffre des Arcanes</strong> (Coffre, Voile &amp; Grimoire, Donjons) est une application de jeu gratuite, éditée à titre personnel et non commercial par <strong>Moulecake</strong> (Moulecake Corporation Company).<br><strong>Contact :</strong> killpubs@gmail.com</p>" +
+          "<p><strong>Hébergement :</strong> GitHub, Inc. (88 Colin P Kelly Jr St, San Francisco, CA 94107, USA) via GitHub Pages. Comptes, sauvegardes et notifications : Google LLC / Firebase (1600 Amphitheatre Parkway, Mountain View, CA 94043, USA).</p>" +
+          "<p><strong>Propriété intellectuelle :</strong> l'univers d'Ashnard, ses objets, sorts, créatures, textes, illustrations et sons sont des créations originales (« Ashnard - © MCC »). Toute reproduction sans autorisation est interdite.</p>" +
+          "<p><strong>Marques :</strong> l'application s'inspire du jeu de rôle sur table en général (dés, raretés, classes de mage). Elle n'utilise aucun contenu de Wizards of the Coast et n'est ni affiliée, ni approuvée, ni sponsorisée par Wizards of the Coast LLC. « Dungeons &amp; Dragons » et « D&amp;D » sont des marques de Wizards of the Coast LLC, citées ici uniquement pour le préciser. L'application n'a aucun lien avec le site AideDD.</p>" +
+          "<p><strong>Polices :</strong> Cinzel et Inter (SIL Open Font License).</p>"
+    },
+    cgu: {
+        title: "Conditions d'utilisation",
+        body: "<p><strong>1. Objet.</strong> Le Coffre des Arcanes est un jeu gratuit, sans achat ni publicité. Les objets, clés, PO, Insignes et autres ressources n'ont aucune valeur réelle et ne peuvent être ni vendus ni échangés contre de l'argent.</p>" +
+          "<p><strong>2. Compte.</strong> La connexion se fait avec un compte Google. Vous choisissez un pseudo public (classement, Registre, Arène) : il doit rester correct (pas d'insulte, de propos haineux ni d'usurpation). Un pseudo inapproprié peut être modifié ou un compte suspendu.</p>" +
+          "<p><strong>3. Jeu loyal.</strong> Toute triche (modification des données, scripts, exploitation d'un bug) peut entraîner la remise à zéro du classement ou la suspension du compte. Signalez plutôt les bugs à l'adresse de contact.</p>" +
+          "<p><strong>4. Évolution du jeu.</strong> Le jeu est en développement (versions de test « PTU » et alpha) : règles, équilibrage et contenus peuvent changer. L'éditeur s'efforce de ne jamais effacer la progression, sans pouvoir garantir l'absence de panne.</p>" +
+          "<p><strong>5. Responsabilité.</strong> Le service est fourni tel quel, sans garantie de disponibilité.</p>" +
+          "<p><strong>6. Fin.</strong> Vous pouvez supprimer votre compte à tout moment (Menu › Options). Ces conditions relèvent du droit français.</p>"
     },
     confidentialite: {
         title: "Confidentialité & Cookies",
-        body: "<p>Conformément au RGPD, nous veillons à la protection de vos données. L'application n'utilise <strong>aucun traceur publicitaire tiers</strong>.</p><p><strong>Données collectées :</strong> L'utilisation de Firebase Auth implique la gestion de votre identifiant de connexion. Votre progression et vos clés sont synchronisées via votre compte. Dans le Clicker, des statistiques de jeu (totaux d'Éther et de Sagesse gagnés, nombre de clics et de sorts lancés, temps de jeu, records et dates de progression) sont aussi enregistrées dans votre compte ; elles servent uniquement au jeu (équilibrage, défis, quêtes) et jamais à de la publicité. Si vous activez les notifications (Options), un jeton technique de votre appareil et les heures prévues de vos rappels (clés rechargées, clé du Clicker) sont enregistrés dans votre compte et utilisés uniquement pour vous envoyer ces notifications, via le service Google Firebase Cloud Messaging. Vous pouvez les désactiver à tout moment dans Options (le jeton est alors supprimé).</p><p><strong>Vos droits :</strong> Vous pouvez à tout moment effacer l'intégralité de vos données et réinitialiser votre profil directement depuis les paramètres de l'application.</p>"
+        body: "<p><strong>Responsable :</strong> Moulecake, killpubs@gmail.com. Aucune donnée n'est vendue, louée ni utilisée pour de la publicité.</p>" +
+          "<p><strong>Données reçues de Google</strong> (autorisations limitées à « email » et « profile ») : votre nom, votre adresse e-mail, votre photo de profil et un identifiant technique. Elles servent uniquement à vous connecter et à rattacher votre sauvegarde à votre compte. Aucun autre accès n'est demandé (ni contacts, ni Drive, ni agenda).</p>" +
+          "<p><strong>Données de jeu :</strong> pseudo, progression (clés, objets, ressources), statistiques de jeu (totaux gagnés, clics, sorts lancés, temps de jeu, records) pour l'équilibrage, les défis et les quêtes. Sont <strong>publics</strong> : votre pseudo, votre place au classement et la fiche de votre mage des Donjons (équipement, rang, apparence, résultats d'Arène).</p>" +
+          "<p><strong>Notifications</strong> (seulement si vous les activez dans Options) : un jeton technique de votre appareil et l'heure de vos rappels, envoyés via Firebase Cloud Messaging. Désactivables à tout moment (le jeton est alors supprimé).</p>" +
+          "<p><strong>Base légale et durée :</strong> exécution du service que vous demandez en vous connectant. Les données sont conservées tant que le compte existe ; si un compte reste inactif plus de 3 ans, il peut être supprimé.</p>" +
+          "<p><strong>Transferts hors UE :</strong> les données sont hébergées par Google (Firebase) et GitHub aux États-Unis, dans le cadre du Data Privacy Framework UE–États-Unis et des clauses contractuelles types de la Commission européenne.</p>" +
+          "<p><strong>Vos droits (RGPD) :</strong> accès, rectification, effacement, limitation, opposition et portabilité. Menu › Options › supprimer le compte efface aussitôt votre sauvegarde et votre place au classement ; pour toute autre demande (dont l'effacement de votre fiche publique des Donjons), écrivez à killpubs@gmail.com (réponse sous un mois). Vous pouvez aussi saisir la CNIL (cnil.fr).</p>" +
+          "<p><strong>Cookies et stockage :</strong> uniquement des éléments techniques indispensables (session de connexion Firebase, sauvegarde locale du jeu, préférences comme le son ou le Mode optimisé, cache hors ligne). Ils sont exemptés de consentement. <strong>Aucun traceur publicitaire ni outil de mesure d'audience</strong> n'est utilisé : si cela changeait, votre accord préalable serait demandé.</p>" +
+          "<p><strong>Newsletter :</strong> aucune. Vous ne recevrez jamais d'e-mail de prospection.</p>"
     },
     accessibilite: {
         title: "Accessibilité",
-        body: "<p>L'interface de l'application a été conçue selon les standards PWA 2026, avec un design sombre à fort contraste et une ergonomie fluide (panneau profil, navigation par onglets) pensée pour le confort sur mobile (Android et iOS) et PC.</p><p>Le système intègre des retours haptiques (Vibraphone API) et des animations optimisées pour une immersion maximale lors de l'ouverture des coffres et des sessions de clicker.</p>"
+        body: "<p><strong>État :</strong> non conforme (aucun audit RGAA n'a été réalisé), mais l'accessibilité est prise en compte à chaque version.</p>" +
+          "<p><strong>Ce qui est en place :</strong> thème sombre à fort contraste ; boutons nommés pour les lecteurs d'écran ; navigation au clavier et touche Échap dans les fenêtres ; respect du réglage « réduire les animations » du système ; <strong>Mode optimisé</strong> (icône lune, dans le Coffre, le Grimoire et les Donjons) qui coupe les effets décoratifs ; sons et vibrations désactivables ; Lexique intégré aux Donjons.</p>" +
+          "<p><strong>Limites connues :</strong> certains mini-jeux en temps limité (Observer à l'Arène, Ordre de la Fosse) demandent de la rapidité ; certaines scènes illustrées n'ont pas de description textuelle complète.</p>" +
+          "<p><strong>Signaler un problème :</strong> killpubs@gmail.com. Sans réponse satisfaisante, vous pouvez contacter le Défenseur des droits (defenseurdesdroits.fr).</p>"
     }
 };
 
-// Lien direct depuis le pied de page du clicker : ../?legal=mentions|confidentialite|accessibilite
+// Lien direct (pied de page du clicker et des Donjons, écran de consentement Google) : ./?legal=mentions|cgu|confidentialite|accessibilite
 document.addEventListener('DOMContentLoaded', () => { const t = new URLSearchParams(location.search).get('legal'); if (t && typeof LEGAL_TEXTS !== 'undefined' && LEGAL_TEXTS[t]) { history.replaceState(null, '', location.pathname); setTimeout(() => openLegalModal(t), 600); } });
 function openLegalModal(type) {
     const modal = document.getElementById('legal-modal');
@@ -1282,6 +1327,7 @@ if (typeof window.onAuthStateChanged === 'function') {
       try { CHANNEL.verifTesteur(user.uid); } catch (e) {}   // v2.a3.38 : PTU fermé sauf testeurs autorisés (channel.js)
       console.log("Joueur de l'Académie connecté :", user.email || user.uid);
       if (loginBtn) loginBtn.style.display = "none"; // Masquer le bouton de login car connecté
+      { const cs = document.getElementById("wl-consent"); if (cs) cs.style.display = "none"; }
       if (userDisplay) {
         userDisplay.innerText = user.email || user.displayName || "Mage Authentifié";
         userDisplay.style.display = "inline";
@@ -1310,7 +1356,7 @@ if (typeof window.onAuthStateChanged === 'function') {
       console.log("Mode Invité / Non connecté");
       _authPending = false; document.documentElement.classList.remove('fast');   // pas connecté : on affiche l'écran d'accueil
       if (loginBtn) loginBtn.style.display = "block";
-      if (loginBtn) loginBtn.innerText = "Se connecter avec Google";
+      const cs = document.getElementById("wl-consent"); if (cs) cs.style.display = "";
       if (userDisplay) userDisplay.style.display = "none";
       if (pseudoContainer) pseudoContainer.style.display = "none";
       const welcome = document.getElementById('welcome-screen');
@@ -1637,7 +1683,7 @@ function runPendingKeyFx(){
         const el = g ? k.cloneNode(true) : k; if (g) { el.style.opacity = ''; document.body.append(el); }
         const fly = el.animate([{ transform: 'translate(' + sx + 'px,' + sy + 'px) scale(1) rotate(0)', opacity: g ? .5 - g * .12 : 1 },
           { transform: 'translate(' + (sx + (cx - 27 - sx) * .35) + 'px,' + (sy - 50) + 'px) scale(.8) rotate(-14deg)', opacity: g ? .4 - g * .1 : 1, offset: .4 },
-          { transform: 'translate(' + (cx - 27) + 'px,' + (cy - H / 2) + 'px) scale(' + endS + ') rotate(0)', opacity: g ? 0 : 1 }], { duration: 850, delay: g * 70, easing: 'cubic-bezier(.55,0,.75,.35)', fill: 'forwards' });
+          { transform: 'translate(' + (cx - 27) + 'px,' + (cy - H / 2) + 'px) scale(' + endS + ') rotate(0)', opacity: g ? 0 : 1 }], { duration: 850, delay: g * 70, easing: 'cubic-bezier(.55,0,.75,.35)', fill: 'both' });
         fly.onfinish = () => { el.remove(); if (!g) {
           const ring = document.createElement('div'); ring.className = 'kfx-ring'; ring.style.transform = 'translate(' + cx + 'px,' + cy + 'px)'; document.body.append(ring);
           ring.animate([{ transform: 'translate(' + cx + 'px,' + cy + 'px) scale(.4)', opacity: 1 }, { transform: 'translate(' + cx + 'px,' + cy + 'px) scale(3)', opacity: 0 }], { duration: 700, easing: 'ease-out' }).onfinish = () => ring.remove();

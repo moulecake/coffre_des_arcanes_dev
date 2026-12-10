@@ -7,7 +7,32 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.65', name: 'Plus fluide, plus sûr', date: '2026-12-10',
+    v: '2.a3.66', name: 'Vos retours', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🔄 Synchronisation PC / mobile', items: [
+        '**Grimoire** : l’Éther, la Sagesse et les micro-fragments ne repartent plus en arrière quand on passe d’un appareil à l’autre ; vos clics et gains hors ligne sont bien enregistrés.',
+        '**Coffre** : plus de clés offertes en double quand on change d’appareil.'
+      ] },
+      { t: '📜 Grimoire', items: [
+        '**Rang 6** : l’examen V donne enfin son 6ᵉ emplacement de sort.',
+        '**Diplôme** : il ne se déroule plus deux fois.'
+      ] },
+      { t: '🗝️ Coffre', items: [
+        '**Bouton Menu** plus grand et plus visible.',
+        '**Filtre « Doublons »** : tous vos objets en double, triple et plus.',
+        '**Cartes** : elles bougent aussi en tenant le téléphone debout.',
+        '**Inventaire** : effet de rebond en bout de liste sur mobile.',
+        '**Clé du Grimoire** : plus de clé fantôme en haut à gauche.'
+      ] },
+      { t: '🌙 Et aussi', items: [
+        '**Donjons** : le Mode optimisé prend la lune du Grimoire ; mentions légales en bas de page.',
+        '**Accueil** refait, **Conditions d’utilisation** et **Confidentialité** mises à jour.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.65', fold: true, name: 'Plus fluide, plus sûr', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '⚡ Fluidité des Donjons', items: [
