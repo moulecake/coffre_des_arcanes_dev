@@ -149,7 +149,7 @@
   }
 
   // ---- état du joueur : D.arene ----
-  const vide = () => ({ cote: COTE0, pic: 0, style: null, j: { d: '', n: 0, battus: {}, rev: {} }, sem: { s: '', ins: 0 }, def: null, vus: {}, st: { v: 0, d: 0, dv: 0, dd: 0 }, espions: {}, ars: arsVide() });
+  const vide = () => ({ cote: COTE0, pic: 0, style: null, j: { d: '', n: 0, battus: {}, rev: {} }, sem: { s: '', ins: 0 }, def: null, vus: {}, st: { v: 0, d: 0, dv: 0, dd: 0 }, espions: {}, ars: arsVide(), s: '', palm: [], bilan: null, bilanVu: '' });
   function norm(A) {
     const b = vide(); if (!A || typeof A !== 'object') return b;
     Object.keys(b).forEach(k => { if (b[k] === null) { if (A[k] === undefined) A[k] = null; return; } if (A[k] == null || typeof A[k] !== typeof b[k]) A[k] = b[k]; });
@@ -157,23 +157,58 @@
     A.cote = Math.max(0, Math.round(+A.cote || 0));
     if (typeof A.j.n !== 'number') A.j.n = 0; A.j.battus = A.j.battus || {}; A.j.rev = A.j.rev || {};
     A.sem.ins = Math.max(0, +A.sem.ins || 0); A.ars = arsNorm(A.ars);
+    if (!Array.isArray(A.palm)) A.palm = []; A.palm = A.palm.filter(x => x && typeof x.s === 'string');
     return A;
   }
   // fusion 3 voies (L local, C cloud, B base de la dernière synchro) : cote = delta ; jour = compte ; semaine = max ; duels vus = union
   function fusion(L, C, B) {
     L = norm(L); C = norm(C); B = B ? norm(B) : null; const base = JSON.parse(JSON.stringify(C));
     const M2 = base; M2.cote = B ? Math.max(0, C.cote + (L.cote - B.cote)) : Math.max(L.cote, C.cote);
+    // saison des Joutes : si un appareil a déjà clôturé (saison plus récente), sa cote remise et ses stats remises à zéro l'emportent
+    const ns = sNum(L.s) > sNum(C.s) ? L : sNum(C.s) > sNum(L.s) ? C : null, clos = !ns && B && B.s !== L.s;
+    if (ns) M2.cote = ns.cote; else if (clos) M2.cote = Math.max(L.cote, C.cote);
+    M2.s = (ns || L).s; M2.palm = palmUnion(L.palm, C.palm);
+    M2.bilan = [L.bilan, C.bilan].filter(Boolean).sort((a, b) => sNum(b.s) - sNum(a.s))[0] || null; M2.bilanVu = sNum(L.bilanVu) >= sNum(C.bilanVu) ? L.bilanVu : C.bilanVu;
     M2.pic = Math.max(L.pic, C.pic); M2.style = L.style || C.style;
     const jl = L.j, jc = C.j, jb = B && B.j.d === jl.d ? B.j : null;
     M2.j = jl.d === jc.d ? { d: jl.d, n: jb ? Math.max(0, jc.n + (jl.n - jb.n)) : Math.max(jl.n, jc.n), battus: Object.assign({}, jc.battus, jl.battus), rev: maxObj(jc.rev, jl.rev) } : (jl.d > jc.d ? jl : jc);
     M2.sem = L.sem.s === C.sem.s ? { s: L.sem.s, ins: Math.max(L.sem.ins, C.sem.ins) } : (L.sem.s > C.sem.s ? L.sem : C.sem);
     M2.vus = Object.assign({}, C.vus, L.vus); M2.espions = Object.assign({}, C.espions, L.espions);
-    M2.st = maxObj(C.st, L.st);
+    M2.st = ns ? ns.st : maxObj(C.st, L.st);
     M2.ars = arsFusion(L.ars, C.ars, B && B.ars);
     M2.def = (L.def && C.def) ? (L.def.ts || 0) >= (C.def.ts || 0) ? L.def : C.def : (L.def || C.def);
     return M2;
   }
   const maxObj = (a, b) => { const o = Object.assign({}, a || {}); Object.entries(b || {}).forEach(([k, v]) => { o[k] = typeof v === 'number' ? Math.max(o[k] || 0, v) : v; }); return o; };
+  // =====================================================================
+  // FIN DE SAISON (phase 5, 2026-12-10) — la saison des Joutes suit celle des Donjons ('S1', 'S2'…).
+  // Au premier passage dans une nouvelle saison : palmarès (sceau + trophée de la ligue finale), récompenses si 5 duels joués,
+  // cote remise en douceur (à mi-chemin de 1000), stats remises à zéro. Idempotent (une ligne de palmarès par saison).
+  // =====================================================================
+  const SAISON_MIN = 5;
+  const RECOMP = [
+    { ins: 20, app: [] },
+    { ins: 50, app: ['titre.argent'] },
+    { ins: 100, app: ['titre.or', 'de.ether', 'ban.champion'] },
+    { ins: 160, app: ['titre.or', 'titre.arcane', 'de.ether', 'ban.champion'] }
+  ];
+  const sNum = x => { const m = /^S(\d+)/.exec(x || ''); return m ? +m[1] + (/essai/.test(x) ? 0.5 : 0) : 0; };
+  const palmUnion = (a, b) => { const o = {}; [].concat(a || [], b || []).forEach(x => { if (x && x.s) o[x.s] = x; }); return Object.values(o).sort((x, y) => sNum(x.s) - sNum(y.s)); };
+  const coteDouce = c => COTE0 + Math.round((c - COTE0) / 2);
+  // A = D.arene, D = état complet (ins, app), sNouv = saison en cours. force : clôture d'essai (outil MJ du PTU), la saison ne change pas.
+  function cloture(A, D, sNouv, force) {
+    A = norm(A);
+    if (!force) { if (!A.s) { A.s = sNouv; return null; } if (A.s === sNouv) return null; }
+    const sv = force ? sNouv + '·essai' : A.s, joues = A.st.v + A.st.d, l = ligue(A.cote), ok = joues >= SAISON_MIN, deja = A.palm.some(x => x.s === sv);
+    const pos = (D.app && D.app.pos) || [], gainApp = ok && !deja ? RECOMP[l].app.filter(k => !pos.includes(k)) : [], gainIns = ok && !deja ? RECOMP[l].ins : 0;
+    const b = { s: sv, cote: A.cote, ligue: l, joues, v: A.st.v, dv: A.st.dv, ok, ins: gainIns, app: gainApp, nouvelle: coteDouce(A.cote) };
+    if (joues && !deja) A.palm.push({ s: sv, l, c: A.cote, v: A.st.v, d: A.st.d, dv: A.st.dv });
+    if (gainIns) D.ins = (D.ins || 0) + gainIns;
+    if (gainApp.length) { D.app = D.app || { pos: [] }; D.app.pos = (D.app.pos || []).concat(gainApp); }
+    A.cote = b.nouvelle; A.st = { v: 0, d: 0, dv: 0, dd: 0 }; A.espions = {}; A.s = sNouv; A.bilan = b;
+    return b;
+  }
+  const bilanAMontrer = A => !!(A.bilan && A.bilanVu !== A.bilan.s);
   function journee(A, jour) { if (A.j.d !== jour) A.j = { d: jour, n: 0, battus: {}, rev: {} }; return A.j; }
   function semaine(A, s) { if (A.sem.s !== s) A.sem = { s, ins: 0 }; return A.sem; }
 
@@ -370,7 +405,8 @@
   async function duelsRecus(uid, saison) { const r = await root.getDocs(root.query(root.collection(root.db, colD()), root.where('def', '==', uid), root.where('saison', '==', saison), root.limit(300))); return r.docs.map(d => Object.assign({ id: d.id }, d.data())); }
   async function mesDuels(uid, saison) { const r = await root.getDocs(root.query(root.collection(root.db, colD()), root.where('att', '==', uid), root.where('saison', '==', saison), root.limit(300))); return r.docs.map(d => Object.assign({ id: d.id }, d.data())); }
 
-  const API = { CASES, RANG_MAX, GRAV_PRIX, HUILE_PRIX, HUILE_DUELS, ELIXIR, APP_PRIX, BONUS, ROMAIN, AMULETTE, arsVide, arsNorm, arsFusion, rangs, huileActive, graver, acheterHuile, oindre, acheterElixir, acheterApp, equiperDuel,
+  const API = { SAISON_MIN, RECOMP, cloture, coteDouce, bilanAMontrer, sNum, palmUnion,
+    CASES, RANG_MAX, GRAV_PRIX, HUILE_PRIX, HUILE_DUELS, ELIXIR, APP_PRIX, BONUS, ROMAIN, AMULETTE, arsVide, arsNorm, arsFusion, rangs, huileActive, graver, acheterHuile, oindre, acheterElixir, acheterApp, equiperDuel,
     TRANCHES, LIGUES, COTE0, K, DUELS_JOUR, REVANCHE_MS, ESPION, MARGE_DEF, STYLES, COUPS, INDICE, HESITE, PV_MULT,
     tranche, ligue, puissanceArene, statsGrav, reduction, cote, vide, norm, fusion, journee, semaine, entree, dispo, trier, majDefense, insignes, agregerDefenses, idDuel, Duel,
     lireJoute, ecrireJoute, listeJoutes, ecrireDuel, duelsRecus, mesDuels };

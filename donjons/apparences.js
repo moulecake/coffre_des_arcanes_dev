@@ -35,7 +35,10 @@
     { k: 'f3', nom: 'Archimage de la Fosse', c: D => fosseMax(D) >= 3, o: 'Vaincre la Fosse en Archimage' },
     { k: 'fleau', nom: 'Pourfendeur de Fléau', c: D => fleau(D), o: 'Terrasser un Fléau de l’Antre et réclamer son butin' },
     { k: 'duelliste', nom: 'Duelliste', c: D => a(D, 'titre.duelliste'), o: 'Gagner un duel à l’Arène', pvp: true },
-    { k: 'gladiateur', nom: 'Gladiateur de l’Académie', c: D => a(D, 'titre.gladiateur'), o: 'Comptoir de l’Arène · Insignes', pvp: true }
+    { k: 'gladiateur', nom: 'Gladiateur de l’Académie', c: D => a(D, 'titre.gladiateur'), o: 'Comptoir de l’Arène · Insignes', pvp: true },
+    { k: 'argent', nom: 'Lame d’Argent', c: D => a(D, 'titre.argent'), o: 'Fin de saison de l’Arène · ligue d’Argent', pvp: true },
+    { k: 'or', nom: 'Champion d’Or des Joutes', c: D => a(D, 'titre.or'), o: 'Fin de saison de l’Arène · ligue d’Or', pvp: true },
+    { k: 'arcane', nom: 'Arcaniste des Joutes', c: D => a(D, 'titre.arcane'), o: 'Fin de saison de l’Arène · ligue Arcane', pvp: true }
   ];
   const LISTES = { de: DES, ban: BANNIERES, titre: TITRES };
   const ECOLE_H = { evo: 25, enc: 320, ill: 190, nec: 350, abj: 215, div: 270, tra: 45, con: 150 };

@@ -233,6 +233,9 @@
     ['Observer l’adversaire', 'Arène, 1 tour sur 2', 'Son prochain coup apparaît dans un anneau qui se resserre : Épée → Bouclier, Rune → Dissipation, Égide → Brise-garde, Fiole → Entaille. Dans la zone dorée, son coup est contré ; un peu tôt ou tard, +1 à votre prochaine attaque. Après une 1re erreur, chaque raté ajoute 15 % de risque de perdre son tour (60 % au plus).'],
     ['Insignes', 'monnaie de l’Arène', 'Gagnés à chaque duel et à chaque défense tenue, avec un plafond par semaine selon votre tranche. Ils paient l’entrée de l’Arène et l’espionnage d’un adversaire.'],
     ['Cote', 'Arène, ligues', 'Monte quand vous gagnez, baisse quand vous perdez (32 points au plus par duel). Bronze, Argent (1 100), Or (1 250), Arcane (1 400). Une seule victoire classée par jour contre le même adversaire.'],
+    ['Gravure', 'Arène, Comptoir', 'Travail définitif d’une case de l’Arsenal (rangs I à V), payé en Insignes. Elle compte aussi quand on vous défie. Chaque case a son effet : saignement, riposte, cuirasse, vivacité…'],
+    ['Huile', 'Arène, Comptoir', 'Consommable ointe sur une case : elle ajoute son rang à la gravure pendant 3 duels, en attaque seulement.'],
+    ['Fin de saison', 'Arène', 'À chaque nouvelle saison : trophée et sceau de votre ligue au palmarès, récompenses si vous avez joué 5 duels (titres, dé, bannière, Insignes), puis la cote repart à mi-chemin de 1 000.'],
     ['Tranche', 'Puissance d’Arène', 'Écuyers (0-19), Bretteurs (20-29), Duellistes (30-39), Champions (40-49), Maîtres d’armes (50+). Vos adversaires viennent de votre tranche ; l’entrée et les gains en dépendent.'],
     ['Recharge', '24 h, Île Maudite', 'Au retour de l’Île, l’équipement porté doit se recharger 24 h. Ailleurs, l’Académie le surcharge : il ne s’épuise pas.']
   ];
@@ -1502,6 +1505,7 @@
     const A = AE(), cur = ficheJoueur(), r = AR.majDefense(A, { p: pArene(), eq: cur.eq, besace: cur.besace, grav: Object.assign({}, A.ars.g) }, Date.now()), d = A.def;
     const o = { nom: String(cur.nom).slice(0, 40), ecole: cur.ecole || '', rang: cur.rang || 1, eq: d.eq, besace: d.besace, grav: d.grav || {}, p: d.p, t: AR.tranche(d.p), cote: A.cote, style: A.style, saison: saisonA(), vu: Date.now(), v: A.st.v, dv: A.st.dv, dd: A.st.dd };
     if (cur.app) o.app = cur.app;
+    if (A.palm.length) o.palm = A.palm.slice(-12).map(x => ({ s: x.s, l: x.l }));
     are.garde = r.garde; sauver(); await AR.ecrireJoute(monUid(), o); are.ma = o;
   }
   async function chargerArene(force) {
@@ -1524,7 +1528,7 @@
   }
   function paneArene() {
     if (fosse && fosse.arene) return combatArene();
-    chargerArene();
+    verifierSaison(); chargerArene();
     const A = AE(), now = Date.now(), jour = DJ.jourCle(now), J = AR.journee(A, jour), p = pArene(), t = trancheMoi(), T0 = AR.TRANCHES[t], S0 = AR.semaine(A, DF.semaineCle(now));
     let h = '<article class="pane defi-pane arene-p"><div class="antre-hero ciel-arene">' + G.decor('arene', '#c9b8f5') + '<div class="hero-voile"></div>'
       + '<div class="hero-haut"><span class="badge-boss vio">Joutes de l’Académie</span><span class="hero-jour">' + (AR.DUELS_JOUR - J.n) + ' duel' + (AR.DUELS_JOUR - J.n > 1 ? 's' : '') + ' aujourd’hui</span></div>'
@@ -1676,9 +1680,40 @@
     } catch (e) { ouvrir('Mes duels de la saison', '<p class="dim sm">Historique injoignable pour l’instant.</p><div class="mpied"><button class="btn" data-fermer>Fermer</button></div>', { remplace: true }); }
   }
   // Mage › Arène : style de défense (modifiable à tout moment)
+  // ---- FIN DE SAISON (phase 5) : trophée et sceau de la ligue, bilan, palmarès ----
+  const RUNE_L = ['ᛒ', 'ᛊ', 'ᛟ', 'ᚨ'];
+  let nTro = 0;
+  function trophee(l, cl) {
+    const c = AR.LIGUES[l].c, id = 'tro' + (nTro++), D = 'rgba(8,11,20,.92)', T = a => 'stroke="' + c + '" stroke-opacity="' + a + '" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"';
+    return '<svg class="' + (cl || 'trophee') + '" style="--lg:' + c + '" viewBox="0 0 64 72" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c + '" stop-opacity=".45"/><stop offset=".55" stop-color="' + c + '" stop-opacity=".08"/><stop offset="1" stop-color="' + c + '" stop-opacity=".25"/></linearGradient></defs>'
+      + '<path d="M18 14 Q6 14 7 24 Q8 33 20 34 M46 14 Q58 14 57 24 Q56 33 44 34" fill="none" ' + T(.6) + '/>'
+      + '<path d="M16 8 H48 V22 Q48 40 32 44 Q16 40 16 22 Z" fill="' + D + '" ' + T(.85) + '/><path d="M16 8 H48 V22 Q48 40 32 44 Q16 40 16 22 Z" fill="url(#' + id + ')"/>'
+      + '<path d="M20 12 H44" ' + T(.4) + '/><path d="M21 16 Q21 30 27 36" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.2" stroke-linecap="round"/>'
+      + '<text x="32" y="30" text-anchor="middle" font-size="12" font-family="serif" fill="' + c + '" fill-opacity=".9">' + RUNE_L[l] + '</text>'
+      + '<path d="M29 44 V52 H35 V44" fill="' + D + '" ' + T(.7) + '/><path d="M22 52 H42 L45 60 H19 Z" fill="' + D + '" ' + T(.8) + '/><path d="M16 60 H48 V64 H16 Z" fill="' + D + '" ' + T(.6) + '/>'
+      + '<path d="M26 56 H38" ' + T(.35) + '/></svg>';
+  }
+  // sceau du Livret : anneau de runes + rune de la ligue
+  const sceau = (l, s) => { const c = AR.LIGUES[l].c; return '<span class="sceau" style="--lg:' + c + '" title="' + esc(s + ' · ligue ' + AR.LIGUES[l].nom) + '"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="rgba(8,11,20,.9)" stroke="' + c + '" stroke-opacity=".75" stroke-width="1.3"/><circle cx="20" cy="20" r="13" fill="none" stroke="' + c + '" stroke-opacity=".35" stroke-dasharray="1.5 2.5"/><text x="20" y="24.5" text-anchor="middle" font-size="12" font-family="serif" fill="' + c + '">' + RUNE_L[l] + '</text></svg><small>' + esc(s.replace('·essai', '*')) + '</small></span>'; };
+  const nomSaison = s => 'saison ' + Math.floor(AR.sNum(s)) + (/essai/.test(s) ? ' (essai)' : '');
+  function montrerBilan() {
+    const A = AE(), b = A.bilan; if (!b) return; A.bilanVu = b.s; sauver();
+    const L = AR.LIGUES[b.ligue], AP = window.DjApparence, nomApp = k => { const [t, x] = k.split('.'), d = AP && AP.def(t, x); return d ? (t === 'titre' ? 'titre « ' + d.nom + ' »' : t === 'de' ? 'dé « ' + d.nom + ' »' : d.nom) : k; };
+    ouvrir('Fin de la ' + nomSaison(b.s) + ' des Joutes', '<div class="bilan-s" style="--lg:' + L.c + '"><div class="bilan-tro">' + trophee(b.ligue, 'trophee grand') + '</div>'
+      + '<p class="bilan-l">Ligue <b>' + L.nom + '</b></p><div class="antre-stats"><div><b>' + b.cote + '</b><small>cote finale</small></div><div><b>' + b.joues + '</b><small>duels</small></div><div><b>' + b.v + '</b><small>victoires</small></div><div><b>' + b.dv + '</b><small>défenses tenues</small></div></div>'
+      + (b.ok ? '<div class="lbl-m">Récompenses</div><ul class="bilan-r">' + (b.ins ? '<li>' + insIc() + ' <b>+' + b.ins + '</b> Insignes</li>' : '') + b.app.map(k => '<li>✦ ' + esc(nomApp(k)) + '</li>').join('') + '<li>Trophée et sceau de la ligue ' + L.nom + ' au palmarès</li></ul>'
+        : '<p class="dim sm" style="text-align:center;line-height:1.6">' + (b.joues ? 'Il fallait ' + AR.SAISON_MIN + ' duels pour les récompenses. Votre trophée entre tout de même au palmarès.' : 'Vous n’avez pas jouté cette saison.') + '</p>')
+      + '<p class="bilan-n">Nouvelle saison : votre cote repart à <b>' + b.nouvelle + '</b> (à mi-chemin de 1 000).</p>'
+      + '<button class="btn pri" data-fermer style="width:100%;margin-top:8px">Entrer dans la nouvelle saison</button></div>', {});
+  }
+  function verifierSaison() {
+    const A = AE(), b = AR.cloture(A, etat(), saisonA()); if (b) { DJ.stat(etat(), 'arene.saison.' + b.ligue); sauver(); majJoute().catch(() => {}); }
+    if (AR.bilanAMontrer(A) && !document.querySelector('.bilan-s')) setTimeout(montrerBilan, 400);
+  }
+  const palmHtml = A => A.palm.length ? '<div class="palm">' + A.palm.slice(-8).map(x => '<div class="palm-t" title="' + esc(nomSaison(x.s) + ' · ' + AR.LIGUES[x.l].nom + ' · cote ' + x.c) + '">' + trophee(x.l, 'trophee') + '<small>' + esc(x.s.replace('·essai', '*')) + '</small></div>').join('') + '</div>' : '';
   function arenePane() {
     if (!AR) return ''; const A = AE();
-    return '<div class="pane" id="arene-pane"><div class="mage-barre"><h2>Arène</h2><span class="dim sm">cote ' + A.cote + ' · ' + (etat().ins || 0) + ' Insignes</span></div><button class="a-style" data-act="a-style"><b>Style de défense' + (A.style ? ' : ' + AR.STYLES[A.style].nom : '') + '</b><small>' + (A.style ? esc(AR.STYLES[A.style].txt) : 'pas encore inscrit aux Joutes (onglet Défis › L’Arène)') + '</small></button></div>';
+    return '<div class="pane" id="arene-pane"><div class="mage-barre"><h2>Arène</h2><span class="dim sm">cote ' + A.cote + ' · ' + (etat().ins || 0) + ' Insignes</span></div><button class="a-style" data-act="a-style"><b>Style de défense' + (A.style ? ' : ' + AR.STYLES[A.style].nom : '') + '</b><small>' + (A.style ? esc(AR.STYLES[A.style].txt) : 'pas encore inscrit aux Joutes (onglet Défis › L’Arène)') + '</small></button>' + (A.palm.length ? '<div class="lbl-m">Palmarès</div>' + palmHtml(A) : '') + '</div>';
   }
   function choisirStyle() {
     const A = AE(); ouvrir('Style de défense', '<p class="dim" style="line-height:1.6">Quand un joueur vous défie, l’Académie pilote votre mage ainsi :</p><div class="a-styles">' + Object.keys(AR.STYLES).map(k => '<button class="a-style' + (A.style === k ? ' on' : '') + '" data-st="' + k + '"><b>' + AR.STYLES[k].nom + '</b><small>' + esc(AR.STYLES[k].txt) + '</small></button>').join('') + '</div>',
@@ -1784,9 +1819,10 @@
       + '<p class="dim sm" style="margin:8px 0 0">Retournez le Livret pour ses Joutes à l’Arène.</p>';
     const verso = tete('Joutes de l’Académie') + (ap && ap.dc ? '<div class="lv-de"><i>' + G.D20(ap.dc) + '</i><span>dé de duel</span></div>' : '') + '<div id="lv-joutes"><p class="dim sm">Lecture des Joutes…</p></div>';
     if (AR && fp.uid) setTimeout(() => AR.lireJoute(fp.uid).then(j => { const el = $('lv-joutes'); if (!el) return;
-      if (!j || j.saison !== saisonA()) { el.innerHTML = '<p class="dim" style="line-height:1.6">Pas encore inscrit aux Joutes cette saison.</p>'; return; }
+      if (!j || j.saison !== saisonA()) { el.innerHTML = '<p class="dim" style="line-height:1.6">Pas encore inscrit aux Joutes cette saison.</p>' + (j && Array.isArray(j.palm) && j.palm.length ? '<div class="sceaux">' + j.palm.map(x => sceau(Math.max(0, Math.min(3, +x.l || 0)), String(x.s || ''))).join('') + '</div>' : ''); return; }
       const l = AR.LIGUES[AR.ligue(j.cote || 0)], A = opt.moi ? AE() : null;
       el.innerHTML = '<div class="lv-ligue" style="--lg:' + l.c + '"><b>' + (j.cote || 0) + '</b><span>cote · ligue ' + l.nom + '</span></div><div class="antre-stats"><div><b>' + (A ? A.st.v : '—') + '</b><small>victoires</small></div><div><b>' + (j.dv || 0) + '</b><small>défenses tenues</small></div><div><b>' + (j.p || 0) + '</b><small>Puissance d’Arène</small></div><div><b>' + esc(AR.TRANCHES[AR.tranche(j.p || 0)].nom) + '</b><small>tranche</small></div></div>'
+        + (Array.isArray(j.palm) && j.palm.length ? '<div class="sceaux">' + j.palm.map(x => sceau(Math.max(0, Math.min(3, +x.l || 0)), String(x.s || ''))).join('') + '</div>' : '')
         + (opt.moi ? '<p class="dim sm">Style de défense : <b>' + esc((AR.STYLES[j.style] || {}).nom || '—') + '</b> (modifiable dans Mage › Arène).</p>' : '');
     }).catch(() => { const el = $('lv-joutes'); if (el) el.innerHTML = '<p class="dim sm">Joutes injoignables.</p>'; }), 0);
     ouvrir('Livret d’Académie', '<div class="livret" id="livret"><div class="lv-face recto">' + recto + '</div><div class="lv-face verso">' + verso + '</div></div>'
@@ -1867,7 +1903,7 @@
       + '<label class="mj-l">Dés truqués <input type="text" id="mj-des" placeholder="20,1,15" style="width:7em"> ' + b('des', 'Appliquer') + ' <span class="dim sm">' + M.FORCE.length + ' en attente</span></label></div>'
       + '<div class="mj-s"><b>La Fosse</b>' + b('fosseNiv', 'Débloquer tous les niveaux') + b('fosseEnt', 'Remettre les entrées du jour') + '</div>'
       + '<div class="mj-s"><b>L’Antre</b>' + chk('antreTombe', 'Fléau terrassé (pour tester le butin)') + b('antreRecu', 'Rendre le butin réclamable') + '</div>'
-      + '<div class="mj-s"><b>L’Arène</b>' + b('ins', '+50 Insignes') + b('areneJour', 'Remettre les duels du jour') + b('fantome', 'Adversaire fantôme') + '</div>'
+      + '<div class="mj-s"><b>L’Arène</b>' + b('ins', '+50 Insignes') + b('areneJour', 'Remettre les duels du jour') + b('fantome', 'Adversaire fantôme') + b('finSaison', 'Fin de saison (essai)') + '</div>'
       + '<div class="mj-s"><b>Tous les joueurs du PTU</b><p class="dim sm" style="margin:2px 0 6px">Remet à zéro les recharges de combat de CHAQUE joueur du PTU à sa prochaine visite : essais de l’Expédition, entrées de la Fosse, duels et revanches de l’Arène (le Quotidien, les PO et la progression ne bougent pas).</p>' + b('resetTous', 'Reset des recharges pour tous', 'pri') + '</div>'
       + '<div class="mj-s"><b>Bourse</b>' + b('po2000', 'PO à 2 000') + b('po', '+1 000 PO') + b('fr', '+10 fragments') + b('appeau', '+1 appeau') + b('recharge', 'Tout recharger') + '</div>'
       + '<div class="mj-s"><b>Divers</b>' + b('bestiaire', 'Tout révéler au Bestiaire') + b('tuto', 'Relancer le tutoriel') + '</div>'
@@ -1881,6 +1917,7 @@
         if (k === 'po2000') { E.po = 2000; ok('PO remises à 2 000'); return; }
         if (k === 'resetTous') { confirmer('Reset pour tout le PTU', 'Remettre à zéro les recharges de combat (Expédition, Fosse, Arène) de tous les joueurs du PTU ? Chacun le recevra à sa prochaine visite.', 'Tout remettre', () => resetTousPTU()); return; }
         if (k === 'ins') { E.ins = (E.ins || 0) + 50; ok('+50 Insignes'); return; }
+        if (k === 'finSaison') { fermer(); confirmer('Fin de saison (essai)', 'Clôturer votre saison des Joutes <b>pour de faux</b> : bilan, récompenses de votre ligue (une seule fois), trophée « essai » au palmarès, cote remise à mi-chemin et stats à zéro. La saison ne change pas.', 'Clôturer', () => { AR.cloture(AE(), etat(), saisonA(), true); sauver(); majJoute().catch(() => {}); rendre(); montrerBilan(); }); return; }
         if (k === 'areneJour') { const A = AE(); A.j = { d: '', n: 0, battus: {}, rev: {} }; ok('duels du jour remis à zéro'); return; }
         if (k === 'fantome') { const cur = ficheJoueur(); are.fantome = { uid: 'fantome-mj', fantome: true, nom: 'Reflet de ' + cur.nom, ecole: Object.keys(ECOLES)[Math.floor(Math.random() * 8)], rang: cur.rang || 1, eq: cur.eq, besace: cur.besace, grav: {}, p: pArene(), cote: AE().cote, style: Object.keys(AR.STYLES)[Math.floor(Math.random() * 3)], app: cur.app };
           defisSel = 'arene'; fermer(); ok('un reflet de votre mage attend dans l’Arène (rien n’est compté)'); aller('defis'); return; }

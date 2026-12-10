@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.60', name: 'Le Comptoir des Joutes', date: '2026-12-10',
+    v: '2.a3.61', name: 'Les saisons des Joutes', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🏆 Arène', items: [
+        '**Fin de saison** : à chaque nouvelle saison, votre ligue finale vous vaut un trophée et un sceau au palmarès (Mage › Arène, Livret d’Académie).',
+        '**Récompenses** (5 duels joués) : Insignes, puis selon la ligue les titres « Lame d’Argent », « Champion d’Or des Joutes », « Arcaniste des Joutes », le dé « Éther » et l’« Étendard du Champion ».',
+        '**Nouvelle saison** : la cote repart à mi-chemin de 1 000, les compteurs à zéro.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.60', fold: true, name: 'Le Comptoir des Joutes', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '⚒️ Comptoir › Arène', items: [

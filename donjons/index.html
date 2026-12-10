@@ -836,6 +836,17 @@ html.perf-lite .obs-cercle{filter:none}
 @media (max-width:380px){.huile{grid-template-columns:14px 22px 1fr auto;}.huile small{display:none}}
 @media (prefers-reduced-motion:reduce){.vn-fanion,.ars-pips i.prochain{animation:none}.ars-case{transition:none}}
 html.perf-lite .vn-fanion,html.perf-lite .ars-pips i.prochain{animation:none} html.perf-lite .ars-case.grave,html.perf-lite .ars-huiles i.on,html.perf-lite .ars-oint,html.perf-lite .ars-pips i.on,html.perf-lite .h-goutte{box-shadow:none}
+/* ---- Fin de saison des Joutes (phase 5) ---- */
+.trophee{width:34px;height:38px;display:block;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--lg) 45%,transparent))}
+.trophee.grand{width:110px;height:124px;margin:0 auto;animation:tro 3.6s ease-in-out infinite} @keyframes tro{50%{transform:translateY(-4px);filter:drop-shadow(0 0 18px color-mix(in srgb,var(--lg) 70%,transparent))}}
+.bilan-s{text-align:center} .bilan-tro{position:relative;padding:6px 0 4px} .bilan-tro::before{content:'';position:absolute;left:50%;top:50%;width:170px;height:170px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--lg) 22%,transparent),transparent 65%)}
+.bilan-l{font:900 18px Cinzel,serif;margin:4px 0 10px} .bilan-l b{color:var(--lg);text-shadow:0 0 12px color-mix(in srgb,var(--lg) 60%,transparent)}
+.bilan-r{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-direction:column;gap:5px;font-size:13px} .bilan-r li{display:flex;align-items:center;justify-content:center;gap:6px}
+.bilan-n{font-size:12px;color:var(--dim);margin:10px 0 0} .bilan-n b{color:var(--tx)}
+.palm{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px} .palm-t{display:flex;flex-direction:column;align-items:center;gap:2px} .palm-t small{font:700 9.5px Inter;color:var(--dim)}
+.sceaux{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px} .sceau{display:flex;flex-direction:column;align-items:center;gap:2px} .sceau svg{width:34px;height:34px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--lg) 40%,transparent))} .sceau small{font:700 9px Inter;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){.trophee.grand{animation:none}}
+html.perf-lite .trophee.grand{animation:none} html.perf-lite .trophee,html.perf-lite .sceau svg{filter:none}
 </style>
 </head>
 <body>
