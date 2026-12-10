@@ -1433,7 +1433,7 @@
         await majJoute();
       }
       let L = (await AR.listeJoutes(s, t)).filter(x => x.uid !== monUid());
-      if (L.length < 6) { const tous = (await AR.listeJoutes(s, null)).filter(x => x.uid !== monUid() && !L.some(y => y.uid === x.uid)); L = L.concat(tous.filter(x => Math.abs((x.t || 0) - t) <= 1)); }
+      if (L.length < 6) { const tous = (await AR.listeJoutes(s, null)).filter(x => x.uid !== monUid() && !L.some(y => y.uid === x.uid)); L = L.concat(tous); }   // peu de mages : tout le monde, trié par écart de tranche (DjArene.trier)
       are.liste = L; are.err = false;
     } catch (e) { are.err = true; console.warn('[arene] chargement', e && (e.code || e.message)); }
     finally { are.enCours = false; if (defisSel === 'arene' && !fosse) rDefis(); }

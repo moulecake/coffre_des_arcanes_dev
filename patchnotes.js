@@ -7,7 +7,16 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.56', name: 'Outils de test du PTU', date: '2026-12-10',
+    v: '2.a3.57', name: 'Plus d’adversaires à l’Arène', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚔️ Arène', items: [
+        '**Tant que peu de mages sont inscrits**, la liste de l’Arène montre tous les adversaires, des plus proches de votre tranche aux plus éloignés.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.56', fold: true, name: 'Outils de test du PTU', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🧪 Version de test', items: [
