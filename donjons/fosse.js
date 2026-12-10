@@ -99,7 +99,10 @@
   }
   const P = Combat.prototype;
   const nomCourt = m => m.nom.split(',')[0];
-  P.emit = function (ev) { this.evts.push(ev); if (ev.txt) this.log.push(ev.txt); return ev; };
+  // chaque évènement emporte une PHOTO de l'état (PV, KO, états…) : l'écran affiche celle de la bulle en cours, jamais l'état « en avance » du moteur
+  const cp = o => JSON.parse(JSON.stringify(o || {}));
+  P.vue = function () { const b = this.boss; return { b: { pv: b.pv, phase: b.phase, etats: cp(b.etats) }, eq: (this.eq || []).map(m => ({ pv: m.pv, ko: m.ko, spe: m.spe, fioles: m.fioles, garde: m.garde, ordre: m.ordre, etats: cp(m.etats) })), a: this.annonce ? Object.assign({}, this.annonce) : null }; };
+  P.emit = function (ev) { if (this.boss) ev.vue = this.vue(); this.evts.push(ev); if (ev.txt) this.log.push(ev.txt); return ev; };
   P.vivants = function () { return this.eq.filter(m => !m.ko); };
   P.mecaActive = function (k) { const b = this.boss; return (b.phase >= 2 && b.meca[1] === k) || (b.phase >= 3 && b.meca[2] === k); };
   P.brume = function (m) { return this.mecaActive('brume') && !m.f.traits.has('vision') && !m.f.traits.has('lumiere'); };

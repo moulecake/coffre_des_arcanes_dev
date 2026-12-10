@@ -7,7 +7,17 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.57', name: 'Plus d’adversaires à l’Arène', date: '2026-12-10',
+    v: '2.a3.58', name: 'Combats bien synchronisés', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚔️ Arène et Fosse', items: [
+        '**Les barres de vie suivent le récit** : elles ne bougent plus qu’au moment où le texte annonce le coup. Fini les PV déjà perdus pendant l’initiative ou la manche suivante dévoilée trop tôt.',
+        '**Observer l’adversaire** : des phrases plus claires quand vous lisez (ou manquez) son prochain coup.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.57', fold: true, name: 'Plus d’adversaires à l’Arène', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '⚔️ Arène', items: [

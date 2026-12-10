@@ -1293,11 +1293,13 @@
   function finCombatSon() { if (fosse && !fosse.jingle) { fosse.jingle = true; Musique.arreter(); Musique.jingle(fosse.c.fin === 'victoire'); } }
   const nomF = m => m.nom.split(',')[0];
   function combatFosse() {
-    const C = fosse.c, b = C.boss, E = fosse.etape, evs = E ? E.evs : [], sous = fosse.sous, x5 = vitesseF === 'x5';
+    const C = fosse.c, E = fosse.etape, evs = E ? E.evs : [], sous = fosse.sous, x5 = vitesseF === 'x5';
+    // photo de l'état jointe au dernier évènement de la bulle affichée (le moteur a souvent déjà joué la suite) ; sans bulle : l'état réel
+    const ph = E && E.evs[E.evs.length - 1].vue, b = ph ? Object.assign({}, C.boss, ph.b) : C.boss, EQ = ph ? EQ.map((m, k) => Object.assign({}, m, ph.eq[k])) : EQ;
     if (C.fin && !E) return finFosse();
     const qui = E ? E.qui : C.attente ? 0 : null;
     const coups = {}, soins = {}; evs.forEach(e => { if (e.t === 'att' && e.touche) coups[e.cib] = (coups[e.cib] || 0) + e.deg; if (e.t === 'soin') soins[e.cib] = (soins[e.cib] || 0) + e.v; if (e.t === 'etat' && e.deg) coups[e.cib] = (coups[e.cib] || 0) + e.deg; });
-    const a = C.annonce, vise = (a.type === 'frappe' || a.type === 'charge') && C.eq[a.cible] && !C.eq[a.cible].ko ? a.cible : null, tous = a.type === 'balayage' || a.type === 'souffle';
+    const a = (ph && ph.a) || C.annonce, vise = (a.type === 'frappe' || a.type === 'charge') && EQ[a.cible] && !EQ[a.cible].ko ? a.cible : null, tous = a.type === 'balayage' || a.type === 'souffle';
     const cs = fosse.novice && C.attente && !E ? C.conseil() : null, col = PH_TEINTE[b.phase];
     const barre = (v, m) => '<div class="barre"><i style="transform:scaleX(' + Math.max(0, v / m).toFixed(3) + ')"></i></div>';
     const init = E && E.type === 'init' ? E.evs[0].jets : null, phaseEv = E && E.type === 'phase' ? E.evs[0] : null;
@@ -1305,39 +1307,39 @@
     let h = '<div class="scene-vn fosse-vn"><div class="scene-fond ciel-fosse fp' + b.phase + '">' + G.decor('fosse', col) + '<div class="brume"></div>'
       + '<div class="hud"><div class="pv boss">' + barre(b.pv, b.pvMax) + '<small>' + esc(b.nom) + '</small>' + etatsHtml(b) + '</div><div class="droite"><div class="pips">' + [1, 2, 3].map(n => '<i class="' + (n < b.phase ? 'fait' : n === b.phase ? 'ici' : '') + '">' + n + '</i>').join('') + '</div><small>tour ' + Math.max(1, fosse.round || C.tour) + '</small></div></div>'
       + '<div class="creature fosse-cr' + (coups.B ? ' touche' : '') + (qui === 'B' ? ' agit' : '') + '"><div class="halo"></div>' + portraitBoss(b.id, col) + (coups.B ? '<span class="flottant">−' + coups.B + '</span>' : '') + '</div>'
-      + (C.fin || init ? '' : '<div class="intention-vn' + (a.type === 'charge' ? ' fort' : '') + '"><small>prépare</small><b>' + COUP_F[a.type] + '</b><span>' + (tous ? 'toute l’équipe' : vise != null ? '→ ' + esc(nomF(C.eq[vise])) : '') + '</span></div>')
+      + (C.fin || init ? '' : '<div class="intention-vn' + (a.type === 'charge' ? ' fort' : '') + '"><small>prépare</small><b>' + COUP_F[a.type] + '</b><span>' + (tous ? 'toute l’équipe' : vise != null ? '→ ' + esc(nomF(EQ[vise])) : '') + '</span></div>')
       + (b.phase > 1 && !init ? '<div class="meca-vn">' + [2, 3].filter(n => b.phase >= n).map(n => '<span>' + FO.MECA[b.meca[n - 1]].nom + '</span>').join('') + '</div>' : '')
-      + (init ? '<div class="debut-ban"><b>Début du combat</b><div class="jets">' + init.slice().sort((x, y) => y.total - x.total).map(j => '<span class="' + (j.k === 'B' ? 'boss' : j.k === 0 ? 'moi' : '') + '"><em>' + j.total + '</em>' + esc(j.k === 'B' ? b.nom.replace(/^(Le |La |L’)/, '') : j.k === 0 ? 'Vous' : nomF(C.eq[j.k])) + '<small>d20 ' + j.d + (j.bonus ? ' + ' + j.bonus : '') + '</small></span>').join('') + '</div></div>' : '')
+      + (init ? '<div class="debut-ban"><b>Début du combat</b><div class="jets">' + init.slice().sort((x, y) => y.total - x.total).map(j => '<span class="' + (j.k === 'B' ? 'boss' : j.k === 0 ? 'moi' : '') + '"><em>' + j.total + '</em>' + esc(j.k === 'B' ? b.nom.replace(/^(Le |La |L’)/, '') : j.k === 0 ? 'Vous' : nomF(EQ[j.k])) + '<small>d20 ' + j.d + (j.bonus ? ' + ' + j.bonus : '') + '</small></span>').join('') + '</div></div>' : '')
       + (phaseEv ? '<div class="phase-ban"><b>Phase ' + phaseEv.n + '</b><span>' + FO.MECA[phaseEv.meca].nom + '</span><small>' + esc(FO.MECA[phaseEv.meca].txt) + '</small></div>' : '')
       + '</div></div>';
     // --- l'ordre d'initiative (le tour en cours brille) ---
     const quiK = qui === 'B' ? 'B' : qui;
-    h += '<div class="initiative">' + C.ordre.map(k => { const m = k === 'B' ? null : C.eq[k];
+    h += '<div class="initiative">' + C.ordre.map(k => { const m = k === 'B' ? null : EQ[k];
       return '<span class="' + (k === quiK && !init ? 'ici ' : '') + (k === 'B' ? 'boss' : m.joueur ? 'moi' : '') + (m && m.ko ? ' ko' : '') + '">' + esc(k === 'B' ? b.nom.replace(/^(Le |La |L’)/, '') : m.joueur ? 'Vous' : nomF(m)) + '</span>'; }).join('<i>›</i>') + '</div>';
     // --- l'équipe ---
     const cibleOk = m => { if (!sous || m.ko) return false;
       if (sous.etape === 'qui') return m.i > 0 && (sous.type !== 'special' || m.spe) && (sous.type !== 'soigner' || m.fioles > 0);
       if (sous.type === 'proteger') return m.i !== (sous.qui == null ? 0 : sous.qui);
       if (sous.type === 'soigner') return m.pv < m.pvMax; return false; };
-    h += (sous ? '<p class="choisir">' + esc(sous.invite) + '</p>' : '') + '<div class="equipe-f">' + C.eq.map(m => {
-      const ok = cibleOk(m), tag = ok ? 'button' : 'div', garde = C.eq.find(x => !x.ko && x.garde === m.i && x.i !== m.i);
+    h += (sous ? '<p class="choisir">' + esc(sous.invite) + '</p>' : '') + '<div class="equipe-f">' + EQ.map(m => {
+      const ok = cibleOk(m), tag = ok ? 'button' : 'div', garde = EQ.find(x => !x.ko && x.garde === m.i && x.i !== m.i);
       return '<' + tag + ' class="carte-f' + (m.joueur ? ' moi' : '') + (m.ko ? ' ko' : '') + (qui === m.i ? ' agit' : '') + (coups[m.i] ? ' touche' : '') + (soins[m.i] ? ' soigne' : '') + (vise === m.i || (tous && !m.ko) ? ' vise' : '') + (ok ? ' cible' : '') + (sous && !ok ? ' grise' : '') + '"' + (ok ? ' data-fc="' + m.i + '"' : '') + '>'
         + banHtml(m.app, 'ban-c') + '<b>' + esc(nomF(m)) + '</b>' + (m.app && m.app.t ? '<em class="titre-c">' + esc(m.app.t) + '</em>' : '') + barre(m.pv, m.pvMax) + '<small>' + (m.ko ? 'hors de combat' : m.pv + '/' + m.pvMax + ' PV') + '</small>'
         + '<span class="etats"><i class="spe' + (m.spe ? ' pret' : '') + '" title="' + (m.spe ? 'attaque spéciale prête' : 'attaque spéciale : se recharge sur un 6 au d6') + '">✦</i>' + (garde ? '<i class="bouclier" title="protégé par ' + esc(nomF(garde)) + '">⛉</i>' : '') + (m.ordre ? '<i class="ordre-ic" title="ordre reçu">!</i>' : '') + (!m.joueur ? '<i class="fio" title="fiole de soin">' + m.fioles + '</i>' : '') + '</span>'
         + (coups[m.i] ? '<span class="flottant">−' + coups[m.i] + '</span>' : '') + (soins[m.i] ? '<span class="flottant vert">+' + soins[m.i] + '</span>' : '') + '</' + tag + '>'; }).join('') + '</div>';
     // --- la bulle (texte qui s'écrit) + rythme + musique ---
-    const plaque = E ? (qui === 'B' ? b.nom : qui != null && C.eq[qui] ? (qui === 0 ? 'Vous' : nomF(C.eq[qui])) : E.type === 'phase' ? 'Phase ' + evs[0].n : E.type === 'init' ? 'Initiative' : 'La Fosse') : 'À vous';
+    const plaque = E ? (qui === 'B' ? b.nom : qui != null && EQ[qui] ? (qui === 0 ? 'Vous' : nomF(EQ[qui])) : E.type === 'phase' ? 'Phase ' + evs[0].n : E.type === 'init' ? 'Initiative' : 'La Fosse') : 'À vous';
     h += '<div class="ctrl-f"><button class="btn mini vit-f" data-f-vitesse>' + LIB_V[vitesseF] + '</button><button class="btn mini' + (Musique.voulue() ? '' : ' off') + '" data-f-mus aria-label="Couper ou remettre la musique">♫ Musique</button></div>'
       + '<div class="dialogue-f" data-f-suite><span class="plaque' + (qui === 'B' ? ' ko' : '') + '">' + esc(plaque) + '</span><div class="texte">' + (E ? '' : esc(C.fin ? '' : C.texteAnnonce())) + '</div>'
       + (E ? '<div class="suite-f" hidden>▸ toucher pour continuer</div>' : '') + (cs ? '<div class="conseil"><i>ᛟ</i>' + esc(cs.txt) + '</div>' : '') + '</div>';
     // --- vos actions (seulement à votre tour) ---
     if (C.attente && !E && !C.fin) {
-      const moi = C.eq[0];
+      const moi = EQ[0];
       if (sous && sous.etape === 'ordre') h += '<div class="f-actions">' + [['attaquer', 'Attaquez !'], ['proteger', 'Protégez !'], ['soigner', 'Soignez !'], ['special', 'Attaque spéciale !']].map(([k, l]) => {
-          const dispo = k === 'special' ? C.eq.some(m => m.i > 0 && !m.ko && m.spe) : k === 'soigner' ? C.eq.some(m => m.i > 0 && !m.ko && m.fioles > 0) : C.eq.some(m => m.i > 0 && !m.ko);
+          const dispo = k === 'special' ? EQ.some(m => m.i > 0 && !m.ko && m.spe) : k === 'soigner' ? EQ.some(m => m.i > 0 && !m.ko && m.fioles > 0) : EQ.some(m => m.i > 0 && !m.ko);
           return '<button class="f-act ordre" data-fot="' + k + '"' + (dispo ? '' : ' disabled') + '><b>' + l + '</b></button>'; }).join('') + '<button class="btn large" data-fx>Annuler</button></div>';
-      else if (sous) h += '<div class="f-actions">' + (sous.etape === 'qui' && sous.type === 'special' && C.eq.filter(m => m.i > 0 && !m.ko && m.spe).length > 1 ? '<button class="f-act ordre large" data-fq="tous"><b>Les deux alliés</b></button>' : '') + '<button class="btn large" data-fx>Annuler</button></div>';
-      else { const dispo = { attaquer: true, proteger: C.eq.some(m => m.i > 0 && !m.ko), soigner: !!C.soinDispo(), special: moi.spe };
+      else if (sous) h += '<div class="f-actions">' + (sous.etape === 'qui' && sous.type === 'special' && EQ.filter(m => m.i > 0 && !m.ko && m.spe).length > 1 ? '<button class="f-act ordre large" data-fq="tous"><b>Les deux alliés</b></button>' : '') + '<button class="btn large" data-fx>Annuler</button></div>';
+      else { const dispo = { attaquer: true, proteger: EQ.some(m => m.i > 0 && !m.ko), soigner: !!C.soinDispo(), special: moi.spe };
         h += '<div class="f-actions">' + Object.keys(ACT_F).map(k => '<button class="f-act' + (cs && cs.a.type === k ? ' conseil' : '') + '" data-fa="' + k + '"' + (dispo[k] ? '' : ' disabled') + '><b>' + ACT_F[k][0] + '</b><small>' + (k === 'attaquer' ? 'dé ' + moi.f.de : k === 'special' && !moi.spe ? 'se recharge sur un 6 au d6' : k === 'soigner' && !dispo.soigner ? 'aucun soin en besace' : ACT_F[k][1]) + '</small>' + (cs && cs.a.type === k ? '<span class="badge-c">conseillé</span>' : '') + '</button>').join('')
           + '<button class="f-act ordre large centre" data-fo' + (C.ordreDonne ? ' disabled' : '') + '><b>Ordre</b><small>' + (C.ordreDonne ? 'ordre donné pour ce tour' : 'les allié·es peuvent préférer leur stratégie') + '</small></button></div>'; }
     }
@@ -1473,7 +1475,7 @@
     const col = (nom, p, c, extra, ecole) => '<div class="a-col" style="--ec:' + teinteE(ecole) + '"><b>' + esc(nom) + '</b><span><em>' + p + '</em> Puissance d’Arène</span><span>' + esc(AR.TRANCHES[AR.tranche(p)].nom) + '</span><span>cote ' + c + ' ' + ligueH(c) + '</span>' + extra + '</div>';
     ouvrir('Défier ' + x.nom, '<div class="a-vs">' + col('Vous', mp, A.cote, '<span>gravures : 0</span>', ext.ecole) + '<i class="vs">VS</i>'
       + col(x.nom, x.p || 0, x.cote || AR.COTE0, '<span>gravures : ' + nGrav + '</span><span>style : ' + (vu ? '<b>' + esc((AR.STYLES[x.style] || AR.STYLES.fougueux).nom) + '</b>' : '?') + '</span>', x.ecole) + '</div>'
-      + (vu ? '' : '<button class="btn mini" data-espion style="display:block;margin:8px auto">Espionner · ' + AR.ESPION + ' Insignes<small style="display:block;color:var(--dim)">son style d’IA et le détail de ses gravures</small></button>')
+      + (vu ? '' : '<button class="btn mini" data-espion style="display:block;margin:8px auto">Espionner · ' + AR.ESPION + ' Insignes<small style="display:block;color:var(--dim)">son style de combat et le détail de ses gravures</small></button>')
       + '<div class="infos" style="justify-content:center">' + (d.battu ? bulle('déjà battu aujourd’hui : victoire non classée', 'ko') : bulle('victoire : cote +' + cA.dA + ' · +' + T0.gain.v + ' Insignes', 'ok')) + bulle('défaite : cote ' + cD.dA + ' · +' + T0.gain.d + ' Insignes', '') + bulle('duel ' + (AR.journee(A, jour).n + 1) + '/' + AR.DUELS_JOUR, '') + '</div>'
       + '<p class="dim sm">Trois manches, deux gagnantes. Le duel se joue d’une traite : quitter la page compte comme une défaite.</p>'
       + '<div class="mpied"><button class="btn" data-fermer>Annuler</button><button class="btn pri" data-payer="po"' + (e.payePO ? '' : ' disabled') + '>' + e.po + ' PO</button><button class="btn pri" data-payer="ins"' + (e.payeIns ? '' : ' disabled') + '>' + e.ins + ' Insigne' + (e.ins > 1 ? 's' : '') + '</button></div>',
@@ -1494,7 +1496,7 @@
   // ---- le combat ----
   const ACT_A = { attaquer: ['Attaquer', ''], garde: ['Garde', 'DEF +3 jusqu’à votre prochain tour'], special: ['Attaque spéciale', 'avantage + 1 dé'], potion: ['Élixir', '1 par duel'] };
   function combatArene() {
-    const C = fosse.c, E = fosse.etape, evs = E ? E.evs : [], x5 = vitesseF === 'x5', moi = C.j[0], adv = C.j[1];
+    const C = fosse.c, E = fosse.etape, evs = E ? E.evs : [], x5 = vitesseF === 'x5', ph = E && E.evs[E.evs.length - 1].vue, vj = k => ph ? Object.assign({}, C.j[k], ph.j[k]) : C.j[k], moi = vj(0), adv = vj(1), manche = Math.max(1, ph ? ph.m : C.manche);   // photo de la bulle en cours (voir DjArene P.vue)
     if (C.fin && !E) return finArene();
     const qui = E ? E.qui : C.attente ? 0 : null, coups = {}, soins = {}, contre = evs.some(e => e.contre || (e.t === 'obs' && e.res === 'parfait'));
     evs.forEach(e => { if (e.t === 'att' && e.touche) coups[e.cib] = (coups[e.cib] || 0) + e.deg; if (e.t === 'soin' && e.v) soins[e.cib] = (soins[e.cib] || 0) + e.v; if (e.t === 'etat' && e.deg) coups[e.cib] = (coups[e.cib] || 0) + e.deg; });
@@ -1503,12 +1505,12 @@
     const pips = j => '<span class="a-pips">' + [0, 1].map(n => '<i class="' + (n < j.manches ? 'ok' : '') + '"></i>').join('') + '</span>';
     const fl = i => (coups[i] ? '<span class="flottant">−' + coups[i] + '</span>' : '') + (soins[i] ? '<span class="flottant vert">+' + soins[i] + '</span>' : '');
     let h = '<div class="scene-vn arene-vn"><div class="scene-fond ciel-arene">' + G.decor('arene', '#c9b8f5') + '<div class="brume"></div>'
-      + '<div class="hud"><div class="pv adv">' + barre(adv.pv, adv.pvMax) + '<small>' + esc(nomF(adv)) + ' ' + pips(adv) + '</small>' + etatsHtml(adv) + '</div><div class="droite"><b class="a-manche">Manche ' + Math.max(1, C.manche) + '</b><small>tour ' + Math.max(1, fosse.round || C.tour) + '</small></div></div>'
+      + '<div class="hud"><div class="pv adv">' + barre(adv.pv, adv.pvMax) + '<small>' + esc(nomF(adv)) + ' ' + pips(adv) + '</small>' + etatsHtml(adv) + '</div><div class="droite"><b class="a-manche">Manche ' + manche + '</b><small>tour ' + Math.max(1, fosse.round || C.tour) + '</small></div></div>'
       + '<div class="duelliste adv' + (qui === 1 ? ' agit' : '') + (coups[1] ? ' touche' : '') + (adv.garde ? ' garde' : '') + '" style="--ec:' + cA + '"><div class="halo"></div>' + G.MAGE(cA, false) + fl(1) + '</div>'
       + '<div class="duelliste moi' + (qui === 0 ? ' agit' : '') + (coups[0] ? ' touche' : '') + (moi.garde ? ' garde' : '') + '" style="--ec:' + cM + '"><div class="halo"></div>' + G.MAGE(cM, true) + fl(0) + '</div>'
       + (contre ? '<div class="a-choc" aria-hidden="true"></div>' : '')
       + '<div class="pv-moi">' + barre(moi.pv, moi.pvMax) + '<small>Vous ' + pips(moi) + ' · ' + moi.pv + '/' + moi.pvMax + ' PV</small>' + etatsHtml(moi) + '</div>'
-      + (init ? '<div class="debut-ban"><b>Manche ' + Math.max(1, C.manche) + '</b><div class="jets">' + init.slice().sort((x, y) => y.total - x.total).map(j => '<span class="' + (j.k === 0 ? 'moi' : 'boss') + '"><em>' + j.total + '</em>' + esc(j.k === 0 ? 'Vous' : nomF(adv)) + '<small>d20 ' + j.d + (j.bonus ? ' + ' + j.bonus : '') + '</small></span>').join('') + '</div></div>' : '')
+      + (init ? '<div class="debut-ban"><b>Manche ' + manche + '</b><div class="jets">' + init.slice().sort((x, y) => y.total - x.total).map(j => '<span class="' + (j.k === 0 ? 'moi' : 'boss') + '"><em>' + j.total + '</em>' + esc(j.k === 0 ? 'Vous' : nomF(adv)) + '<small>d20 ' + j.d + (j.bonus ? ' + ' + j.bonus : '') + '</small></span>').join('') + '</div></div>' : '')
       + (phaseEv ? '<div class="phase-ban"><b>Manche ' + phaseEv.n + '</b><span>' + phaseEv.score[0] + ' – ' + phaseEv.score[1] + '</span><small>La foule retient son souffle.</small></div>' : '')
       + '</div></div>';
     const carte = j => '<div class="carte-f' + (j.joueur ? ' moi' : '') + (qui === j.i ? ' agit' : '') + (coups[j.i] ? ' touche' : '') + (soins[j.i] ? ' soigne' : '') + '">' + banHtml(j.app, 'ban-c') + '<b>' + esc(j.joueur ? 'Vous' : nomF(j)) + '</b>' + (j.app && j.app.t ? '<em class="titre-c">' + esc(j.app.t) + '</em>' : '')

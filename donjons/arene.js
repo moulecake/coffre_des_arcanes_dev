@@ -34,10 +34,10 @@
   const HESITE = ['L’adversaire hésite une seconde…', 'L’adversaire regarde la foule au mauvais moment.', 'Un pied qui glisse dans le sable : l’adversaire improvise.', 'L’adversaire change d’avis au dernier instant.', 'Le pilotage de l’Académie a un temps de retard.'];
   // Observer : coup adverse → pictogramme et parade
   const COUPS = {
-    attaquer: { picto: 'epee', nom: 'Épée', parade: 'bouclier', pnom: 'Bouclier' },
-    special: { picto: 'rune', nom: 'Rune', parade: 'dissipation', pnom: 'Dissipation' },
-    garde: { picto: 'egide', nom: 'Égide', parade: 'brise', pnom: 'Brise-garde' },
-    potion: { picto: 'fiole', nom: 'Fiole', parade: 'entaille', pnom: 'Entaille' }
+    attaquer: { picto: 'epee', nom: 'Épée', parade: 'bouclier', pnom: 'Bouclier', prep: 'il s’apprêtait à frapper à l’épée', va: 'il va frapper à l’épée', lit: 'il va frapper à l’épée. Votre bouclier est prêt à le recevoir' },
+    special: { picto: 'rune', nom: 'Rune', parade: 'dissipation', pnom: 'Dissipation', prep: 'il traçait une rune d’attaque', va: 'il trace une rune d’attaque', lit: 'il trace une rune d’attaque. Vous tenez prête une dissipation pour l’éteindre' },
+    garde: { picto: 'egide', nom: 'Égide', parade: 'brise', pnom: 'Brise-garde', prep: 'il allait se mettre en garde', va: 'il va lever sa garde', lit: 'il va lever sa garde. Votre brise-garde l’attend' },
+    potion: { picto: 'fiole', nom: 'Fiole', parade: 'entaille', pnom: 'Entaille', prep: 'il allait boire son élixir', va: 'il va boire son élixir', lit: 'sa main glisse vers son élixir. Votre lame est prête à briser la fiole' }
   };
   const INDICE = { attaquer: 'Il raffermit sa prise sur son arme.', special: 'Des runes s’allument au bout de ses doigts.', garde: 'Il resserre sa garde.', potion: 'Sa main glisse vers sa ceinture.' };
 
@@ -135,7 +135,9 @@
   }
   const P = Duel.prototype;
   const nom = j => j.joueur ? 'Vous' : j.nom.split(',')[0];
-  P.emit = function (ev) { this.evts.push(ev); if (ev.txt) this.log.push(ev.txt); return ev; };
+  // PHOTO de l'état jointe à chaque évènement : l'écran montre les PV de la bulle en cours (le moteur, lui, a déjà joué la suite)
+  P.vue = function () { return { m: this.manche, j: this.j.map(j => ({ pv: j.pv, pvMax: j.pvMax, manches: j.manches, spe: j.spe, potion: j.potion, garde: j.garde, etats: JSON.parse(JSON.stringify(j.etats || {})) })) }; };
+  P.emit = function (ev) { ev.vue = this.vue(); this.evts.push(ev); if (ev.txt) this.log.push(ev.txt); return ev; };
   P.adv = function (j) { return this.j[1 - j.i]; };
   P.nouvelleManche = function () {
     this.manche++; this.j.forEach(j => { j.pv = j.pvMax; j.spe = true; j.garde = false; j.etats = {}; });
@@ -213,10 +215,10 @@
   // résultat du mini-jeu : 'parfait' (bonne parade dans la zone dorée), 'bon' (bonne parade hors zone), 'rate' (mauvaise), 'retard' (temps écoulé)
   P.observer = function (res) {
     if (!this.attente || this.lu) return null; this.lu = true; this.obs[res]++; const coup = this.plan ? this.plan.type : 'attaquer', C = COUPS[coup];
-    if (res === 'parfait') { this.lecture = { res, coup, av: AV_PARFAIT }; this.emit({ t: 'obs', res, coup, txt: 'Vous lisez son jeu : ' + C.pnom + ' prêt contre son ' + C.nom.toLowerCase() + (AV_PARFAIT ? ' (contre + avantage).' : ' (son coup sera contré).') }); }
-    else if (res === 'bon') { this.lecture = { res, coup, av: true }; this.emit({ t: 'obs', res, coup, txt: 'Bonne parade, mais un peu tôt ou tard : +' + LU_ATQ + ' à votre prochaine attaque.' }); }
+    if (res === 'parfait') { this.lecture = { res, coup, av: AV_PARFAIT }; this.emit({ t: 'obs', res, coup, txt: 'Vous lisez son jeu : ' + C.lit + '. Son prochain coup sera contré.' }); }
+    else if (res === 'bon') { this.lecture = { res, coup, av: true }; this.emit({ t: 'obs', res, coup, txt: 'Bien vu, ' + C.va + ', mais votre parade arrive trop tôt ou trop tard. Vous gardez l’ascendant : +' + LU_ATQ + ' à votre prochaine attaque.' }); }
     else { this.echecs++; const risque = Math.min(PERTE_MAX, PERTE_TOUR * (this.echecs - 1)), perdu = risque > 0 && this.rng() < risque;
-      this.emit({ t: 'obs', res, coup, risque, perdu, txt: (res === 'retard' ? 'Vous avez trop hésité.' : 'Mauvaise lecture : c’était ' + C.nom.toLowerCase() + '.') + (perdu ? ' Déséquilibré, vous perdez votre tour !' : risque ? ' (risque de perdre son tour : ' + Math.round(risque * 100) + ' %)' : '') });
+      this.emit({ t: 'obs', res, coup, risque, perdu, txt: (res === 'retard' ? 'Vous avez trop hésité.' : 'Mauvaise lecture : ' + C.prep + '.') + (perdu ? ' Déséquilibré, vous perdez votre tour !' : risque ? ' (risque de perdre son tour : ' + Math.round(risque * 100) + ' %)' : '') });
       if (perdu) { this.obs.perdus++; this.attente = false; this.tourJ++; this.finTour(this.j[0]); return this.avancer(); } }
     return this.evts.splice(0);
   };
