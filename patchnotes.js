@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.53', name: 'Saignements et brûlures', date: '2026-12-10',
+    v: '2.a3.54', name: 'Apparence du mage', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🎨 Apparence', items: [
+        '**Nouvelle section « Apparence »** dans Mage, sous l’équipement : votre **dé**, votre **bannière** et votre **titre**.',
+        '**À débloquer** : en Fosse (Braise, Givre, Astre, titres d’Adepte à Archimage), à l’Antre (Pourfendeur de Fléau)… Touchez « À débloquer » pour voir comment obtenir chaque apparence.',
+        '**Visibles par tous** : bannière et titre apparaissent sur votre Livret d’Académie et sous votre nom en combat.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.53', fold: true, name: 'Saignements et brûlures', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🩸 États', items: [

@@ -106,7 +106,22 @@
     etourdi: c => wrap(c, '<circle cx="24" cy="25" r="16" fill="' + DARK + '" ' + T(c, .5) + '/><path d="M24 25 m-2 0 a2 2 0 1 1 4 0 a5 5 0 1 1 -10 0 a8 8 0 1 1 16 0 a11 11 0 1 1 -22 0" fill="none" stroke="ACC" stroke-width="2" stroke-linecap="round"/><path d="M38 7 L39.2 10.3 L42.5 11.5 L39.2 12.7 L38 16 L36.8 12.7 L33.5 11.5 L36.8 10.3 Z M10 6 L10.8 8.2 L13 9 L10.8 9.8 L10 12 L9.2 9.8 L7 9 L9.2 8.2 Z" fill="' + c + '" fill-opacity=".85"/>'),
     affaibli: c => wrap(c, '<path d="M24 4 L28 9 V30 H20 V9 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M14 30 H34 M24 30 V40 M20 44 H28" ' + T(c) + '/><path d="M21 12 L27 16 L22 20 L27 24" fill="none" stroke="ACC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 34 L38 44 M34 40 L38 44 L42 40" fill="none" ' + T(c, .8) + '/>')
   };
-  root.QuetesGlyphes = { SLOT, FAM, INCONNU, ICO, D20, FLEAU, ETAT };
+  // ---------- BANNIÈRE du mage (apparences.js, 2026-12-10) : Trait Runique — hampe, étoffe sombre au trait, liseré pointillé, rune, une touche de dégradé ----------
+  // p = { bc: teinte, br: rune, bf: 'pointe' | 'queue' | 'droite' }
+  const BANNIERE = p => {
+    const c = (p && p.bc) || '#94a3b8', r = (p && p.br) || 'ᚨ', f = (p && p.bf) || 'pointe', id = 'gb' + (n++);
+    const bas = f === 'queue' ? 'L32 52 L20 44 L8 52' : f === 'droite' ? 'L32 48 L8 48' : 'L32 44 L20 52 L8 44';
+    const basIn = f === 'queue' ? 'L29 47 L20 41 L11 47' : f === 'droite' ? 'L29 45 L11 45' : 'L29 42 L20 48 L11 42';
+    return '<svg viewBox="0 0 40 56" aria-hidden="true" class="ban-svg"><defs><radialGradient id="' + id + '" cx=".5" cy=".45" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="' + c + '"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient></defs>'
+      + '<path d="M3 6 H37" stroke="' + c + '" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/><circle cx="3" cy="6" r="1.8" fill="' + DARK + '" ' + T(c) + '/><circle cx="37" cy="6" r="1.8" fill="' + DARK + '" ' + T(c) + '/>'
+      + '<path d="M20 6 V2.5" ' + T(c, .5) + '/>'
+      + '<g class="ban-etoffe"><path d="M8 7 H32 V' + (f === 'droite' ? 48 : 44) + ' ' + bas + ' Z" fill="' + DARK + '" ' + T(c, .8) + '/>'
+      + '<path d="M11 10 H29 V' + (f === 'droite' ? 45 : 42) + ' ' + basIn + ' Z" fill="none" ' + T(c, .35) + ' stroke-dasharray="1.6 2.2"/>'
+      + '<path d="M11 15 H29" ' + T(c, .25) + '/>'
+      + '<circle cx="20" cy="28" r="8.5" fill="url(#' + id + ')" fill-opacity=".45"/><circle cx="20" cy="28" r="7" fill="none" ' + T(c, .45) + '/>'
+      + '<text x="20" y="32.5" text-anchor="middle" font-size="12" font-family="serif" fill="#fff" fill-opacity=".92">' + r + '</text></g></svg>';
+  };
+  root.QuetesGlyphes = { SLOT, FAM, INCONNU, ICO, D20, FLEAU, ETAT, BANNIERE };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 // ---------- DÉCORS DE SCÈNE (« visual novel » léger) : une silhouette au trait par lieu, viewBox 400×220 ----------

@@ -60,6 +60,7 @@
     const sig = signature(m.eq, m.besace);
     if (fp.sig && fp.sig !== sig) { fp.notesEq = { s: 0, n: 0 }; }
     Object.assign(fp, { nom: m.nom, ecole: m.ecole || null, rang: m.rang || 1, eq: m.eq, besace: m.besace, p: m.p, vu: now, sig, v: 1 });
+    if (m.app) fp.app = m.app;   // apparences publiées (bannière, titre, dé) : Livret et combats
     if (fp.semN && fp.semSem !== fp.sem) { fp.semN = 0; } fp.semSem = fp.sem;
     if (!fp.pNotes && fp.notes && fp.notes.n) fp.pNotes = m.p;
     return fp;

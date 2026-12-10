@@ -674,7 +674,33 @@ html.perf-lite .fosse-cr.agit,html.perf-lite .fosse-cr.touche,html.perf-lite .ca
 .reg-carte .reg-n{font-size:11px;color:#fde68a} .reg-carte .fav{color:var(--or2)} .reg-carte.demot{filter:grayscale(.85);opacity:.75}
 .livret{position:relative;perspective:900px;min-height:280px} .lv-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .6s cubic-bezier(.3,.7,.2,1);padding:12px;border-radius:14px;border:1px solid rgba(232,176,74,.4);background:linear-gradient(160deg,rgba(232,176,74,.08),rgba(10,14,26,.9) 50%)}
 .lv-face.verso{position:absolute;inset:0;transform:rotateY(180deg)} .livret.verso-on .recto{transform:rotateY(-180deg)} .livret.verso-on .verso{transform:rotateY(0)}
-.lv-tete{display:flex;flex-direction:column;margin-bottom:8px} .lv-tete b{font:900 18px Cinzel,serif;color:var(--or2)} .lv-tete span{font-size:11.5px;color:var(--dim)}
+.lv-tete{display:flex;flex-direction:column;margin-bottom:8px}
+.lv-tete.avec-ban{flex-direction:row;align-items:center;gap:10px} .lv-tete>div{display:flex;flex-direction:column}
+.lv-ban{flex:0 0 38px;width:38px;height:53px} .lv-ban .ban-svg{width:100%;height:100%;display:block}
+.lv-titre{font:italic 600 11.5px Inter;color:#e9c46a;letter-spacing:.3px}
+.lv-de{display:flex;align-items:center;gap:8px;margin:2px 0 8px;font-size:11px;color:var(--dim)} .lv-de i{width:28px;height:28px;display:block}
+/* Apparence (Mage) */
+.app-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.app-slot{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px 10px;border-radius:14px;border:1px solid var(--bd);background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.012));color:var(--tx,#e2e8f0);transition:border-color .2s,transform .2s}
+.app-slot:hover{border-color:rgba(212,175,55,.55);transform:translateY(-1px)} .app-slot:active{transform:scale(.97)}
+.app-slot b{font:700 11px Cinzel,serif;letter-spacing:1px;color:var(--or2)} .app-slot small{font-size:10.5px;color:var(--dim);text-align:center;line-height:1.25}
+.app-chev{position:absolute;right:8px;top:6px;font-style:normal;color:var(--dim);font-size:13px}
+.app-ic{display:grid;place-items:center;width:46px;height:46px} .app-ic svg{width:100%;height:100%;display:block} .app-ic.t-ban{width:36px;height:50px} .app-ic.t-titre{width:52px;height:34px}
+.app-vide{font-size:20px;color:var(--dim)}
+.ligne-obj.app-l{display:flex}
+.app-l .app-ic{flex:0 0 46px} .app-l.verrou{opacity:.55;filter:saturate(.35)} .app-l.verrou svg{opacity:.8}
+.app-l .n span svg{width:11px;height:11px;vertical-align:-1px}
+.tag-pvp{margin-left:auto;font:700 8.5px Cinzel,serif;letter-spacing:1px;padding:2px 6px;border-radius:6px;border:1px solid rgba(248,113,113,.5);color:#fca5a5;font-style:normal}
+.app-plus{display:flex;align-items:center;gap:6px;margin:10px auto 6px;padding:6px 14px;border-radius:999px;border:1px dashed var(--bd2);color:var(--dim);font-size:12px}
+.app-plus small{padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.06)}
+.ban-svg .ban-etoffe{transform-origin:20px 7px;animation:ban-flotte 5s ease-in-out infinite}
+@keyframes ban-flotte{50%{transform:skewX(-2.5deg) scaleX(.985)}}
+.ban-mini,.ban-c{display:inline-block;width:12px;height:17px;vertical-align:-3px;margin-right:4px} .ban-c .ban-svg,.ban-mini .ban-svg{width:100%;height:100%;display:block}
+.ban-c{position:absolute;right:6px;top:4px;width:13px;height:18px;margin:0}
+.titre-c{font:italic 600 9.5px Inter;color:#e9c46a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-2px}
+@media (prefers-reduced-motion:reduce){.ban-svg .ban-etoffe{animation:none}}
+html.perf-lite .ban-svg .ban-etoffe{animation:none}
+ .lv-tete b{font:900 18px Cinzel,serif;color:var(--or2)} .lv-tete span{font-size:11.5px;color:var(--dim)}
 .lv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px} .lv-stats div{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--bd)} .lv-stats b{font:900 15px Cinzel,serif;color:#fde68a} .lv-stats small{font-size:9.5px;color:var(--dim);text-align:center}
 .lv-objets{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px} .lv-objets span{width:34px;height:34px;border-radius:8px;border:1px solid color-mix(in srgb,var(--rc) 50%,transparent);padding:2px} .lv-objets img{width:100%;height:100%}
 .noter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25)} .noter span{font-size:12.5px}
@@ -784,6 +810,7 @@ html.ciel-off *,html.ciel-off *::before,html.ciel-off *::after{animation-play-st
 <script src="registre.js"></script>
 <script src="glyphes.js"></script>
 <script src="defis.js"></script>
+<script src="apparences.js"></script>
 <script src="data.js"></script>
 <script src="cloud.js"></script>
 <script src="app.js"></script>

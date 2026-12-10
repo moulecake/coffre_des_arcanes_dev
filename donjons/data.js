@@ -27,7 +27,7 @@
   function vide(now) {
     return { v: V, ts: now || 0, rev: 0, eq: {}, besace: [], sets: [], lk: {}, po: 0, tp: 0, fioles: 0, appeaux: 0, appeauArme: null, deCouleur: 'neutre',
       best: {}, cd: {}, cdRed: {}, record: 0, jour: { d: '', essais: 0, quotidien: false }, fr: { earned: 0 }, tutoFait: false, st: {},
-      cmd: { j: '', liste: [], relance: 0, s: '', hebdo: null }, defis: { antre: {}, butin: [] }, pano: {}, cat: 'donjon', favoris: [] };   // pano/cat : dernier équipement porté par catégorie (Donjon, Fosse, Arène)   // defis : DjDefis (donjons/defis.js, chargé AVANT data.js)
+      cmd: { j: '', liste: [], relance: 0, s: '', hebdo: null }, defis: { antre: {}, butin: [] }, pano: {}, cat: 'donjon', favoris: [], app: { de: 'neutre', ban: null, titre: null, pos: [] } };   // app : apparences (apparences.js)   // pano/cat : dernier équipement porté par catégorie (Donjon, Fosse, Arène)   // defis : DjDefis (donjons/defis.js, chargé AVANT data.js)
   }
   // remet d'aplomb un état lu (ancien format, champ manquant, JSON abîmé) sans jamais perdre de progression
   function norm(D) {
@@ -39,6 +39,7 @@
     if (D.besace.length > 3) D.besace = D.besace.slice(0, 3);
     if (!Array.isArray(D.cmd.liste)) D.cmd.liste = [];
     if (root.DjDefis) D.defis = root.DjDefis.norm(D.defis);
+    if (root.DjApparence) { D.app = root.DjApparence.norm(D.app); if (D.app.de === 'neutre' && D.deCouleur === 'ecole') D.app.de = 'ecole'; }   // reprend l'ancien choix de couleur du dé (deCouleur reste synchronisé)
     Object.keys(D.cd).forEach(id => { const v = D.cd[id]; D.cd[id] = (Array.isArray(v) ? v : [v]).filter(t => typeof t === 'number' && t > 0).sort((a, b) => b - a); if (!D.cd[id].length) delete D.cd[id]; });
     return D;
   }
@@ -77,6 +78,7 @@
       : { d: jl.d, essais: Math.max(jl.essais, jc.essais), quotidien: jl.quotidien || jc.quotidien }) : (jl.d > jc.d ? Object.assign({}, jl) : Object.assign({}, jc));
     M.cmd = fusionCmd(L.cmd, C.cmd, L.ts >= C.ts);
     if (root.DjDefis) M.defis = root.DjDefis.fusion(L.defis, C.defis, B && B.defis);   // Défis : jours joués = union, dégâts additifs, butin = union
+    if (root.DjApparence) M.app = root.DjApparence.fusion(M.app, L.app, C.app);   // apparences possédées : union
     M.ts = Math.max(L.ts, C.ts); M.rev = Math.max(L.rev, C.rev);
     return M;
   }
