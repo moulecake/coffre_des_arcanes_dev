@@ -567,11 +567,17 @@
   const CADENAS = (ferme) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="' + (ferme ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.6-1.8') + '"/><circle cx="12" cy="16" r="1.3" fill="currentColor"/></svg>';
   const BADGE_LK = '<span class="lk-b" aria-hidden="true">' + CADENAS(true) + '</span>';
   const verrouille = k => !enTuto && !!S.lk[k];
+  // catégorie Arène : la goutte d'huile ointe (rang + duels restants) et le rang de gravure sur la case de la poupée
+  function ointHtml(k) {
+    if (enTuto || !window.DjArene || curseurSet !== 'arene' || !etat().arene) return '';
+    const A = DjArene.norm(etat().arene), g = A.ars.g[k] || 0, o = DjArene.huileActive(A, k);
+    return (g ? '<span class="grav-r" style="--rc:' + RANG_C(g) + '">' + DjArene.ROMAIN[g] + '</span>' : '') + (o ? '<span class="oint-g" style="--hc:' + HUILE_C[o.r - 1] + '" title="huile de rang ' + DjArene.ROMAIN[o.r] + ' : encore ' + o.n + ' duel(s)"><i></i><b>+' + o.r + '</b></span>' : '');
+  }
   function slotHtml(k, cls, lbl, ic, o) {
     // exemplaires : seules les cases EN TROP par rapport aux copies chargées sont marquées « en recharge »
     const cd = o && !enTuto ? recharge(o.id) : 0, lk = verrouille(k);
     return '<button class="slot ' + cls + (cd ? ' bloque' : '') + (lk ? ' lk' : '') + '" data-slot="' + k + '"' + (o ? ' data-r style="--rc:' + RC[o.rarete] + '"' : '') + ' aria-label="' + (o ? esc(o.nom) : lbl) + '">'
-      + (o ? img(o) + (o.harmonisation !== false ? '<span class="h">H</span>' : '') + (cd ? '<span class="cd">⏳</span>' : '') : '<span class="vide">' + G.SLOT[ic]('#7c8aa0') + '</span>') + (lk ? BADGE_LK : '') + '<span class="lbl">' + lbl + '</span></button>';
+      + (o ? img(o) + (o.harmonisation !== false ? '<span class="h">H</span>' : '') + (cd ? '<span class="cd">⏳</span>' : '') : '<span class="vide">' + G.SLOT[ic]('#7c8aa0') + '</span>') + (lk ? BADGE_LK : '') + ointHtml(k) + '<span class="lbl">' + lbl + '</span></button>';
   }
   const setIcone = s => { const o = byId[s.icone] || byId[SL.map(k => s.eq[k]).find(Boolean)] || byId[s.besace[0]]; return o ? '<img src="../data/svg/' + o.id + '.svg#fige" alt="" style="--rc:' + RC[o.rarete] + '">' : ''; };
   // PANOPLIES (Défis, 2026-12-01) : chaque équipement enregistré a une ou plusieurs catégories (Donjon, Fosse, Arène) ; le curseur filtre la liste.
@@ -596,9 +602,9 @@
       + '<div class="poupee" id="poupee"><div class="sil">' + SILHOUETTE + '</div>' + POUPEE.map(([k, cls, lbl, ic]) => slotHtml(k, cls, lbl, ic, e[k])).join('') + '</div>'
       + '<div class="besace" id="besace">' + [0, 1, 2].map(i => slotHtml('b' + i, '', 'Besace', 'besace', e.besace[i])).join('') + '</div>'
       + '<div class="effets" style="justify-content:center;margin-top:18px"><span class="tag' + (f.harmo > 3 ? ' ko' : ' or') + '" data-info="Objets harmonisés (H) : 3 au maximum.">harmonisés ' + f.harmo + ' / 3</span><span class="tag">' + (ECOLES[S.ecole] ? '★ ' + ECOLES[S.ecole] : 'sans école') + '</span>' + (window.DjFosse ? '<span class="tag vio" data-info="<b>Puissance</b><br>Résumé de la force de votre Mage (attaque, défense, JdS, PV, traits). Elle ouvre les niveaux de la Fosse et sert au Voile égalisateur.">Puissance ' + DjFosse.puissance(f) + '</span>' : '')
-      + [...f.traits].map(t => '<span class="b-trait">' + T(t) + '</span>').join('') + '</div>'
+      + [...f.traits].map(t => { const ks = lignes.filter(([, o]) => (o.quete.traits || []).includes(t)).map(([k]) => k); return '<button class="b-trait b-tr" data-tr="' + t + '" data-ks="' + ks.join(',') + '"' + (ks.length ? '' : ' disabled') + '>' + T(t) + (ks.length > 1 ? '<em>×' + ks.length + '</em>' : '') + '</button>'; }).join('') + '</div>'
       + '<p class="erreur">' + esc(f.erreurs.join(' · ')) + '</p></div>'
-      + appPane() + arenePane()
+      + appPane() + (curseurSet === 'arene' ? arenePane() : curseurSet === 'fosse' ? fossePane() : '')
       + '<div class="pane" id="sets-pane"><h2>Mes équipements</h2><div class="curseur-set" role="tablist">' + CAT_SET.map(([k, l]) => '<button role="tab" data-cs="' + k + '" class="' + (curseurSet === k ? 'on' : '') + '">' + l + ' <small>' + S.sets.filter(s => catsDe(s).includes(k)).length + '</small></button>').join('') + '</div><div class="sets" id="sets">' + (S.sets.map((s, i) => [s, i]).filter(([s]) => catsDe(s).includes(curseurSet)).map(([s, i]) => { const ids = SL.map(k => s.eq[k]).filter(Boolean).concat(s.besace), att = Math.max(0, ...ids.map(recharge));
         return '<button class="set' + (att ? '' : ' ok') + '" data-set="' + i + '">' + setIcone(s) + '<span>' + esc(s.nom) + '<small>' + (att ? '⏳ ' + att + ' h' : 'disponible') + ' · ' + ids.length + ' obj.</small></span></button>'; }).join('') || '<span class="dim sm">' + (curseurSet === 'donjon' ? 'Enregistrez plusieurs équipements pour enchaîner les sorties sur l’Île Maudite.' : 'Aucun équipement rangé dans « ' + CAT_SET.find(c => c[0] === curseurSet)[1] + ' ». Enregistrez celui que vous portez, ou ajoutez cette catégorie à un équipement existant.') + '</span>') + '</div>'
       + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn mini" data-act="set">+ Enregistrer cet équipement</button><button class="btn mini" data-act="vider">Tout retirer' + (nLk ? ' (sauf verrouillés)' : '') + '</button></div></div>'
@@ -610,6 +616,8 @@
     const a = e.target.closest('[data-act]'), s = e.target.closest('[data-slot]'), st = e.target.closest('[data-set]');
     if (s) { if (appuiLongFait) { appuiLongFait = false; return; } if (s.classList.contains('slot') && verrouille(s.dataset.slot)) { info(s, '<b>Emplacement verrouillé</b><br>Restez appuyé dessus pour le déverrouiller.'); return; } if (verrouille(s.dataset.slot)) { info(s, '<b>Emplacement verrouillé</b><br>Déverrouillez-le d’un appui long sur la poupée.'); return; } choisirObjet(s.dataset.slot); return; }
     if (st) { ouvrirSet(+st.dataset.set); return; }
+    const tr = e.target.closest('[data-tr]'); if (tr) { const on = !tr.classList.contains('on'); document.querySelectorAll('#e-mage .tr-hl').forEach(x => x.classList.remove('tr-hl')); document.querySelectorAll('#e-mage [data-tr].on').forEach(x => x.classList.remove('on'));
+      if (on) { tr.classList.add('on'); tr.dataset.ks.split(',').filter(Boolean).forEach(k => document.querySelectorAll('#e-mage [data-slot="' + k + '"]').forEach(x => x.classList.add('tr-hl'))); } return; }
     const cs = e.target.closest('[data-cs]'); if (cs) { changerCat(cs.dataset.cs); rMage(); return; }
     if (!a) return;
     switch (a.dataset.act) {
@@ -621,6 +629,7 @@
       case 'set': enregistrerSet(); return;
       case 'app': choisirApp(a.dataset.t); return;
       case 'a-style': choisirStyle(); return;
+      case 'f-trait': inscrire(); return;
     }
   });
   // ----- verrou PAR EMPLACEMENT : appui long (comme les sorts du Clicker) -----
@@ -663,6 +672,8 @@
       } });
   }
   // ----- choix d'un objet (fenêtre modale, comme le choix des sorts du Clicker) -----
+  // où un objet est-il déjà porté ? (autre main, autre anneau, besace) → nom de l'emplacement ou null
+  const porteOu = id => { const k = SL.find(x => S.eq[x] === id); if (k) return NOM_SLOT(k); const i = S.besace.indexOf(id); return i >= 0 ? 'Besace' : null; };
   function choisirObjet(k) {
     const besace = k[0] === 'b' && k.length === 2, slot = besace ? 'besace' : k;
     const liste = collection().filter(o => M.emplacements(o).includes(slot)).map(o => { const a = M.apport(o, slot); return { o, a, score: a.atq * 2 + a.def * 2 + a.jds * 1.5 + a.pv * .5 + o.quete.traits.length * .3 }; }).sort((x, y) => y.score - x.score || RORD[x.o.rarete] - RORD[y.o.rarete]);
@@ -682,7 +693,8 @@
       } });
     function rendreListe() {
       $('f-liste').innerHTML = liste.filter(x => (!rars.size || rars.has(x.o.rarete)) && (!hf || (hf === 1) === (x.o.harmonisation !== false)) && (!q || x.o.nom.toLowerCase().includes(q) || x.o.quete.traits.map(T).join(' ').includes(q))).slice(0, 80).map(x => { const o = x.o, b = []; ['pv', 'atq', 'def', 'jds'].forEach(s => { if (x.a[s]) b.push((x.a[s] > 0 ? '+' : '') + x.a[s] + ' ' + s.toUpperCase()); }); if (x.a.de) b.push(x.a.de); const cd = recharge(o.id);
-        return '<button class="ligne-obj' + (o.id === actuel ? ' equipe' : '') + '" data-obj="' + o.id + '" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b style="color:var(--rc)">' + esc(o.nom) + '</b><span>' + (nbPossede(o.id) > 1 ? '×' + nbPossede(o.id) + ' · ' : '') + o.rarete + (o.harmonisation !== false ? ' · H' : '') + (o.quete.traits.length ? ' · ' + o.quete.traits.map(T).join(', ') : '') + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span><span class="gain">' + (b.map(t => '<span>' + t + '</span>').join('') || '—') + '</span></button>'; }).join('') || '<p class="dim sm">Aucun objet.</p>';
+        const ailleurs = o.id !== actuel ? porteOu(o.id) : null;
+        return '<button class="ligne-obj' + (o.id === actuel ? ' equipe' : '') + (ailleurs ? ' ailleurs' : '') + '" data-obj="' + o.id + '" style="--rc:' + RC[o.rarete] + '"><span class="lo-img">' + img(o) + (o.harmonisation !== false ? '<span class="h">H</span>' : '') + '</span><span class="n"><b style="color:var(--rc)">' + esc(o.nom) + '</b>' + (ailleurs ? '<span class="lo-porte">déjà porté : ' + esc(ailleurs) + ' (il y sera retiré)</span>' : '') + '<span>' + (nbPossede(o.id) > 1 ? '×' + nbPossede(o.id) + ' · ' : '') + o.rarete + (o.harmonisation !== false ? ' · à harmoniser' : '') + (o.quete.traits.length ? ' · ' + o.quete.traits.map(T).join(', ') : '') + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span><span class="gain">' + (b.map(t => '<span>' + t + '</span>').join('') || '—') + '</span></button>'; }).join('') || '<p class="dim sm">Aucun objet.</p>';
     }
     rendreListe();
   }
@@ -704,7 +716,8 @@
   }
   function ouvrirSet(i) {
     const s = S.sets[i], objs = SL.map(k => s.eq[k]).filter(Boolean).concat(s.besace).map(id => byId[id]).filter(Boolean);
-    ouvrir(s.nom, '<div class="mpied haut"><button class="btn dng" data-suppr>Supprimer</button><button class="btn pri" data-equiper>Équiper</button></div><span class="lbl-m">Catégories</span>' + chipsCat(catsDe(s)) + (nbLk() ? '<p class="sm" style="color:var(--or2);margin:-4px 0 10px">Le charger remplace tout, même les emplacements verrouillés, et retire les verrous.</p>' : '') + '<div class="equipe-liste">' + objs.map(o => '<div class="eq-ligne" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b>' + esc(o.nom) + '</b><span>' + o.rarete + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span></div>').join('') + '</div>'
+    ouvrir(s.nom, '<div class="mpied haut"><button class="btn dng" data-suppr>Supprimer</button><button class="btn pri" data-equiper>Équiper</button></div><span class="lbl-m">Catégories</span>' + chipsCat(catsDe(s)) + (nbLk() ? '<p class="sm" style="color:var(--or2);margin:-4px 0 10px">Le charger remplace tout, même les emplacements verrouillés, et retire les verrous.</p>' : '') + '<div class="equipe-liste">' + SL.filter(k => s.eq[k] && byId[s.eq[k]]).map(k => [k, byId[s.eq[k]]]).concat(s.besace.filter(id => byId[id]).map((id, j) => ['b' + j, byId[id]])).map(([k, o]) => '<div class="eq-ligne" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b>' + esc(o.nom) + '</b><span>' + NOM_SLOT(k) + ' · ' + o.rarete + (o.harmonisation !== false ? ' · H' : '') + (etatRecharge(o.id) ? ' · ' + etatRecharge(o.id) : '') + '</span></span><span class="effets">'
+        + (k[0] === 'b' && k.length === 2 ? '' : bonusDe(o, k).map(b => '<span class="b-stat">' + b + '</span>').join('')) + (o.quete.traits || []).map(t => '<span class="b-trait">' + T(t) + '</span>').join('') + '</span></div>').join('') + '</div>'
       , {
       click: e => {
         const ct = e.target.closest('[data-cat]'); if (ct) { const c = catsDe(s).slice(), k = ct.dataset.cat, j = c.indexOf(k); if (j >= 0 && c.length > 1) c.splice(j, 1); else if (j < 0) c.push(k); s.cat = c; sauver();
@@ -1380,7 +1393,7 @@
   function combatFosse() {
     const C = fosse.c, E = fosse.etape, evs = E ? E.evs : [], sous = fosse.sous, x5 = vitesseF === 'x5';
     // photo de l'état jointe au dernier évènement de la bulle affichée (le moteur a souvent déjà joué la suite) ; sans bulle : l'état réel
-    const ph = E && E.evs[E.evs.length - 1].vue, b = ph ? Object.assign({}, C.boss, ph.b) : C.boss, EQ = ph ? EQ.map((m, k) => Object.assign({}, m, ph.eq[k])) : EQ;
+    const ph = E && E.evs[E.evs.length - 1].vue, b = ph ? Object.assign({}, C.boss, ph.b) : C.boss, EQ = ph ? C.eq.map((m, k) => Object.assign({}, m, ph.eq[k])) : C.eq;
     if (C.fin && !E) return finFosse();
     const qui = E ? E.qui : C.attente ? 0 : null;
     const coups = {}, soins = {}; evs.forEach(e => { if (e.t === 'att' && e.touche) coups[e.cib] = (coups[e.cib] || 0) + e.deg; if (e.t === 'soin') soins[e.cib] = (soins[e.cib] || 0) + e.v; if (e.t === 'etat' && e.deg) coups[e.cib] = (coups[e.cib] || 0) + e.deg; });
@@ -1549,7 +1562,7 @@
       return '<div class="a-adv' + (d.battu ? ' battu' : '') + (!d.ok ? ' attend' : '') + '" style="--ec:' + teinteE(x.ecole) + '">' + banHtml(x.app, 'ban-c') + '<div class="a-n"><b>' + esc(x.nom) + (x.fantome ? ' <span class="pnj-tag">fantôme MJ</span>' : '') + '</b>' + (x.app && x.app.t ? '<em class="titre-c">' + esc(x.app.t) + '</em>' : '')
         + '<small>Puissance ' + (x.p || 0) + ' · cote ' + (x.cote || AR.COTE0) + ' · ' + esc(AR.TRANCHES[AR.tranche(x.p || 0)].nom) + (d.battu ? ' · battu aujourd’hui' : '') + '</small></div>'
         + (d.ok ? '<button class="btn mini pri" data-a-defi="' + esc(x.uid) + '">Défier</button>' : '<span class="a-rev">' + esc(d.raison) + '</span>') + '</div>'; }).join('') + '</div>';
-    h += '<div class="mpied"><button class="btn" data-a-hist>Mes duels de la saison</button><button class="btn" data-a-recharger>Actualiser</button></div></article>';
+    h += '<div class="mpied"><button class="btn" data-a-hist>Mes duels de la saison</button><button class="btn" data-a-recharger>Actualiser la liste des adversaires</button></div></article>';
     return h;
   }
   const advDe = uid => (are.liste || []).concat(are.fantome ? [are.fantome] : []).find(x => x.uid === uid);
@@ -1582,6 +1595,15 @@
   }
   // ---- le combat ----
   const ACT_A = { attaquer: ['Attaquer', ''], garde: ['Garde', 'DEF +3 jusqu’à votre prochain tour'], special: ['Attaque spéciale', 'avantage + 1 dé'], potion: ['Élixir', '1 par duel'] };
+  // ce que fait chaque action, chiffres compris (toucher, dégâts, défense, soin) — bonus de lecture, gravures, élixir de joute
+  function detailA(k, j, C) {
+    const lu = C.lecture && C.lecture.av ? 1 : 0, atq = j.f.atq + lu, R = j.R || {}, sg = R.main ? ' · saignement ' + Math.round(Math.min(0.15, R.main * 0.03) * 100) + ' %' : '';
+    if (k === 'attaquer') return 'd20+' + atq + ' pour toucher · ' + j.f.de + ' dégâts' + sg;
+    if (k === 'special') return '2 d20 (le meilleur)+' + atq + ' · ' + M.plusUnDe(j.f.de) + ' dégâts' + sg;
+    if (k === 'garde') return 'DEF ' + j.f.def + ' → ' + (j.f.def + 3) + ' jusqu’à votre tour';
+    if (k === 'potion') return (j.elixir ? '3d6+4' : '2d6+3') + (R.ceinture ? '+' + R.ceinture : '') + ' PV · 1 par duel';
+    return ACT_A[k][1];
+  }
   function combatArene() {
     const C = fosse.c, E = fosse.etape, evs = E ? E.evs : [], x5 = vitesseF === 'x5', ph = E && E.evs[E.evs.length - 1].vue, vj = k => ph ? Object.assign({}, C.j[k], ph.j[k]) : C.j[k], moi = vj(0), adv = vj(1), manche = Math.max(1, ph ? ph.m : C.manche);   // photo de la bulle en cours (voir DjArene P.vue)
     if (C.fin && !E) return finArene();
@@ -1609,8 +1631,8 @@
     if (C.attente && !E && !C.fin) {
       if (fosse.obs) h += obsHtml();
       else { const ok = { attaquer: true, garde: true, special: moi.spe, potion: C.possible(moi, 'potion') };
-        h += '<div class="f-actions">' + Object.keys(ACT_A).map(k => '<button class="f-act" data-aa="' + k + '"' + (ok[k] ? '' : ' disabled') + '><b>' + ACT_A[k][0] + '</b><small>' + (k === 'attaquer' ? 'dé ' + moi.f.de : k === 'special' && !moi.spe ? 'se recharge sur un 6 au d6' : k === 'potion' && !moi.potion ? 'déjà bu' : k === 'potion' && moi.pv >= moi.pvMax ? 'PV au maximum' : ACT_A[k][1]) + '</small></button>').join('')
-          + '<button class="f-act ordre large centre obs-b" data-a-obs' + (C.observable() ? '' : ' disabled') + '><b>Observer l’adversaire</b><small>' + (C.lu ? 'déjà observé ce tour' : C.observable() ? 'lisez son prochain coup et parez-le' : 'un tour sur deux') + (C.echecs >= 1 ? ' · risque de perdre son tour ' + Math.min(60, 15 * C.echecs) + ' %' : '') + '</small></button></div>'; }
+        h += '<div class="f-actions">' + Object.keys(ACT_A).map(k => '<button class="f-act" data-aa="' + k + '"' + (ok[k] ? '' : ' disabled') + '><b>' + ACT_A[k][0] + '</b><small>' + (k === 'special' && !moi.spe ? 'se recharge sur un 6 au d6' : k === 'potion' && !moi.potion ? 'déjà bu' : k === 'potion' && moi.pv >= moi.pvMax ? 'PV au maximum' : detailA(k, moi, C)) + '</small></button>').join('')
+          + '<button class="f-act ordre large centre obs-b" data-a-obs' + (C.observable() ? '' : ' disabled') + '><b>Observer l’adversaire</b><small>' + (C.lu ? 'déjà observé ce tour' : C.observable() ? 'action gratuite · lisez son prochain coup et parez-le' : 'action gratuite · un tour sur deux') + (C.echecs >= 1 ? ' · risque de perdre son tour ' + Math.min(60, 15 * C.echecs) + ' %' : '') + '</small></button></div>'; }
     }
     h += '<details class="journal-f"><summary>Historique</summary>' + C.log.slice(-40).map(l => '<div class="journal-l">' + esc(l) + '</div>').join('') + '</details>';
     return '<article class="pane defi-pane fosse combat arene' + (x5 ? ' rapide' : '') + '">' + h + '</article>';
@@ -1765,6 +1787,11 @@
     if (RG.inscrit(reg.ma, semF())) return '<div class="inscr-f ok"><span>Votre mage est inscrit au Registre cette semaine' + (reg.ma.semN ? ' · engagé ' + reg.ma.semN + ' fois' : '') + '.</span><button class="btn mini" data-mon-livret>Mon Livret</button></div>';
     return '<div class="inscr-f"><span><b>Inscription obligatoire</b> : pour descendre dans la Fosse, inscrivez votre mage au Registre de la Tour cette semaine (les autres joueurs pourront l’engager).</span><button class="btn mini pri" data-f-inscrire>Inscrire mon mage</button></div>';
   }
+  // Mage › Fosse (curseur « Fosse ») : l'inscription au Registre et le trait de prédilection
+  function fossePane() {
+    if (!RG) return ''; const ins = RG.inscrit(reg.ma, semF()), tr = ins && reg.ma.trait;
+    return '<div class="pane" id="fosse-pane"><div class="mage-barre"><h2>Fosse</h2><span class="dim sm">Registre de la Tour</span></div><button class="a-style" data-act="f-trait"><b>Trait de prédilection' + (tr ? ' : ' + esc(T_(tr)) : '') + '</b><small>' + (ins ? 'Inscrit cette semaine : les autres mages peuvent l’engager. Touchez pour changer de trait.' : 'Pas encore inscrit cette semaine (obligatoire pour descendre dans la Fosse).') + '</small></button></div>';
+  }
   function inscrire() {
     if (!RG) return; const f = fiche(), tr = RG.traitsProposes(f); let choix = reg.ma && tr.includes(reg.ma.trait) ? reg.ma.trait : tr[0] || null;
     const chips = () => tr.map(t => '<button data-trait="' + t + '" class="' + (t === choix ? 'on' : '') + '">' + esc(T_(t)) + '</button>').join('');
@@ -1805,6 +1832,11 @@
         const p = ev.target.closest('[data-pnj-k]'); if (p) { fosseAllies[slot] = { pnj: +p.dataset.pnjK }; Son.reussite(); fermer(); rDefis(); } } });
   }
   // LIVRET D'ACADÉMIE : carte d'identité recto (PvE) / verso (Joutes), Inspecter, favori, Engager, Partager
+  // emblèmes des deux faces du Livret : la Tour (expéditions, Fosse, Registre) au recto, les épées croisées des Joutes au verso
+  const LV_EMB = {
+    tour: '<svg viewBox="0 0 48 48"><path d="M17 42 V18 L24 8 L31 18 V42 Z" fill="rgba(10,14,26,.9)" stroke="#e8b04a" stroke-opacity=".75" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 42 H35 M20 24 H28 M24 24 V30" stroke="#e8b04a" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/><circle cx="24" cy="15" r="1.8" fill="#fde68a"/></svg>',
+    joute: '<svg viewBox="0 0 48 48"><path d="M10 38 L34 10 M38 38 L14 10" stroke="#f87171" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/><path d="M8 34 l6 6 M40 34 l-6 6 M30 10 h6 v6 M18 10 h-6 v6" stroke="#fca5a5" stroke-opacity=".6" stroke-width="1.3" stroke-linecap="round" fill="none"/><circle cx="24" cy="24" r="3" fill="rgba(10,14,26,.9)" stroke="#f87171" stroke-opacity=".8"/></svg>'
+  };
   function ouvrirLivret(fp, opt) {
     opt = opt || {}; const now = Date.now(), note = RG.moyenne(fp.notes), noteEq = RG.moyenne(fp.notesEq), dm = RG.demotive(fp, now), fav = (S.favoris || []).includes(fp.uid);
     const objs = Object.keys(fp.eq || {}).map(k => byId[fp.eq[k]]).concat((fp.besace || []).map(id => byId[id])).filter(Boolean);
@@ -1825,11 +1857,11 @@
         + (Array.isArray(j.palm) && j.palm.length ? '<div class="sceaux">' + j.palm.map(x => sceau(Math.max(0, Math.min(3, +x.l || 0)), String(x.s || ''))).join('') + '</div>' : '')
         + (opt.moi ? '<p class="dim sm">Style de défense : <b>' + esc((AR.STYLES[j.style] || {}).nom || '—') + '</b> (modifiable dans Mage › Arène).</p>' : '');
     }).catch(() => { const el = $('lv-joutes'); if (el) el.innerHTML = '<p class="dim sm">Joutes injoignables.</p>'; }), 0);
-    ouvrir('Livret d’Académie', '<div class="livret" id="livret"><div class="lv-face recto">' + recto + '</div><div class="lv-face verso">' + verso + '</div></div>'
+    ouvrir('Livret d’Académie', '<div class="livret" id="livret"><div class="lv-face recto"><span class="lv-sceau-face" aria-hidden="true">' + LV_EMB.tour + '</span>' + recto + '</div><div class="lv-face verso"><span class="lv-sceau-face" aria-hidden="true">' + LV_EMB.joute + '</span>' + verso + '</div></div>'
       + '<div class="mpied haut" style="flex-wrap:wrap"><button class="btn" data-lv-tourner>Retourner</button><button class="btn" data-lv-inspect>Inspecter</button>' + (opt.moi ? '' : '<button class="btn" data-lv-fav>' + (fav ? '★ Favori' : '☆ Favori') + '</button>') + '' + (opt.moi ? '<button class="btn" data-lv-partage>Partager</button>' : '') + '' + (opt.slot != null ? '<button class="btn pri" data-lv-engager>Engager</button>' : '') + '</div>', { remplace: !!opt._r,
       click: ev => {
-        if (ev.target.closest('[data-lv-tourner]')) { $('livret').classList.toggle('verso-on'); return; }
-        if (ev.target.closest('[data-lv-inspect]')) { const x = $('lv-inspect'); x.hidden = !x.hidden; return; }
+        if (ev.target.closest('[data-lv-tourner]')) { const v = $('livret').classList.toggle('verso-on'); $('lv-inspect').hidden = true; const bi = document.querySelector('[data-lv-inspect]'); if (bi) bi.hidden = v; return; }
+        if (ev.target.closest('[data-lv-inspect]')) { if ($('livret').classList.contains('verso-on')) return; const x = $('lv-inspect'); x.hidden = !x.hidden; return; }
         if (ev.target.closest('[data-lv-fav]')) { const F = S.favoris = (S.favoris || []).filter(u => u !== fp.uid); if (!fav) F.push(fp.uid); sauver(); ouvrirLivret(fp, Object.assign({}, opt, { _r: true })); return; }
         if (ev.target.closest('[data-lv-partage]')) { partager(fp); return; }
         if (ev.target.closest('[data-lv-engager]')) { fosseAllies[opt.slot] = { fp }; Son.reussite(); fermer(); rDefis(); }

@@ -287,7 +287,7 @@
     const ens = s.ennemis.map(e => Object.assign({}, e, { pvMax: e.pv }));
     // ALBINOS : 1/20 par rencontre (3/20 contre un gardien ou un boss) ; la variante compte à part dans le Bestiaire
     ens.forEach(e => { if (!e.cid) return; const p = s.gardien ? B.ALBINOS_BOSS : B.ALBINOS;
-      if (this.albinosForce || this.rng() < p) { e.albinos = true; e.nom = e.nom + ' albinos'; this.albinosForce = false; this.dire('✶ Une variante ALBINOS ! (rare, à noter dans le Bestiaire)'); }
+      if (this.albinosForce || this.rng() < p) { e.albinos = true; e.nom = e.nom + ' albinos'; this.albinosForce = false; }   // annonce : la révélation animée à l'entrée du combat (app.js), jamais dans le texte de l'étape précédente
       this.rencontres.push({ cid: e.cid, albinos: !!e.albinos }); if (this.opts.onRencontre) this.opts.onRencontre(e.cid, !!e.albinos); });
     if (s.gardien) {
       if (this.alerte >= 2) { ens[0].pv += 3; ens[0].pvMax += 3; this.dire('Alertée par le bruit, la créature vous attend (+3 PV).'); }

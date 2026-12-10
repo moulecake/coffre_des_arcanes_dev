@@ -7,7 +7,28 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.61', name: 'Les saisons des Joutes', date: '2026-12-10',
+    v: '2.a3.62', name: 'Retours de jeu', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🛠️ Corrections', items: [
+        '**La Fosse** : le combat démarre de nouveau (il restait bloqué, seule la musique se lançait).',
+        '**Expédition** : une créature albinos n’est plus annoncée dans le texte avant son apparition.'
+      ] },
+      { t: '🧙 Mage', items: [
+        '**Choix d’un objet** : le badge H (à harmoniser) est sur l’image, et un objet déjà porté ailleurs (l’autre main, l’autre anneau, la besace) est signalé.',
+        '**Traits** : chaque bulle indique combien d’objets portent ce trait (×2, ×3…) ; touchez-la pour les mettre en lumière.',
+        '**Équipements enregistrés** : bonus, dé et traits de chaque objet, comme pour l’équipement porté.',
+        '**Boîtes Fosse et Arène** : elles suivent le curseur Donjon / Fosse / Arène (trait de prédilection du Registre pour la Fosse, style de défense pour l’Arène).',
+        '**Arène** : la goutte de l’huile ointe et le rang de gravure apparaissent sur la poupée.'
+      ] },
+      { t: '⚔️ Arène et Livret', items: [
+        '**Actions chiffrées** : toucher, dégâts, défense et soin réels sur chaque bouton ; Observer est une action gratuite.',
+        '**Livret d’Académie** : recto (la Tour) et verso (les Joutes) se distinguent au premier coup d’œil ; le verso n’est plus coupé.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.61', fold: true, name: 'Les saisons des Joutes', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🏆 Arène', items: [
