@@ -9,7 +9,7 @@
 // ============================================================
 // Adresse propre : on masque « index.html » dans la barre d'adresse (affichage seulement).
 if (/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
-const CURRENT_VERSION = "2.a3.71";
+const CURRENT_VERSION = "2.a3.72";
 document.querySelectorAll('[id="app-version"]').forEach(e => { e.textContent = CURRENT_VERSION; });   // 2 pieds de page (accueil + app)
 
 // DROP RATES — C:40 | PC:25 | R:20 | TR:8 | L:5 | A:2
@@ -600,14 +600,12 @@ function afterEntry() {                                                         
 // MISE À JOUR : une seule fois par joueur, quel que soit le nombre de versions sautées → clés remises à MAX_KEYS (jamais réduites).
 // L'inventaire n'est JAMAIS touché. Appelée après chaque fusion local/cloud (le cloud écrase `version` et `keys`).
 // v2.a3.69 : « appui simulé » sur Ouvrir le coffre : nouveau joueur (aucun coffre ouvert) ou clés offertes par une mise à jour ; s'arrête à la 1re ouverture
-const OPEN_HINT = () => CHANNEL.lsk('open-hint');
-const wantOpenHint = () => !(state.chestsOpened > 0) || localStorage.getItem(OPEN_HINT()) === '1';
 function applyVersionUpdate() {
   if (state.version === CURRENT_VERSION) return;
   const first = !state.version;                         // sauvegarde sans version (très ancienne) : on aligne sans cadeau superflu
   state.version = CURRENT_VERSION;
   if (!first) {
-    state.keys = Math.max(state.keys || 0, MAX_KEYS); state.lastRegen = Date.now(); try { localStorage.setItem(OPEN_HINT(), '1'); } catch (e) {}
+    state.keys = Math.max(state.keys || 0, MAX_KEYS); state.lastRegen = Date.now();
     setTimeout(() => showToast('🔑 Mise à jour — ' + MAX_KEYS + ' clés offertes, inventaire conservé'), 500);
   }
   saveState();
@@ -851,79 +849,15 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
 // OPEN CHEST
 // ============================================================
 let isAnimating=false;
-// v2.a3.70 : ANCIENNE OUVERTURE (« OG »), gardée intacte. getPrefs().ouv === 'og' la remet (et ses sons d'origine).
-function openChestOG(){
-  try { localStorage.removeItem(OPEN_HINT()); const ob = document.getElementById('open-btn'); if (ob) ob.classList.remove('hint'); } catch (e) {}
-  if(_authPending){ showToast('⏳ Synchronisation avec ton compte…'); return; }
-  const special = specialPending() > 0;                          // le coffre de l'Artefact passe TOUJOURS en premier, avec sa propre clé
-  if(isAnimating||(!special&&state.keys<=0)) return;
-  playClickSound();
-  isAnimating=true;
-  if(special) state.spUsed=(state.spUsed||0)+1;
-  else { state.keys--; if(state.keys===MAX_KEYS-1) state.lastRegen=Date.now(); }
-  saveState(); updateTimer();
-
-  const btn=document.getElementById('open-btn');
-  const chest=document.getElementById('chest-svg');
-  const glow=document.getElementById('chest-glow');
-  btn.disabled=true;
-  chest.classList.add('shake');
-  glow.style.animation='breathe 0.3s ease-in-out infinite';
-
-  setTimeout(()=>{
-    const flash=document.getElementById('flash');
-    flash.style.opacity='1';
-    if(navigator.vibrate && getPrefs().vibe!==false) navigator.vibrate([80,30,120]);
-    playImpactSound();
-
-    setTimeout(()=>{
-      flash.style.opacity='0';
-      document.getElementById('chest-wrap').style.display='none';
-      btn.style.display='none';
-
-      let bonusFr = 0, rarity = rollRarity();
-      if(special){ const r = rollSpecial(); rarity = r.rarity; bonusFr = r.frags; }
-      const lootStr=rollLoot(rarity);
-      const [name,link,type,actualRarity] = lootStr.split('|');
-      // Use actualRarity (handles fallback cascade correctly)
-      const finalRarity = actualRarity || rarity;
-      // CHROMATIQUE : chance selon la rareté, garantie au CHROMA_PITIE-ième coffre sans chromatique (repère posé au 1er coffre après la mise à jour)
-      if (state.chromaLast == null) state.chromaLast = state.chestsOpened || 0;
-      const chroma = !!CHROMA_OF[lootStr] && ((state.chestsOpened || 0) + 1 - state.chromaLast >= CHROMA_PITIE || Math.random() < (CHROMA_RATE[finalRarity] || .01));
-      const gotKey = chroma ? CHROMA_OF[lootStr] : lootStr;
-
-      state.inventory[gotKey]=(state.inventory[gotKey]||0)+1;
-      state.chestsOpened=(state.chestsOpened||0)+1;
-      if (chroma) { state.chromaLast = state.chestsOpened; cst('chroma'); cst('chroma.' + finalRarity); cstMs('chroma'); }
-      cst('open'); cst('open.' + finalRarity); if(special){ cst('spOpen'); cst('spOpen.' + finalRarity); if(bonusFr) cst('spFr', bonusFr); } cstMs('open');
-      let forged = 0;
-      if(bonusFr){ state.fragments=(state.fragments||0)+bonusFr; while(state.fragments>=FRAGS_PER_KEY){ state.fragments-=FRAGS_PER_KEY; state.keys++; forged++; } }
-      saveState();
-
-      playRevealSound(finalRarity);
-      buildCard(name, gotKey.split('|')[1], type, finalRarity, chroma);
-      if (chroma) setTimeout(() => showToast('✦ Version CHROMATIQUE ! Une pièce rarissime pour ta collection.', 5000), 700);
-      if(special) document.getElementById('card-inner').insertAdjacentHTML('beforeend', '<div class="card-spc">' + (bonusFr ? 'Coffre de l\'Artefact · +' + bonusFr + ' fragment' + (bonusFr > 1 ? 's' : '') + ' de clé' + (forged ? ' → ' + forged + ' clé' + (forged > 1 ? 's' : '') + ' forgée' + (forged > 1 ? 's' : '') : '') : 'Coffre de l\'Artefact · l\'Artefact t\'a choisi') + '</div>');
-      updateTimer();
-
-      const ca=document.getElementById('card-area');
-      ca.style.display='block';
-      requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById('card-flip').classList.add('flipped')));
-      isAnimating=false;
-    },130);
-  },1500);
-}
-
 // ============================================================
 // v2.a3.70 — NOUVELLE OUVERTURE : charge du coffre, écran blanc (la marque du jeu), la VRAIE carte de l'objet jaillit
 // du coffre en grand (même carte que « Voir la carte ») ; à sa fermeture, le bloc de résultat avec « Ouvrir un autre coffre ».
 // Sons « enhanced » (sonCharge / sonImpact / sonRevelation) ; les sons d'origine restent (playClickSound…) pour un futur skin « son OG ».
 // ============================================================
-const ouvertureOG = () => getPrefs().ouv === 'og';
 const CHARGE_S = 2.1;   // v2.a3.71 : un poil plus long pour le suspense (1,5 s avant)
 const sonOG = () => { const p = getPrefs(); return p.son === 'og' || p.sonOG === true; };   // Personnalisation › Son d'ouverture
-function openChest(){ return ouvertureOG() ? openChestOG() : openChestV2(); }
-// tirage + inscription dans l'inventaire (copie de la logique de openChestOG, inchangée)
+function openChest(){ return openChestV2(); }   // v2.a3.72 : l'ancienne ouverture (openChestOG) est retirée ; ses sons restent (Personnalisation › Son d'ouverture › Originel)
+// tirage + inscription dans l'inventaire (logique d'origine, inchangée)
 function tirerLoot(special){
   let bonusFr = 0, rarity = rollRarity();
   if(special){ const r = rollSpecial(); rarity = r.rarity; bonusFr = r.frags; }
@@ -944,7 +878,7 @@ function tirerLoot(special){
   return { name, link, type, rarity: finalRarity, chroma, special, bonusFr, forged, oid };
 }
 function openChestV2(){
-  try { localStorage.removeItem(OPEN_HINT()); const ob = document.getElementById('open-btn'); if (ob) ob.classList.remove('hint'); } catch (e) {}
+  try { const ob = document.getElementById('open-btn'); if (ob) ob.classList.remove('hint'); } catch (e) {}
   if(_authPending){ showToast('⏳ Synchronisation avec ton compte…'); return; }
   const special = specialPending() > 0;
   if(isAnimating||(!special&&state.keys<=0)) return;
@@ -954,7 +888,7 @@ function openChestV2(){
   else { state.keys--; if(state.keys===MAX_KEYS-1) state.lastRegen=Date.now(); }
   saveState(); updateTimer();
   const btn = document.getElementById('open-btn'), chest = document.getElementById('chest-svg'), glow = document.getElementById('chest-glow'), wrap = document.getElementById('chest-wrap');
-  btn.disabled = true; chest.classList.add('shake'); wrap.classList.add('charge');
+  btn.disabled = true; chest.style.animationDuration = (sonOG() ? 1.5 : CHARGE_S) + 's'; chest.classList.add('shake'); wrap.classList.add('charge');
   glow.style.animation = 'breathe 0.3s ease-in-out infinite';
   const L = tirerLoot(special);
   if (L.oid) { try { fetch('data/svg/' + L.oid.replace(/c$/, '') + '.svg'); } catch (e) {} }   // l'illustration arrive pendant la charge
@@ -965,7 +899,7 @@ function openChestV2(){
     if(navigator.vibrate && getPrefs().vibe!==false) navigator.vibrate([120,40,200]);
     if(sonOG()) playImpactSound(); else sonImpact(L.rarity);
     setTimeout(()=>{
-      chest.classList.remove('shake'); wrap.classList.remove('charge'); glow.style.animation = '';
+      chest.classList.remove('shake'); chest.style.animationDuration = ''; wrap.classList.remove('charge'); glow.style.animation = '';
       wrap.style.display = 'none'; btn.style.display = 'none';
       buildCard(L.name, L.link, L.type, L.rarity, L.chroma);
       if(L.special) document.getElementById('card-inner').insertAdjacentHTML('beforeend', '<div class="card-spc">' + (L.bonusFr ? 'Coffre de l\'Artefact · +' + L.bonusFr + ' fragment' + (L.bonusFr > 1 ? 's' : '') + ' de clé' + (L.forged ? ' → ' + L.forged + ' clé' + (L.forged > 1 ? 's' : '') + ' forgée' + (L.forged > 1 ? 's' : '') : '') : 'Coffre de l\'Artefact') + '</div>');
@@ -996,10 +930,12 @@ function majAgain(){
 let _verb = null;
 function reverbe(ctx){   // salle de pierre : réponse impulsionnelle générée (bruit à décroissance), partagée
   if (_verb && _verb.context === ctx) return _verb;
-  const n = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, n, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+  const n = ctx.sampleRate * 2.2 | 0, ir = ctx.createBuffer(2, n, ctx.sampleRate);
+  const k = Math.exp(-6.5 / n);   // v2.a3.72 perf : décroissance exponentielle en multiplication (plus de Math.pow par échantillon)
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let e = 1; for (let i = 0; i < n; i++, e *= k) d[i] = (Math.random() * 2 - 1) * e; }
   const cv = ctx.createConvolver(); cv.buffer = ir; const g = ctx.createGain(); g.gain.value = .55; cv.connect(g); g.connect(ctx.destination); _verb = cv; return cv;
 }
+addEventListener('pointerdown', () => { if (!soundOn()) return; let c; try { c = getAudioCtx(); } catch (e) { return; } (window.requestIdleCallback || setTimeout)(() => { try { reverbe(c); } catch (e) {} }); }, { once: true, passive: true });   // contexte créé PENDANT le toucher (iOS), réverbération préparée au repos
 function sortie(ctx, g, sec){ g.connect(ctx.destination); if (sec) { const s = ctx.createGain(); s.gain.value = sec; g.connect(s); s.connect(reverbe(ctx)); } }
 function bruit(ctx, dur){ const b = ctx.createBuffer(1, Math.max(1, ctx.sampleRate * dur | 0), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; return s; }
 function sonCharge(){

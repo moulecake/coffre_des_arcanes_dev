@@ -995,13 +995,15 @@ html.perf-lite .open-btn.hint,html.perf-lite .open-btn.hint::after{animation:non
 #chest-wrap.charge #chest-glow{opacity:1}
 #flash.fort{transition:opacity .9s cubic-bezier(.4,0,.2,1)}
 /* la carte jaillit du coffre : le fond sort de l'écran blanc, rayons et étincelles à la couleur de la rareté */
-.co-ov.co-loot{animation:coLootBg 1s ease-out both}
-@keyframes coLootBg{from{background:rgba(255,255,255,1)}to{background:rgba(3,5,10,.84)}}
+/* v2.a3.72 perf : le blanc qui se dissout est un calque à part (opacité seule, pas de repeinte du fond plein écran) */
+.co-burst::before{content:'';position:absolute;inset:0;background:#fff;opacity:0}
+.co-loot .co-burst::before{animation:coLootBg 1s ease-out both}
+@keyframes coLootBg{from{opacity:1}to{opacity:0}}
 .co-ov.co-loot .co-wrap{animation:coLoot 1.05s cubic-bezier(.16,1,.3,1) both}
 @keyframes coLoot{0%{opacity:0;transform:translateY(34vh) scale(.12) rotate(-10deg)}45%{opacity:1;transform:translateY(-3vh) scale(1.05) rotate(2deg)}70%{transform:translateY(.6vh) scale(.99) rotate(-.4deg)}100%{opacity:1;transform:none}}
 .co-burst{position:absolute;inset:0;pointer-events:none;overflow:hidden;display:grid;place-items:center}
-.co-rays{position:absolute;width:150vmax;height:150vmax;opacity:0;animation:coRays 1.6s ease-out .15s forwards}
-.co-rays>div{width:100%;height:100%;background:repeating-conic-gradient(from 0deg,var(--lc) 0deg 5deg,transparent 5deg 22deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 46%);mask:radial-gradient(circle,#000 0,transparent 46%);animation:coSpin 40s linear infinite}
+.co-rays{position:absolute;width:115vmax;height:115vmax;opacity:0;animation:coRays 1.6s ease-out .15s forwards}
+.co-rays>div{width:100%;height:100%;background:repeating-conic-gradient(from 0deg,var(--lc) 0deg 5deg,transparent 5deg 22deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 46%);mask:radial-gradient(circle,#000 0,transparent 46%);will-change:transform;animation:coSpin 40s linear infinite}
 .co-hi .co-rays{animation:coRaysHi 1.8s ease-out .15s forwards}.co-hi .co-rays>div{animation-duration:26s}
 @keyframes coRays{0%{opacity:0;transform:scale(.4)}35%{opacity:.5}100%{opacity:.16;transform:scale(1)}}
 @keyframes coRaysHi{0%{opacity:0;transform:scale(.4)}30%{opacity:.8}100%{opacity:.3;transform:scale(1)}}
@@ -1010,7 +1012,7 @@ html.perf-lite .open-btn.hint,html.perf-lite .open-btn.hint::after{animation:non
 .co-loot .co-wrap{position:relative;z-index:1}
 html.perf-lite .co-rays>div{animation:none}
 html.perf-lite .co-burst i{display:none}
-@media(prefers-reduced-motion:reduce){.co-ov.co-loot,.co-ov.co-loot .co-wrap{animation:none}.co-burst{display:none}#flash.fort{transition:opacity .3s}}
+@media(prefers-reduced-motion:reduce){.co-ov.co-loot .co-wrap{animation:none}.co-burst{display:none}#flash.fort{transition:opacity .3s}}
 /* bloc de résultat (v2.a3.71) : même famille que « Ouvrir le coffre », un cran plus discret */
 .again-btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:11px 18px;border-radius:12px;
   font:400 12.5px 'Cinzel',serif;letter-spacing:2px;color:var(--text);

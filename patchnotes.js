@@ -7,7 +7,16 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.71', name: 'Le suspense', date: '2026-12-11',
+    v: '2.a3.72', name: 'Ouverture fluide', date: '2026-12-11',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🗝️ Coffre', items: [
+        '**Ouverture plus fluide**, surtout sur téléphone : effets et sons allégés, sans rien perdre du spectacle.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.71', fold: true, name: 'Le suspense', date: '2026-12-11',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🗝️ Ouverture du Coffre', items: [
