@@ -51,7 +51,8 @@
   };
 
   // ---------- d20 (vue de face) ----------
-  const D20 = c => '<svg viewBox="0 0 64 64" aria-hidden="true" class="d20"><defs><linearGradient id="d20g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="' + c + '"/><stop offset="1" stop-color="' + c + '" stop-opacity=".3"/></linearGradient></defs>'
+  const D20 = c0 => { const c = COUL_SURE(c0) ? c0 : '#cbd5e1'; return D20_(c); };
+  const D20_ = c => '<svg viewBox="0 0 64 64" aria-hidden="true" class="d20"><defs><linearGradient id="d20g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="' + c + '"/><stop offset="1" stop-color="' + c + '" stop-opacity=".3"/></linearGradient></defs>'
     + '<path d="M32 3 L57 17 V47 L32 61 L7 47 V17 Z" fill="rgba(10,14,26,.95)" stroke="' + c + '" stroke-opacity=".8" stroke-width="1.6" stroke-linejoin="round"/>'
     + '<path d="M32 3 L19 25 H45 Z M19 25 L32 47 L45 25 M7 17 L19 25 L7 47 M57 17 L45 25 L57 47 M32 47 L7 47 M32 47 L57 47 M32 47 V61" fill="none" stroke="' + c + '" stroke-opacity=".3" stroke-width="1"/>'
     + '<path d="M19 25 H45 L32 47 Z" fill="url(#d20g)" fill-opacity=".22"/><text class="d20n" x="32" y="40" text-anchor="middle" font-size="15" font-weight="900" font-family="Cinzel,serif" fill="#fff">20</text></svg>';
@@ -108,8 +109,9 @@
   };
   // ---------- BANNIÈRE du mage (apparences.js, 2026-12-10) : Trait Runique — hampe, étoffe sombre au trait, liseré pointillé, rune, une touche de dégradé ----------
   // p = { bc: teinte, br: rune, bf: 'pointe' | 'queue' | 'droite' }
+  const COUL_SURE = v => typeof v === 'string' && /^(#[0-9a-fA-F]{3,8}|hsl\(\d{1,3}(\.\d+)?(,| )\s?\d{1,3}%(,| )\s?\d{1,3}%\))$/.test(v);
   const BANNIERE = p => {
-    const c = (p && p.bc) || '#94a3b8', r = (p && p.br) || 'ᚨ', f = (p && p.bf) || 'pointe', id = 'gb' + (n++);
+    const c = p && COUL_SURE(p.bc) ? p.bc : '#94a3b8', r = p && typeof p.br === 'string' && /^[\u16A0-\u16FF]$/.test(p.br) ? p.br : 'ᚨ', f = p && ['pointe', 'queue', 'droite'].includes(p.bf) ? p.bf : 'pointe', id = 'gb' + (n++);
     const bas = f === 'queue' ? 'L32 52 L20 44 L8 52' : f === 'droite' ? 'L32 48 L8 48' : 'L32 44 L20 52 L8 44';
     const basIn = f === 'queue' ? 'L29 47 L20 41 L11 47' : f === 'droite' ? 'L29 45 L11 45' : 'L29 42 L20 48 L11 42';
     return '<svg viewBox="0 0 40 56" aria-hidden="true" class="ban-svg"><defs><radialGradient id="' + id + '" cx=".5" cy=".45" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="' + c + '"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient></defs>'

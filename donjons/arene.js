@@ -384,7 +384,9 @@
   // duels = [{ id, gagne (l'attaquant a gagné ?), dD }] ; t = tranche du défenseur ; s = clé de semaine
   function agregerDefenses(A, duels, s, t) {
     const g = { ins: 0, cote: 0, tenues: 0, tombees: 0 };
-    duels.forEach(d => { if (A.vus[d.id]) return; A.vus[d.id] = 1;
+    // SÉCURITÉ (v2.a3.65) : au plus DUELS_JOUR duels comptés par attaquant et par jour (un complice ne peut pas empiler des défaites pour gonfler la cote)
+    const rangAtt = {}, admis = {}; duels.slice().sort((a, b) => (+a.ts || 0) - (+b.ts || 0)).forEach(d => { const k = (d.att || '?') + '_' + (d.jour || ''); rangAtt[k] = (rangAtt[k] || 0) + 1; admis[d.id] = !d.att || rangAtt[k] <= DUELS_JOUR; });
+    duels.forEach(d => { if (A.vus[d.id]) return; A.vus[d.id] = 1; if (admis[d.id] === false) return;
       if (d.gagne) { A.st.dd++; g.tombees++; }
       else { A.st.dv++; g.tenues++; const n = insignes(A, s, t, 'def'); g.ins += n; const c = Math.max(0, Math.min(K, +d.dD || 0)); A.cote += c; g.cote += c; } });
     return g;
@@ -394,16 +396,17 @@
 
   // ============ accès Firebase (navigateur seulement) ============
   const colJ = () => root.CHANNEL.col('joutes'), colD = () => root.CHANNEL.col('duels');
-  async function lireJoute(uid) { const x = await root.getDoc(root.doc(root.db, colJ(), uid)); return x.exists() ? Object.assign({ uid }, x.data()) : null; }
+  const PR = () => root.DjRegistre;   // filtres de sécurité (registre.js)
+  async function lireJoute(uid) { const x = await root.getDoc(root.doc(root.db, colJ(), uid)); return x.exists() ? PR().propre(Object.assign({}, x.data(), { uid })) : null; }
   async function ecrireJoute(uid, o) { const c = Object.assign({}, o); delete c.uid; await root.setDoc(root.doc(root.db, colJ(), uid), c, { merge: true }); }
   async function listeJoutes(saison, t) {
     const w = [root.where('saison', '==', saison)].concat(t == null ? [] : [root.where('t', '==', t)]);
     const r = await root.getDocs(root.query(root.collection(root.db, colJ()), ...w, root.limit(t == null ? 80 : 40)));
-    return r.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+    return r.docs.map(d => PR().propre(Object.assign({}, d.data(), { uid: d.id })));
   }
   async function ecrireDuel(id, d) { await root.setDoc(root.doc(root.db, colD(), id), d); }
-  async function duelsRecus(uid, saison) { const r = await root.getDocs(root.query(root.collection(root.db, colD()), root.where('def', '==', uid), root.where('saison', '==', saison), root.limit(300))); return r.docs.map(d => Object.assign({ id: d.id }, d.data())); }
-  async function mesDuels(uid, saison) { const r = await root.getDocs(root.query(root.collection(root.db, colD()), root.where('att', '==', uid), root.where('saison', '==', saison), root.limit(300))); return r.docs.map(d => Object.assign({ id: d.id }, d.data())); }
+  async function duelsRecus(uid, saison) { const r = await root.getDocs(root.query(root.collection(root.db, colD()), root.where('def', '==', uid), root.where('saison', '==', saison), root.limit(300))); return r.docs.map(d => PR().propreDuel(Object.assign({}, d.data(), { id: d.id }))); }
+  async function mesDuels(uid, saison) { const r = await root.getDocs(root.query(root.collection(root.db, colD()), root.where('att', '==', uid), root.where('saison', '==', saison), root.limit(300))); return r.docs.map(d => PR().propreDuel(Object.assign({}, d.data(), { id: d.id }))); }
 
   const API = { SAISON_MIN, RECOMP, cloture, coteDouce, bilanAMontrer, sNum, palmUnion,
     CASES, RANG_MAX, GRAV_PRIX, HUILE_PRIX, HUILE_DUELS, ELIXIR, APP_PRIX, BONUS, ROMAIN, AMULETTE, arsVide, arsNorm, arsFusion, rangs, huileActive, graver, acheterHuile, oindre, acheterElixir, acheterApp, equiperDuel,

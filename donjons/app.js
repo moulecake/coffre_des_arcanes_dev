@@ -191,7 +191,10 @@
     ecran = k; document.querySelectorAll('.ecran').forEach(x => x.classList.toggle('on', x.id === 'e-' + k));
     document.querySelectorAll('.pastille').forEach(x => x.classList.toggle('on', x.dataset.nav === k)); rendre(); majStk(); majTitreSaison();
   }
-  function rendre() { majTete(); ({ expedition: rExpedition, mage: rMage, comptoir: rComptoir, bestiaire: rBestiaire, defis: rDefis })[ecran](); }
+  // PERF (v2.a3.65) : un décor SVG animé hors de l'écran est mis en pause (.d-hors) ; les portes non choisies des Défis aussi (CSS)
+  const ioDecor = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('d-hors', !e.isIntersecting)), { rootMargin: '80px' }) : null;
+  function observerDecors() { if (!ioDecor) return; ioDecor.disconnect(); document.querySelectorAll('.ecran.on .porte, .ecran.on .antre-hero, .ecran.on .scene-comptoir, .ecran.on .scene-fond, .ecran.on .scene-vn').forEach(el => ioDecor.observe(el)); }
+  function rendre() { majTete(); ({ expedition: rExpedition, mage: rMage, comptoir: rComptoir, bestiaire: rBestiaire, defis: rDefis })[ecran](); observerDecors(); }
 
   // ---------------- Ressources qui suivent (Comptoir, comme l'Éther/la Sagesse du Clicker) ----------------
   let stkPrec = {};
@@ -256,6 +259,9 @@
         click: e => { const o = e.target.closest('[data-o]'); if (o) { ouvrirAide(o.dataset.o, true); return; } if (e.target.closest('[data-tuto-arene]')) { fermer(); if (fosse) { toastCmd('Terminez d’abord votre combat.'); return; } lancerTutoArene(); return; } if (e.target.closest('[data-tuto]')) { fermer(); partie = null; lancerTuto(); } } });
   }
   $('b-aide').addEventListener('click', () => ouvrirAide('lex'));
+  function majPerf() { const b = $('b-perf'); if (!b || !window.Ciel) return; const on = Ciel.lite(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.title = on ? 'Mode optimisé : activé (toucher pour le couper)' : 'Mode optimisé : ciel figé, sans animations décoratives'; }
+  if ($('b-perf') && window.Ciel) { majPerf(); Ciel.onLite(majPerf);
+    $('b-perf').addEventListener('click', () => { const on = !Ciel.lite(); Ciel.setLite(on); majPerf(); toastCmd(on ? 'Mode optimisé activé : animations décoratives coupées (aussi dans le Coffre et le Grimoire)' : 'Mode optimisé coupé'); }); }
 
   // =====================================================================
   // EXPÉDITION (avant de partir)
@@ -464,8 +470,8 @@
     const el = document.querySelector('#dialogue .texte'); if (!el) return; cancelAnimationFrame(anim);
     if (el.dataset.plein || !el.dataset.t) { ui.texteFini = true; montrerChoix(); return; }
     const t = el.dataset.t; if (REDUIT || ui.texteFini) { el.textContent = t; ui.texteFini = true; montrerChoix(); return; }
-    let pos = 0, t0 = performance.now(); ui.vitesse = 75;
-    const pas = now => { pos += (now - t0) / 1000 * ui.vitesse; t0 = now; const i = Math.min(t.length, Math.floor(pos)); el.innerHTML = esc(t.slice(0, i)) + (i < t.length ? '<span class="curseur"></span>' : ''); if (i < t.length) anim = requestAnimationFrame(pas); else { ui.texteFini = true; montrerChoix(); } };
+    let pos = 0, t0 = performance.now(), dernier = -1; ui.vitesse = 75;
+    const pas = now => { pos += (now - t0) / 1000 * ui.vitesse; t0 = now; const i = Math.min(t.length, Math.floor(pos)); if (i !== dernier) { dernier = i; el.innerHTML = esc(t.slice(0, i)) + (i < t.length ? '<span class="curseur"></span>' : ''); } if (i < t.length) anim = requestAnimationFrame(pas); else { ui.texteFini = true; montrerChoix(); } };
     anim = requestAnimationFrame(pas);
   }
   // 1er toucher : le texte accélère (×5) ; 2e toucher : il s'affiche d'un coup
@@ -1365,7 +1371,8 @@
     const E = fosse.etape, js = E.pages[E.page], tot = lenJ(js), vit = 32 * FACT[vitesseF], t0 = performance.now(), der = E.page === E.pages.length - 1;
     E.fini = false; const sf = document.querySelector('.dialogue-f .suite-f'); if (sf) sf.hidden = true;
     if (E.type === 'phase' || E.type === 'init' || REDUIT) { finTexte(); return; }
-    const pas = now => { const n = Math.floor((now - t0) / 1000 * vit), el = document.querySelector('.dialogue-f .texte'); if (n >= tot) { finTexte(); return; } if (el) el.innerHTML = htmlJetons(js, n); tapeRaf = requestAnimationFrame(pas); };
+    let dernierN = -1;
+    const pas = now => { const n = Math.floor((now - t0) / 1000 * vit); if (n >= tot) { finTexte(); return; } if (n !== dernierN) { dernierN = n; const el = document.querySelector('.dialogue-f .texte'); if (el) el.innerHTML = htmlJetons(js, n); } tapeRaf = requestAnimationFrame(pas); };
     tapeRaf = requestAnimationFrame(pas);
   }
   function pageHtml(E) { return htmlJetons(E.pages[E.page]) + (E.page < E.pages.length - 1 ? '…' : ''); }
@@ -1580,7 +1587,7 @@
     try {
       const A = AE(), s = saisonA(), t = trancheMoi();
       if (A.style) {
-        const recus = await AR.duelsRecus(monUid(), s), g = AR.agregerDefenses(A, recus.map(d => ({ id: d.id, gagne: !!d.gagne, dD: d.dD })), DF.semaineCle(Date.now()), t);
+        const recus = await AR.duelsRecus(monUid(), s), g = AR.agregerDefenses(A, recus.map(d => ({ id: d.id, gagne: !!d.gagne, dD: d.dD, att: d.att, jour: d.jour, ts: d.ts })), DF.semaineCle(Date.now()), t);
         if (g.ins) { etat().ins = (etat().ins || 0) + g.ins; DJ.stat(etat(), 'arene.ins.def', g.ins); }
         if (g.tenues || g.tombees) { DJ.stat(etat(), 'arene.def.tenue', g.tenues); DJ.stat(etat(), 'arene.def.tombee', g.tombees); sauver();
           toastCmd('Votre mage a défendu à l’Arène : ' + g.tenues + ' tenue' + (g.tenues > 1 ? 's' : '') + ', ' + g.tombees + ' tombée' + (g.tombees > 1 ? 's' : '') + (g.ins ? ' · +' + g.ins + ' Insignes' : '') + (g.cote ? ' · cote +' + g.cote : '')); }

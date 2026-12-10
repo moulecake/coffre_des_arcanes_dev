@@ -7,7 +7,22 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.64', name: 'Maître Brannoc', date: '2026-12-10',
+    v: '2.a3.65', name: 'Plus fluide, plus sûr', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚡ Fluidité des Donjons', items: [
+        '**Mode optimisé** : un bouton ⚡ dans l’en-tête des Donjons (même réglage que le Coffre et le Grimoire) coupe toutes les animations décoratives.',
+        '**Défis** : seules les scènes visibles s’animent (portes non choisies et décors hors de l’écran en pause).',
+        '**Allègements** : texte des dialogues, états de combat, trophées et surbrillances moins gourmands.'
+      ] },
+      { t: '🛡️ Sécurité', items: [
+        '**Fiches des autres joueurs** (Registre, Arène, historique des duels) : tout est vérifié avant l’affichage.',
+        '**Arène** : au plus 5 défenses comptées par attaquant et par jour pour la cote.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.64', fold: true, name: 'Maître Brannoc', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '⚔️ Visite de l’Arène', items: [

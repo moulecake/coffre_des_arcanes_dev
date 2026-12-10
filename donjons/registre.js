@@ -78,14 +78,54 @@
     return discord ? '```ansi\n' + L.join('\n') + '\n```' : L.join('\n');
   }
 
+  // ============ SÉCURITÉ (v2.a3.65) : un document public est écrit par un AUTRE joueur → tout est vérifié avant usage ============
+  // nombres bornés, textes coupés, identifiants d'objets / couleurs / runes filtrés : rien ne peut s'injecter dans le HTML ou le SVG.
+  const nb = (v, min, max, def) => { v = +v; return isFinite(v) ? Math.max(min, Math.min(max, v)) : def; };
+  const ent = (v, min, max, def) => { v = nb(v, min, max, def); return v == null ? v : Math.round(v); };
+  const txt = (v, n) => typeof v === 'string' ? v.slice(0, n) : undefined;
+  const motif = (v, re, n) => typeof v === 'string' && v.length <= (n || 40) && re.test(v) ? v : undefined;
+  const COUL = /^(#[0-9a-fA-F]{3,8}|hsl\(\d{1,3}(\.\d+)?(,| )\s?\d{1,3}%(,| )\s?\d{1,3}%\))$/, MOT = /^[a-z0-9_.-]+$/i, RUNE = /^[ᚠ-᛿]$/;
+  const OBJ = /^obj-[0-9a-z]{1,8}$/i, SLOTS_P = ['main', 'main_g', 'armure', 'anneau1', 'anneau2', 'amulette', 'cape', 'ceinture'];
+  const couleurSure = v => motif(v, COUL, 40);
+  function propreApp(a) {
+    if (!a || typeof a !== 'object') return null;
+    return { d: motif(a.d, MOT, 30) || null, dc: couleurSure(a.dc) || null, b: motif(a.b, MOT, 30) || null, bc: couleurSure(a.bc) || null, br: motif(a.br, RUNE, 2) || null,
+      bf: ['pointe', 'queue', 'droite'].includes(a.bf) ? a.bf : null, t: txt(a.t, 40) || null };
+  }
+  const propreNote = n => n && typeof n === 'object' ? { s: ent(n.s, 0, 1e6, 0), n: ent(n.n, 0, 1e5, 0) } : undefined;
+  function propre(d) {   // fiche du Registre (mages) ou de l'Arène (joutes)
+    if (!d || typeof d !== 'object') return null;
+    const o = { uid: motif(d.uid, /^[A-Za-z0-9_-]+$/, 64) || '', nom: txt(d.nom, 40) || 'Mage', ecole: motif(d.ecole, /^[a-z]{2,4}$/, 4), rang: ent(d.rang, 0, 99, 1), p: ent(d.p, 0, 1000, 0) };
+    const eq = {}; if (d.eq && typeof d.eq === 'object') SLOTS_P.forEach(k => { const v = motif(d.eq[k], OBJ, 14); if (v) eq[k] = v; }); o.eq = eq;
+    o.besace = Array.isArray(d.besace) ? d.besace.slice(0, 3).map(v => motif(v, OBJ, 14)).filter(Boolean) : [];
+    if ('app' in d) o.app = propreApp(d.app);
+    // champs numériques (Registre et Arène)
+    ['vu', 'ins', 'v', 'meneur', 'allie', 'semN', 'pNotes', 'nDepuis', 'dv', 'dd', 'vic', 'def', 'ts'].forEach(k => { if (k in d) o[k] = nb(d[k], 0, 1e13, 0); });
+    if ('t' in d) o.t = ent(d.t, 0, 4, 0); if ('cote' in d) o.cote = ent(d.cote, 0, 5000, 1000);
+    ['sem', 'semSem', 'saison', 'sig'].forEach(k => { if (k in d) o[k] = txt(d[k], 64); });
+    if ('trait' in d) o.trait = motif(d.trait, /^[a-z_]+$/, 30); if ('style' in d) o.style = motif(d.style, /^[a-z]+$/, 16);
+    if ('notes' in d) o.notes = propreNote(d.notes); if ('notesEq' in d) o.notesEq = propreNote(d.notesEq);
+    if (d.grav && typeof d.grav === 'object') { o.grav = {}; SLOTS_P.forEach(k => { const r = ent(d.grav[k], 0, 5, 0); if (r) o.grav[k] = r; }); }
+    if (Array.isArray(d.palm)) o.palm = d.palm.slice(0, 12).filter(x => x && typeof x === 'object').map(x => ({ l: ent(x.l, 0, 3, 0), s: txt(x.s, 16) || '' }));
+    Object.keys(o).forEach(k => { if (o[k] === undefined) delete o[k]; });   // jamais d'undefined (Firestore le refuse si la fiche est réécrite)
+    return o;
+  }
+  function propreDuel(d) {   // duel écrit par l'attaquant (lu aussi par le défenseur)
+    if (!d || typeof d !== 'object') return null;
+    const o = { id: txt(d.id, 200) || '', att: txt(d.att, 64) || '', def: txt(d.def, 64) || '', jour: motif(d.jour, /^[0-9-]+$/, 12) || '', saison: txt(d.saison, 16) || '', gagne: d.gagne === true,
+      ts: nb(d.ts, 0, 1e13, 0), dA: ent(d.dA, -32, 32, 0), dD: ent(d.dD, 0, 32, 0), insA: ent(d.insA, 0, 20, 0), t: ent(d.t, 0, 4, 0), tours: ent(d.tours, 0, 999, 0) };
+    o.manches = Array.isArray(d.manches) ? d.manches.slice(0, 3).map(x => ent(x, 0, 2, 0)) : [];
+    return o;
+  }
+
   // ============ accès Firebase (navigateur seulement) ============
   const col = () => root.CHANNEL.col('mages');
   const refMage = uid => root.doc(root.db, col(), uid);
-  async function lireFiche(uid) { const s = await root.getDoc(refMage(uid)); return s.exists() ? Object.assign({ uid }, s.data()) : null; }
+  async function lireFiche(uid) { const s = await root.getDoc(refMage(uid)); return s.exists() ? propre(Object.assign({}, s.data(), { uid })) : null; }
   async function ecrireFiche(uid, fp) { const o = Object.assign({}, fp); delete o.uid; await root.setDoc(refMage(uid), o, { merge: true }); }
   async function liste(sem) {   // mages inscrits cette semaine (au plus 60)
     const q = root.query(root.collection(root.db, col()), root.where('sem', '==', sem), root.limit(60)), r = await root.getDocs(q);
-    return r.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+    return r.docs.map(d => propre(Object.assign({}, d.data(), { uid: d.id })));
   }
   async function engager(uid, par, jour, niv, sem, ecart) { await root.setDoc(root.doc(root.db, col(), uid, 'eng', par + '_' + jour), { par, jour, ts: Date.now(), niv, sem, ecart: !!ecart }); }
   async function noter(uid, par, jour, note) { await root.setDoc(root.doc(root.db, col(), uid, 'eng', par + '_' + jour), { note }, { merge: true }); }
@@ -94,7 +134,7 @@
     return r.docs.map(d => Object.assign({ id: d.id }, d.data()));
   }
 
-  root.DjRegistre = { DEMOTIVE, PO_ENGAGEMENT, PO_JOUR_MAX, jourCle, signature, inscrit, demotive, moyenne, ecart, trier, ficheDe, traitsProposes, agreger, majFiche, partage,
+  root.DjRegistre = { propre, propreDuel, propreApp, couleurSure, DEMOTIVE, PO_ENGAGEMENT, PO_JOUR_MAX, jourCle, signature, inscrit, demotive, moyenne, ecart, trier, ficheDe, traitsProposes, agreger, majFiche, partage,
     lireFiche, ecrireFiche, liste, engager, noter, mesEngagements };
   if (typeof module !== 'undefined') module.exports = root.DjRegistre;
 })(typeof window !== 'undefined' ? window : globalThis);
