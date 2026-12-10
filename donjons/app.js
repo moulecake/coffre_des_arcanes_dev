@@ -1170,7 +1170,7 @@
       if (!e.entrainement && RG) { fosseAllies.filter(a => a.fp).forEach(a => RG.engager(a.fp.uid, monUid(), jour, fosseNiv, semF(), ecartF).catch(er => console.warn('[registre] engager', er && (er.code || er.message))));
         if (reg.ma) { reg.ma.meneur = (reg.ma.meneur || 0) + 1; majMaFiche(true); } }
       fosse = { c: new FO.Combat(FO.bossDe(dj.id, fosseNiv, dj.meca), [{ nom: (ext.pseudo || 'Mage') + ' (vous)', f, joueur: true, app: apPub() }].concat(allies)), n: fosseNiv, jour, sous: null, file: [], ev: null, novice: fosseNiv === 0, entrainement: !!e.entrainement, rang: e.rang || 0, pnjCout: coutPnj(fosseNiv), notes: {}, ecart: FO.ecart(fosseNiv, p) };
-      Son.coup(); window.scrollTo(0, 0); Musique.tempo(1); Musique.jouer(); fileFosse(fosse.c.demarrer()); } });
+      Son.coup(); window.scrollTo(0, 0); Musique.piste('fosse'); Musique.tempo(1); Musique.jouer(); fileFosse(fosse.c.demarrer()); } });
   }
   // ---- COMBAT (v2, tour par tour) : scène « visual novel » qui change de couleur à chaque phase, ordre d'initiative, cartes d'équipe qui
   // s'illuminent quand elles agissent et tremblent / rougissent quand elles sont touchées, dés animés pour VOS jets, ordres aux alliés.
@@ -1263,25 +1263,38 @@
   const Musique = (function () {
     let ac = null, gain = null, minuteur = 0, pas = 0, prochain = 0, on = false;
     const N = n => 440 * Math.pow(2, (n - 69) / 12); let SEIZE = 60 / 128 / 4;   // 128 BPM, puis 140 (phase 2) et 156 (phase 3)
-    // la mineur : basse (triangle), mélodie (carré), arpèges ; 64 doubles-croches = 4 mesures, enchaînées sans couture
-    const BASSE = [45, 45, 57, 45, 41, 41, 53, 41, 43, 43, 55, 43, 40, 40, 52, 44];
-    const MELO = [69, 0, 72, 0, 76, 0, 74, 72, 71, 0, 72, 0, 69, 0, 0, 0, 65, 0, 69, 0, 72, 0, 71, 69, 67, 0, 71, 0, 74, 0, 0, 0, 67, 0, 71, 0, 74, 0, 72, 71, 69, 0, 67, 0, 64, 0, 0, 0, 64, 0, 68, 0, 71, 0, 76, 0, 74, 0, 72, 0, 71, 0, 68, 0];
+    // deux pistes (64 doubles-croches = 4 mesures, enchaînées sans couture) : basse (triangle), mélodie (carré), arpèges
+    const PISTES = {
+      // la Fosse : la mineur, sombre et rampant
+      fosse: { bpm: [128, 140, 156], kick: 8, arp: [0, 3, 7],
+        basse: [45, 45, 57, 45, 41, 41, 53, 41, 43, 43, 55, 43, 40, 40, 52, 44],
+        melo: [69, 0, 72, 0, 76, 0, 74, 72, 71, 0, 72, 0, 69, 0, 0, 0, 65, 0, 69, 0, 72, 0, 71, 69, 67, 0, 71, 0, 74, 0, 0, 0, 67, 0, 71, 0, 74, 0, 72, 71, 69, 0, 67, 0, 64, 0, 0, 0, 64, 0, 68, 0, 71, 0, 76, 0, 74, 0, 72, 0, 71, 0, 68, 0] },
+      // l'Arène (2026-12-10) : ré mineur héroïque, fanfare de joute, grosse caisse à chaque temps, basse en croches qui galope ; plus rapide à chaque manche
+      arene: { bpm: [138, 150, 164], kick: 4, arp: [0, 7, 12], galop: true,
+        basse: [38, 38, 50, 38, 36, 36, 48, 36, 34, 34, 46, 34, 37, 37, 49, 40],
+        melo: [62, 0, 62, 65, 69, 0, 67, 65, 64, 0, 65, 0, 62, 0, 0, 0, 60, 0, 60, 64, 67, 0, 65, 64, 62, 0, 64, 0, 60, 0, 0, 0, 58, 0, 62, 65, 70, 0, 69, 67, 65, 0, 67, 0, 69, 0, 70, 0, 73, 0, 0, 0, 69, 0, 70, 0, 73, 0, 76, 0, 74, 0, 73, 0] }
+    };
+    let piste = PISTES.fosse;
     const note = (t, f, d, type, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); g.connect(gain); o.start(t); o.stop(t + d + 0.02); };
     const bruit = (t, v) => { const b = ac.createBuffer(1, ac.sampleRate * 0.04, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.04); s.connect(g); g.connect(gain); s.start(t); };
     function planifier() {
       while (prochain < ac.currentTime + 0.12) {
         const k = pas % 64, mes = Math.floor(k / 16);
-        if (k % 4 === 0) note(prochain, N(BASSE[mes * 4 + (k % 16) / 4]), SEIZE * 3.6, 'triangle', 0.22);
-        if (MELO[k]) note(prochain, N(MELO[k]), SEIZE * 1.8, 'square', 0.05);
-        if (k % 2 === 1) note(prochain, N((MELO[k - 1] || 69) - 12 + [0, 3, 7][(k >> 1) % 3]), SEIZE * 0.8, 'square', 0.018);
-        if (k % 4 === 2) bruit(prochain, 0.05); if (k % 8 === 0) note(prochain, 90, 0.08, 'sine', 0.25);
+        const P = piste, ba = P.basse[mes * 4 + Math.floor((k % 16) / 4)];
+        if (k % 4 === 0) note(prochain, N(ba), SEIZE * (P.galop ? 1.7 : 3.6), 'triangle', 0.22);
+        if (P.galop && k % 4 === 2) note(prochain, N(ba + 12), SEIZE * 1.5, 'triangle', 0.16);   // croche à l'octave : le galop
+        if (P.melo[k]) note(prochain, N(P.melo[k]), SEIZE * 1.8, 'square', 0.05);
+        if (k % 2 === 1) note(prochain, N((P.melo[k - 1] || P.melo[k - 3] || 69) - 12 + P.arp[(k >> 1) % 3]), SEIZE * 0.8, 'square', 0.018);
+        if (k % 4 === 2) bruit(prochain, 0.05); if (P.galop && k % 8 === 4) bruit(prochain, 0.09);   // caisse claire appuyée sur les temps 2 et 4
+        if (k % P.kick === 0) note(prochain, 90, 0.08, 'sine', 0.25);
         prochain += SEIZE; pas++;
       }
     }
     const voulue = () => { try { return localStorage.getItem(CHANNEL.lsk('fosse-musique')) !== '0'; } catch (e) { return true; } };
     return {
       voulue, basculer() { try { localStorage.setItem(CHANNEL.lsk('fosse-musique'), voulue() ? '0' : '1'); } catch (e) {} voulue() ? this.jouer() : this.arreter(); },
-      tempo(phase) { SEIZE = 60 / ([0, 128, 140, 156][phase] || 128) / 4; },
+      tempo(phase) { SEIZE = 60 / (piste.bpm[(phase || 1) - 1] || piste.bpm[0]) / 4; },
+      piste(k) { piste = PISTES[k] || PISTES.fosse; },
       jouer() { if (on || !S.son || !voulue()) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; }
         gain = ac.createGain(); gain.gain.value = 0.44; gain.connect(ac.destination); on = true; pas = 0; prochain = ac.currentTime + 0.05; planifier(); minuteur = setInterval(planifier, 40); },
       arreter() { if (!on) return; on = false; clearInterval(minuteur); try { gain.gain.setTargetAtTime(0, ac.currentTime, 0.15); } catch (e) {} },
@@ -1491,7 +1504,7 @@
     const fAdv = M.fiche(equipDe(x.eq || {}, x.besace || []), x.rang || 1, x.ecole || null);
     const D = new AR.Duel({ nom: ext.pseudo || 'Mage', f: fiche(), joueur: true, app: apPub(), ecole: ext.ecole }, { nom: x.nom, f: fAdv, style: x.style, grav: x.grav, app: x.app || null, ecole: x.ecole }, { tranche: t });
     fosse = { arene: true, c: D, adv: x, jour, t, pay, battu, file: [], sous: null, obs: null, t0: now };
-    Son.coup(); window.scrollTo(0, 0); Musique.tempo(1); Musique.jouer(); fileFosse(D.demarrer());
+    Son.coup(); window.scrollTo(0, 0); Musique.piste('arene'); Musique.tempo(1); Musique.jouer(); fileFosse(D.demarrer());
   }
   // ---- le combat ----
   const ACT_A = { attaquer: ['Attaquer', ''], garde: ['Garde', 'DEF +3 jusqu’à votre prochain tour'], special: ['Attaque spéciale', 'avantage + 1 dé'], potion: ['Élixir', '1 par duel'] };
