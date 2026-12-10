@@ -7,7 +7,16 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.55', name: 'L’Arène ouvre ses portes', date: '2026-12-10',
+    v: '2.a3.56', name: 'Outils de test du PTU', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🧪 Version de test', items: [
+        '**Recharges de combat remises à zéro** : les testeurs peuvent désormais remettre à zéro, pour tous les joueurs du PTU, les essais de l’Expédition, les entrées de la Fosse et les duels de l’Arène. Chacun le reçoit à sa prochaine visite.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.55', fold: true, name: 'L’Arène ouvre ses portes', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '⚔️ Les Joutes de l’Académie', items: [

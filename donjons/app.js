@@ -1782,7 +1782,8 @@
       + '<div class="mj-s"><b>La Fosse</b>' + b('fosseNiv', 'Débloquer tous les niveaux') + b('fosseEnt', 'Remettre les entrées du jour') + '</div>'
       + '<div class="mj-s"><b>L’Antre</b>' + chk('antreTombe', 'Fléau terrassé (pour tester le butin)') + b('antreRecu', 'Rendre le butin réclamable') + '</div>'
       + '<div class="mj-s"><b>L’Arène</b>' + b('ins', '+50 Insignes') + b('areneJour', 'Remettre les duels du jour') + b('fantome', 'Adversaire fantôme') + '</div>'
-      + '<div class="mj-s"><b>Bourse</b>' + b('po', '+1 000 PO') + b('fr', '+10 fragments') + b('appeau', '+1 appeau') + b('recharge', 'Tout recharger') + '</div>'
+      + '<div class="mj-s"><b>Tous les joueurs du PTU</b><p class="dim sm" style="margin:2px 0 6px">Remet à zéro les recharges de combat de CHAQUE joueur du PTU à sa prochaine visite : essais de l’Expédition, entrées de la Fosse, duels et revanches de l’Arène (le Quotidien, les PO et la progression ne bougent pas).</p>' + b('resetTous', 'Reset des recharges pour tous', 'pri') + '</div>'
+      + '<div class="mj-s"><b>Bourse</b>' + b('po2000', 'PO à 2 000') + b('po', '+1 000 PO') + b('fr', '+10 fragments') + b('appeau', '+1 appeau') + b('recharge', 'Tout recharger') + '</div>'
       + '<div class="mj-s"><b>Divers</b>' + b('bestiaire', 'Tout révéler au Bestiaire') + b('tuto', 'Relancer le tutoriel') + '</div>'
       + '<div class="mj-s"><b>Stats de test</b><p class="dim sm" style="margin:2px 0 6px">2 000 PO, entrées et recharges remises à zéro, butin de l’Antre réclamable, + 100 objets au hasard (≥ 1 par rareté, aucun chromatique, récupérés à la prochaine ouverture du Coffre).</p>' + b('stats', 'Remettre les stats de test', 'pri') + '</div>'
       + '</div>', {
@@ -1791,6 +1792,8 @@
         if (k === 'des') { M.FORCE.length = 0; ($('mj-des').value || '').split(',').map(v => +v.trim()).filter(v => v >= 1 && v <= 20).forEach(v => M.FORCE.push(v)); ok(M.FORCE.length + ' dé(s) truqué(s)'); ouvrirMJ(); return; }
         if (k === 'fosseNiv') { E.defis.fosseMax = 3; ok('tous les niveaux de la Fosse sont débloqués'); return; }
         if (k === 'fosseEnt') { E.defis.fosse = { j: '', essais: 0, gagne: false, ratt: false, niv: -1 }; ok('entrées de la Fosse remises à zéro'); return; }
+        if (k === 'po2000') { E.po = 2000; ok('PO remises à 2 000'); return; }
+        if (k === 'resetTous') { confirmer('Reset pour tout le PTU', 'Remettre à zéro les recharges de combat (Expédition, Fosse, Arène) de tous les joueurs du PTU ? Chacun le recevra à sa prochaine visite.', 'Tout remettre', () => resetTousPTU()); return; }
         if (k === 'ins') { E.ins = (E.ins || 0) + 50; ok('+50 Insignes'); return; }
         if (k === 'areneJour') { const A = AE(); A.j = { d: '', n: 0, battus: {}, rev: {} }; ok('duels du jour remis à zéro'); return; }
         if (k === 'fantome') { const cur = ficheJoueur(); are.fantome = { uid: 'fantome-mj', fantome: true, nom: 'Reflet de ' + cur.nom, ecole: Object.keys(ECOLES)[Math.floor(Math.random() * 8)], rang: cur.rang || 1, eq: cur.eq, besace: cur.besace, grav: {}, p: pArene(), cote: AE().cote, style: Object.keys(AR.STYLES)[Math.floor(Math.random() * 3)], app: cur.app };
@@ -1807,6 +1810,25 @@
           const n = dotationObjets(); sauver(); DjCloud.enregistrer(true); rendre(); toastCmd('MJ : stats de test remises · ' + n + ' objets arrivent dans le Coffre'); });
       } });
   }
+  // ---- RESET GÉNÉRAL DU PTU (testeurs, 2026-12-10) : un testeur publie ptu_config/reset { ts } ; chaque joueur du PTU l'applique UNE fois
+  // à sa visite (Expédition : essais du jour ; Fosse : entrées ; Arène : duels du jour et revanches). Jamais sur le Live (CHANNEL.ptu).
+  function appliquerResetPTU(ts) {
+    const E = etat(); if (!ts || (E.mjReset || 0) >= ts) return false; E.mjReset = ts;
+    E.jour = { d: DJ.jourCle(Date.now()), essais: 0, quotidien: !!(E.jour && E.jour.d === DJ.jourCle(Date.now()) && E.jour.quotidien) };
+    E.defis.fosse = { j: '', essais: 0, gagne: false, ratt: false, niv: -1 };
+    if (AR) AE().j = { d: '', n: 0, battus: {}, rev: {} };
+    sauver(); toastCmd('PTU : les recharges de combat ont été remises à zéro par un testeur'); return true;
+  }
+  async function lireResetPTU() {
+    if (!window.CHANNEL || !CHANNEL.ptu || !window.getDoc || !monUid()) return;
+    try { const s = await getDoc(doc(db, 'ptu_config', 'reset')); if (s.exists() && appliquerResetPTU(+s.data().ts || 0)) rendre(); }
+    catch (e) { console.warn('[ptu] reset', e && (e.code || e.message)); }
+  }
+  async function resetTousPTU() {
+    if (!mjOk() || !CHANNEL.ptu) return; const ts = Date.now();
+    try { await setDoc(doc(db, 'ptu_config', 'reset'), { ts, par: monUid() }); appliquerResetPTU(ts); rendre(); toastCmd('MJ : recharges de combat remises à zéro pour tous les joueurs du PTU (à leur prochaine visite)'); }
+    catch (e) { toastCmd('MJ : échec (' + (e && (e.code || e.message)) + ') — règles publiées ?'); }
+  }
   if ($('b-mj')) $('b-mj').addEventListener('click', ouvrirMJ);
   let charge = false;
   function demarrer() {
@@ -1817,7 +1839,7 @@
       try {
         const r = await DjCloud.charger(u);
         if (!r.ok) { charge = false; synchro(false); horsLigne('Compte de test à créer', 'Ouvrez d’abord le Coffre de la version de test pour créer votre compte de test, puis revenez.'); return; }
-        lireExt(r); garderExt(u.uid); const dejaAffiche = charge; charge = true; synchro(false); envoyerAntre(); setTimeout(chargerRegistre, 400); majBoutonMJ();
+        lireExt(r); garderExt(u.uid); const dejaAffiche = charge; charge = true; synchro(false); envoyerAntre(); setTimeout(chargerRegistre, 400); setTimeout(lireResetPTU, 600); majBoutonMJ();
         if (!dejaAffiche || !partie) aller(ecran); else majTete();   // en pleine sortie : on ne redessine pas la scène, seulement l'en-tête
         if (!S.tutoFait && !enTuto && !partie) setTimeout(lancerTuto, 500);
       } catch (e) { console.warn('[donjons] chargement', e); synchro(false); if (charge) return; horsLigne('Connexion impossible', 'Vérifiez votre connexion internet, puis rechargez la page.'); }
