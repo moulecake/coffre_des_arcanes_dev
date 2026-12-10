@@ -7,7 +7,21 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.59', name: 'La musique des Joutes', date: '2026-12-10',
+    v: '2.a3.60', name: 'Le Comptoir des Joutes', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚒️ Comptoir › Arène', items: [
+        '**Nouvel onglet « Arène » au Comptoir** : la forge des Joutes, où l’on paie en Insignes.',
+        '**L’Arsenal** : une case par emplacement (main, main gauche, armure, anneaux, amulette, cape, ceinture). Touchez-en une pour la travailler.',
+        '**Gravures (rangs I à V)** : définitives, elles comptent aussi en défense. Chaque case a son effet : saignement, riposte, cuirasse, vivacité, élixir renforcé, œil de joute (zone dorée plus large)… Pour monter d’un rang, on rend l’ancienne gravure et on paie la différence.',
+        '**Huiles (rangs I à V)** : achetées à n’importe quel rang, elles s’ajoutent à la gravure pendant 3 duels, en attaque seulement.',
+        '**Élixir de joute** (PO ou Insignes) : 3d6+4 PV au lieu de 2d6+3, pour le duel où vous l’emportez.',
+        '**Apparences des Joutes** : teinte de dé, fanion et titre, rares et chères.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.59', fold: true, name: 'La musique des Joutes', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🎺 Arène', items: [

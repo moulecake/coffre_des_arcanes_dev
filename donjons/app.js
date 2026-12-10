@@ -721,14 +721,17 @@
   // =====================================================================
   // COMPTOIR
   // =====================================================================
+  let ongletC = 'donjons';   // Comptoir : « Donjons » (l'Intendance) ou « Arène » (Comptoir des Joutes, phase 4)
+  const ongletsC = () => window.DjArene ? '<div class="onglets c-onglets"><button data-cong="donjons" class="' + (ongletC === 'donjons' ? 'on' : '') + '">Donjons</button><button data-cong="arene" class="' + (ongletC === 'arene' ? 'on' : '') + '">Arène</button></div>' : '';
   function rComptoir() {
+    if (ongletC === 'arene' && window.DjArene) { rComptoirArene(); return; }
     const etal = (k, ic, col, nom, txt, qte) => '<div class="etal"><div class="ic">' + G.ICO[ic](col) + '</div><b>' + nom + '</b><p>' + txt + '<br><span style="color:var(--tx)">Vous en avez : ' + qte + '</span></p><button class="btn" data-acheter="' + k + '"' + (S.po < PRIX[k] ? ' disabled' : '') + '>' + PRIX[k] + ' PO</button></div>';
     const portes = new Set(objetsEquipes().map(o => o.id)), enCd = Object.keys(S.cd).filter(id => byId[id] && DJ.enRecharge(etat(), id, Date.now()) > 0).map(id => byId[id]).sort((a, b) => (portes.has(b.id) - portes.has(a.id)) || hEpuise(b.id) - hEpuise(a.id));
     const elig = enCd.filter(o => portes.has(o.id) && !S.cdRed[o.id]), c2 = elig.reduce((x, o) => x + REPAR[o.rarete], 0), c3 = Math.round(c2 * 1.8);
     const ligneCd = o => { const r = S.cdRed[o.id], p2 = REPAR[o.rarete], p3 = Math.round(p2 * 1.8);
       return '<div class="cd-ligne" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b>' + esc(o.nom) + '</b><span>⏳ ' + duree(DJ.prochaineMs(etat(), o.id, Date.now())) + (DJ.enRecharge(etat(), o.id, Date.now()) > 1 ? ' · ' + DJ.enRecharge(etat(), o.id, Date.now()) + ' copies épuisées (dernière : ' + duree(DJ.resteMs(etat(), o.id, Date.now())) + ')' : '') + (nbPossede(o.id) > DJ.enRecharge(etat(), o.id, Date.now()) ? ' · ' + (nbPossede(o.id) - DJ.enRecharge(etat(), o.id, Date.now())) + ' chargée(s)' : '') + (portes.has(o.id) ? ' · porté' : '') + (r ? ' · <em>accéléré ÷' + r + '</em>' : '') + '</span></span>'
         + (r ? '<span class="dim sm">en cours</span>' : '<span class="cd-btns"><button class="btn mini" data-rch="' + o.id + '|2"' + (S.po < p2 ? ' disabled' : '') + '>÷2 · ' + p2 + ' PO</button><button class="btn mini" data-rch="' + o.id + '|3"' + (S.po < p3 ? ' disabled' : '') + '>÷3 · ' + p3 + ' PO</button></span>') + '</div>'; };
-    $('e-comptoir').innerHTML = '<div class="scene-comptoir ciel-comptoir">' + G.decor('comptoir').replace('xMidYMax slice', 'xMidYMax meet') + '<div class="sc-titre"><h2>Comptoir de l’Intendance</h2><p>L’Intendance cède à ses mages ce qu’elle produit, contre l’or rapporté de l’Île Maudite.</p></div></div>'
+    $('e-comptoir').innerHTML = ongletsC() + '<div class="scene-comptoir ciel-comptoir">' + G.decor('comptoir').replace('xMidYMax slice', 'xMidYMax meet') + '<div class="sc-titre"><h2>Comptoir de l’Intendance</h2><p>L’Intendance cède à ses mages ce qu’elle produit, contre l’or rapporté de l’Île Maudite.</p></div></div>'
       + '<div class="etals">' + etal('fragment', 'fragment', '#22d3ee', 'Fragment de clé', '5 fragments = 1 clé.', S.fr) + etal('tp', 'tp', '#a78bfa', 'Parchemin de Téléportation', 'Quitter l’Île avec tout son butin.', S.tp) + etal('fiole', 'fiole', '#f87171', 'Fiole de soin', 'Soigne pendant une sortie sur l’Île.', S.fioles) + etal('appeau', 'appeau', '#4ade80', 'Appeau runique', 'Attire une famille de créatures.', S.appeaux) + '</div>'
       + '<div class="pane" style="margin-top:12px"><div style="display:flex;gap:12px;align-items:center"><div style="width:44px;height:44px;flex:0 0 44px">' + G.ICO.recharge(OR) + '</div><div style="flex:1"><h2 style="margin:0">Accélérer la recharge</h2><p class="dim sm">' + (enCd.length ? enCd.length + ' objet(s) en recharge. Chaque objet ne s’accélère qu’une fois ; un objet déjà accéléré garde son propre décompte.' : 'Aucun objet en recharge (seule l’Île Maudite épuise l’équipement).') + '</p></div></div>'
       + (enCd.length ? '<div class="lbl-m" style="margin-top:10px">Tout l’équipement porté' + (elig.length ? ' · ' + elig.length + ' objet(s)' : '') + '</div>' + (elig.length ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-recharger="2"' + (S.po < c2 ? ' disabled' : '') + '>Temps ÷ 2 — ' + c2 + ' PO</button><button class="btn" data-recharger="3"' + (S.po < c3 ? ' disabled' : '') + '>Temps ÷ 3 — ' + c3 + ' PO</button></div>' : '<p class="dim sm">Rien à accélérer dans l’équipement porté.</p>')
@@ -737,6 +740,8 @@
         + (S.appeauArme ? '' : '<div style="margin-top:8px"><button class="btn pri" id="b-armer" style="width:100%">Choisir une famille et armer l’appeau</button></div>') + '</div>' : '');
   }
   $('e-comptoir').addEventListener('click', e => {
+    const og = e.target.closest('[data-cong]'); if (og) { if (ongletC !== og.dataset.cong) { ongletC = og.dataset.cong; Son.clic && Son.clic(); rComptoir(); } return; }
+    if (ongletC === 'arene') { clicJoutes(e); return; }
     let ok = false;
     const a = e.target.closest('[data-acheter]'); if (a && !a.disabled) { if (DJ.acheter(etat(), a.dataset.acheter)) { Son.reussite(); ok = true; if (a.dataset.acheter === 'fiole' || a.dataset.acheter === 'tp') cmdEv('comptoir', 1); } }
     // ACCÉLÉRER : payable UNE fois par objet. « Tout l'équipement » ne touche que les objets pas encore accélérés ; les autres gardent leur décompte.
@@ -745,6 +750,70 @@
     if (e.target.id === 'b-armer' && S.appeaux > 0) { choisirFamille('Armer l’appeau sur…', null, v => { if (!v || S.appeaux <= 0) return; S.appeauArme = v; sauver(); Son.reussite(); rendre(); }); return; }
     if (ok) { sauver(); rendre(); }   // pas de rendu sur un simple clic (sinon le menu déroulant se referme)
   });
+
+  // =====================================================================
+  // COMPTOIR DES JOUTES (Arène, phase 4) — Arsenal : gravures (définitives), huiles (3 duels, attaque), élixir de joute, apparences
+  // =====================================================================
+  const HUILE_C = ['#94a3b8', '#4ade80', '#38bdf8', '#c084fc', '#fbbf24'];   // rang I → V (étain, sève, onde, arcane, or)
+  const RANG_C = r => r ? HUILE_C[Math.min(4, r - 1)] : 'rgba(203,213,225,.45)';
+  const NOM_CASE = { main: 'Main', main_g: 'Main gauche', armure: 'Armure', anneau1: 'Anneau I', anneau2: 'Anneau II', amulette: 'Amulette', cape: 'Cape', ceinture: 'Ceinture' };
+  const deuxMDe = eq => { const o = eq && eq.main && byId[eq.main]; return !!(o && o.quete && o.quete.slot === 'deux_mains'); };
+  const icCase = (k, c) => G.SLOT[k.indexOf('anneau') === 0 ? 'anneau' : k](c);
+  const pipsRang = (g, n) => '<span class="ars-pips">' + [1, 2, 3, 4, 5].map(r => '<i class="' + (r <= g ? 'on' : '') + (r === n ? ' prochain' : '') + '" style="--rc:' + RANG_C(r) + '"></i>').join('') + '</span>';
+  function rComptoirArene() {
+    const AR2 = window.DjArene, A = AE(), X = A.ars, ins = etat().ins || 0, R = AR2.ROMAIN;
+    const tuile = k => { const g = X.g[k] || 0, h = X.h[k] || [0, 0, 0, 0, 0], o = AR2.huileActive(A, k), mort = k === 'main_g' && deuxMDe(S.eq);
+      return '<button class="ars-case' + (g ? ' grave' : '') + (mort ? ' mort' : '') + '" data-ars="' + k + '" style="--rc:' + RANG_C(g) + '">'
+        + '<span class="ars-ic">' + icCase(k, g ? RANG_C(g) : '#94a3b8') + '</span><b class="ars-rang">' + (g ? R[g] : '—') + '</b><small>' + NOM_CASE[k] + '</small>'
+        + '<span class="ars-huiles">' + h.map((n, i) => '<i class="' + (n ? 'on' : '') + '" style="--hc:' + HUILE_C[i] + '">' + (n || '') + '</i>').join('') + '</span>'
+        + (o ? '<span class="ars-oint" style="--hc:' + HUILE_C[o.r - 1] + '" title="huile ointe : ' + o.n + ' duel(s)">+' + o.r + '<em>' + o.n + '</em></span>' : '') + '</button>'; };
+    const AP = window.DjApparence, appC = Object.keys(AR2.APP_PRIX).map(cle => { const [ty, k] = cle.split('.'), x = AP && AP.def(ty, k); if (!x) return '';
+      const pos = ((etat().app || {}).pos || []).includes(cle), prix = AR2.APP_PRIX[cle];
+      const vis = ty === 'de' ? '<span class="app-vis">' + G.D20(x.col) + '</span>' : ty === 'ban' ? '<span class="app-vis ban">' + G.BANNIERE({ bc: x.col, br: x.rune, bf: x.forme }) + '</span>' : '<span class="app-vis"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12 H36 V36 H12 Z" fill="rgba(10,14,26,.9)" stroke="#f5d98a" stroke-opacity=".7" stroke-width="1.3"/><path d="M8 12 a4 4 0 0 1 8 0 M32 36 a4 4 0 0 0 8 0 M40 36 V14 a4 4 0 0 0 -4 -4" fill="none" stroke="#f5d98a" stroke-opacity=".6" stroke-width="1.3"/><path d="M17 20 H31 M17 25 H31 M17 30 H26" stroke="#f5d98a" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/></svg></span>';
+      return '<div class="app-pvp">' + vis + '<div><b>' + esc(x.nom) + '</b><small>' + (ty === 'de' ? 'teinte de dé' : ty === 'ban' ? 'bannière' : 'titre') + '</small></div>'
+        + (pos ? '<span class="app-pos">À vous</span>' : '<button class="btn mini" data-app-a="' + cle + '"' + (ins < prix ? ' disabled' : '') + '>' + insIc() + ' ' + prix + '</button>') + '</div>'; }).join('');
+    $('e-comptoir').innerHTML = ongletsC()
+      + '<div class="scene-comptoir ciel-comptoir scene-joutes">' + G.decor('comptoirArene').replace('xMidYMax slice', 'xMidYMax meet') + '<div class="sc-titre"><h2>Comptoir des Joutes</h2><p>Forge, huiles et fanions : ici, on paie en Insignes gagnés à l’Arène.</p></div></div>'
+      + '<div class="a-bourse">' + insIc() + '<b>' + ins + '</b> Insignes <span class="dim">·</span> <b>' + etat().po + '</b> PO</div>'
+      + '<div class="pane"><div class="mage-barre"><h2>Arsenal</h2><span class="dim sm">touchez une case</span></div>'
+      + '<p class="dim sm" style="margin:0 0 10px;line-height:1.5"><b style="color:var(--tx)">Gravure</b> : définitive, elle vous suit aussi en défense. <b style="color:var(--tx)">Huile</b> : s’ajoute à la gravure pendant ' + AR2.HUILE_DUELS + ' duels, en attaque seulement.</p>'
+      + '<div class="arsenal">' + AR2.CASES.map(tuile).join('') + '</div></div>'
+      + '<div class="pane elixir-j"><div class="ej-ic">' + G.ICO.fiole('#f472b6') + '</div><div class="ej-t"><b>Élixir de joute</b><small>Remplace votre élixir pour un duel : 3d6+4 PV au lieu de 2d6+3. Vous en avez : <b style="color:var(--tx)">' + X.el + '</b></small>'
+      + (X.el ? '<label class="ej-emp"><input type="checkbox" data-ej-on' + (X.elOn ? ' checked' : '') + '> L’emporter au prochain duel</label>' : '') + '</div>'
+      + '<div class="ej-btns"><button class="btn mini" data-ej="po"' + (etat().po < AR2.ELIXIR.po ? ' disabled' : '') + '>' + AR2.ELIXIR.po + ' PO</button><button class="btn mini" data-ej="ins"' + (ins < AR2.ELIXIR.ins ? ' disabled' : '') + '>' + insIc() + ' ' + AR2.ELIXIR.ins + '</button></div></div>'
+      + '<div class="pane"><h2>Apparences des Joutes</h2><p class="dim sm" style="margin:0 0 8px">Rares et chères : elles se voient sur votre Livret et en duel.</p>' + appC + '</div>';
+  }
+  function ouvrirCase(k, remplace) {
+    const AR2 = window.DjArene, A = AE(), X = A.ars, g = X.g[k] || 0, h = X.h[k] || [0, 0, 0, 0, 0], o = AR2.huileActive(A, k), B = AR2.BONUS[k], R = AR2.ROMAIN, ins = etat().ins || 0, mort = k === 'main_g' && deuxMDe(S.eq);
+    const rp = (r, l) => (B.res ? '+' + B.res * r + ' RÉS' : '+' + B.pen * r + ' PÉN') + (l ? '' : ' · ' + B.txt(r));
+    const html = '<div class="case-tete" style="--rc:' + RANG_C(g) + '"><span class="ars-ic">' + icCase(k, g ? RANG_C(g) : '#94a3b8') + '</span><div><b>' + esc(B.nom) + '</b><small>' + (g ? 'Gravure de rang ' + R[g] + ' : ' + rp(g) : 'Pas encore gravée.') + '</small></div></div>'
+      + (mort ? '<p class="case-alerte">Votre arme à deux mains occupe cette main : la gravure reste inactive tant que vous la portez.</p>' : '')
+      + '<div class="lbl-m">Gravure</div>' + pipsRang(g, g < AR2.RANG_MAX ? g + 1 : 0)
+      + (g < AR2.RANG_MAX ? '<button class="btn pri case-grav" data-grav' + (ins < AR2.GRAV_PRIX[g] ? ' disabled' : '') + '><b>Graver le rang ' + R[g + 1] + '</b><small>' + rp(g + 1) + (g ? ' · rend la gravure ' + R[g] : '') + '</small><span>' + insIc() + ' ' + AR2.GRAV_PRIX[g] + '</span></button>' : '<p class="dim sm" style="text-align:center">Rang V : la gravure est à son sommet.</p>')
+      + '<div class="lbl-m" style="margin-top:12px">Huiles' + (o ? ' · ointe : rang ' + R[o.r] + ', encore ' + o.n + ' duel(s)' : '') + '</div>'
+      + '<div class="huiles">' + [1, 2, 3, 4, 5].map(r => '<div class="huile" style="--hc:' + HUILE_C[r - 1] + '"><i class="h-goutte"></i><b>' + R[r] + '</b><small>+' + r + ' rang' + (r > 1 ? 's' : '') + '</small><span class="h-n">×' + h[r - 1] + '</span>'
+        + '<button class="btn mini" data-huile="' + r + '"' + (ins < AR2.HUILE_PRIX[r - 1] ? ' disabled' : '') + '>' + insIc() + ' ' + AR2.HUILE_PRIX[r - 1] + '</button>'
+        + '<button class="btn mini" data-oindre="' + r + '"' + (h[r - 1] ? '' : ' disabled') + '>Oindre</button></div>').join('') + '</div>'
+      + '<p class="dim sm" style="margin-top:8px;line-height:1.5">Oindre remplace l’huile en cours. Rang effectif en attaque : gravure + huile (' + R[AR2.ROMAIN.length - 1] + ' au plus).</p>';
+    ouvrir(NOM_CASE[k] + ' · Arsenal', html, { remplace, click: ev => {
+      const D = etat(); let r = null;
+      if (ev.target.closest('[data-grav]')) { r = AR2.graver(D, k); if (r.ok) DJ.stat(D, 'arene.grav.' + k); }
+      const hb = ev.target.closest('[data-huile]'); if (hb && !hb.disabled) { r = AR2.acheterHuile(D, k, +hb.dataset.huile); if (r.ok) DJ.stat(D, 'arene.huile'); }
+      const ob = ev.target.closest('[data-oindre]'); if (ob && !ob.disabled) { const deja = AR2.huileActive(AE(), k), rr = +ob.dataset.oindre, go = () => { if (AR2.oindre(etat(), k, rr, Date.now()).ok) { Son.reussite(); sauver(); rComptoir(); ouvrirCase(k); } };
+        if (deja) { confirmer('Oindre à nouveau', 'Une huile de rang ' + R[deja.r] + ' est encore ointe (' + deja.n + ' duel(s)). La remplacer par une huile de rang ' + R[rr] + ' ? L’ancienne est perdue.', 'Remplacer', go); return; } r = AR2.oindre(D, k, rr, Date.now()); }
+      if (!r) return; if (!r.ok) { if (r.raison) toastCmd(r.raison); return; }
+      Son.reussite(); sauver(); majJoute().catch(() => {}); rComptoir(); ouvrirCase(k, true); } });
+  }
+  function clicJoutes(e) {
+    const AR2 = window.DjArene, D = etat();
+    const c = e.target.closest('[data-ars]'); if (c) { ouvrirCase(c.dataset.ars); return; }
+    const on = e.target.closest('[data-ej-on]'); if (on) { AE().ars.elOn = on.checked; sauver(); return; }
+    let r = null;
+    const ej = e.target.closest('[data-ej]'); if (ej && !ej.disabled) { r = AR2.acheterElixir(D, ej.dataset.ej); if (r.ok) DJ.stat(D, 'arene.elixir.' + ej.dataset.ej); }
+    const ap = e.target.closest('[data-app-a]'); if (ap && !ap.disabled) { const cle = ap.dataset.appA; confirmer('Apparence des Joutes', 'Dépenser <b>' + AR2.APP_PRIX[cle] + ' Insignes</b> pour cette apparence ?', 'Acheter', () => { const q = AR2.acheterApp(etat(), cle); if (!q.ok) { if (q.raison) toastCmd(q.raison); return; } DJ.stat(etat(), 'arene.app'); Son.reussite(); sauver(); majJoute().catch(() => {}); rComptoir(); }); return; }
+    if (!r) return; if (!r.ok) { if (r.raison) toastCmd(r.raison); return; }
+    Son.reussite(); sauver(); rComptoir();
+  }
 
   // =====================================================================
   // LE LIVRE DES MONSTRES (grimoire)
@@ -1196,7 +1265,7 @@
     if (E.type === 'bulle' && !E.lignes.length) { etapeSuivante(); return; }   // tour sans rien à dire (ex. début de tour d'un allié)
     fosse.etape = E; if (E.type === 'phase') Musique.tempo(E.evs[0].n);
     // vos dés d'abord (d20 d'attaque, d6 de recharge, d20 d'initiative), puis la bulle
-    const moi = E.evs.find(e => (e.t === 'att' && e.src === 0) || (e.t === 'd6' && e.src === 0)), ji = E.type === 'init' ? E.evs[0].jets.find(j => j.k === 0) : null;
+    const moi = E.evs.find(e => (e.t === 'att' && e.src === 0 && !e.riposte) || (e.t === 'd6' && e.src === 0)), ji = E.type === 'init' ? E.evs[0].jets.find(j => j.k === 0) : null;
     const montrer = () => { rDefis(); taperTexte(); };
     if (vitesseF === 'x5') { montrer(); return; }
     if (ji) { rDefis(); lancerDe({ des: [ji.d], n: ji.d, mode: '', crit: null, cl: 'ok', verdict: 'Initiative : ' + ji.d + (ji.bonus ? ' + ' + ji.bonus : '') + ' = ' + ji.total }, montrer); return; }
@@ -1422,7 +1491,7 @@
   const are = { liste: null, lu: 0, enCours: false, err: false, ma: null, garde: false, fantome: null };
   const saisonA = () => 'S' + ctxDefis().saison;
   const AE = () => (etat().arene = AR.norm(etat().arene));
-  const pArene = () => AR.puissanceArene(FO.puissance(fiche()), {});   // gravures : phase 4
+  const pArene = () => AR.puissanceArene(FO.puissance(fiche()), AE().ars.g);   // + 1 par rang de gravure (phase 4)
   const trancheMoi = () => AR.tranche(pArene());
   const teinteE = e => e && ECOLE_H[e] != null ? 'hsl(' + ECOLE_H[e] + ',85%,70%)' : '#c4b5fd';
   const ligueH = c => { const l = AR.LIGUES[AR.ligue(c)]; return '<span class="ligue" style="--lg:' + l.c + '">' + l.nom + '</span>'; };
@@ -1430,7 +1499,7 @@
   // fiche de défense : publiée à chaque visite (le sommet de Puissance d'Arène est gardé, voir DjArene.majDefense)
   async function majJoute() {
     if (!monUid() || !AE().style) return;
-    const A = AE(), cur = ficheJoueur(), r = AR.majDefense(A, { p: pArene(), eq: cur.eq, besace: cur.besace, grav: {} }, Date.now()), d = A.def;
+    const A = AE(), cur = ficheJoueur(), r = AR.majDefense(A, { p: pArene(), eq: cur.eq, besace: cur.besace, grav: Object.assign({}, A.ars.g) }, Date.now()), d = A.def;
     const o = { nom: String(cur.nom).slice(0, 40), ecole: cur.ecole || '', rang: cur.rang || 1, eq: d.eq, besace: d.besace, grav: d.grav || {}, p: d.p, t: AR.tranche(d.p), cote: A.cote, style: A.style, saison: saisonA(), vu: Date.now(), v: A.st.v, dv: A.st.dv, dd: A.st.dd };
     if (cur.app) o.app = cur.app;
     are.garde = r.garde; sauver(); await AR.ecrireJoute(monUid(), o); are.ma = o;
@@ -1486,7 +1555,7 @@
     const f = fiche(); if (f.erreurs.length) { toastCmd('Équipement invalide : ' + f.erreurs[0]); return; }
     const vu = !!A.espions[uid + '_' + saisonA()] || !!x.fantome, nGrav = Object.keys(x.grav || {}).filter(k => x.grav[k]).length, mp = pArene(), T0 = AR.TRANCHES[t], cA = AR.cote(A.cote, x.cote || AR.COTE0, true), cD = AR.cote(A.cote, x.cote || AR.COTE0, false);
     const col = (nom, p, c, extra, ecole) => '<div class="a-col" style="--ec:' + teinteE(ecole) + '"><b>' + esc(nom) + '</b><span><em>' + p + '</em> Puissance d’Arène</span><span>' + esc(AR.TRANCHES[AR.tranche(p)].nom) + '</span><span>cote ' + c + ' ' + ligueH(c) + '</span>' + extra + '</div>';
-    ouvrir('Défier ' + x.nom, '<div class="a-vs">' + col('Vous', mp, A.cote, '<span>gravures : 0</span>', ext.ecole) + '<i class="vs">VS</i>'
+    ouvrir('Défier ' + x.nom, '<div class="a-vs">' + col('Vous', mp, A.cote, '<span>gravures : ' + Object.keys(A.ars.g).length + (AR.CASES.some(k => AR.huileActive(A, k)) ? ' · huiles ointes' : '') + (A.ars.elOn && A.ars.el ? ' · élixir de joute' : '') + '</span>', ext.ecole) + '<i class="vs">VS</i>'
       + col(x.nom, x.p || 0, x.cote || AR.COTE0, '<span>gravures : ' + nGrav + '</span><span>style : ' + (vu ? '<b>' + esc((AR.STYLES[x.style] || AR.STYLES.fougueux).nom) + '</b>' : '?') + '</span>', x.ecole) + '</div>'
       + (vu ? '' : '<button class="btn mini" data-espion style="display:block;margin:8px auto">Espionner · ' + AR.ESPION + ' Insignes<small style="display:block;color:var(--dim)">son style de combat et le détail de ses gravures</small></button>')
       + '<div class="infos" style="justify-content:center">' + (d.battu ? bulle('déjà battu aujourd’hui : victoire non classée', 'ko') : bulle('victoire : cote +' + cA.dA + ' · +' + T0.gain.v + ' Insignes', 'ok')) + bulle('défaite : cote ' + cD.dA + ' · +' + T0.gain.d + ' Insignes', '') + bulle('duel ' + (AR.journee(A, jour).n + 1) + '/' + AR.DUELS_JOUR, '') + '</div>'
@@ -1501,8 +1570,9 @@
     if (pay === 'po') { if (etat().po < e.po) return; etat().po -= e.po; } else { if ((etat().ins || 0) < e.ins) return; etat().ins -= e.ins; }
     const battu = AR.dispo(A, x.uid, jour, now).battu; AR.journee(A, jour).n++;
     DJ.stat(etat(), 'arene.entree'); DJ.stat(etat(), 'arene.paye.' + pay, pay === 'po' ? e.po : e.ins); sauver();
-    const fAdv = M.fiche(equipDe(x.eq || {}, x.besace || []), x.rang || 1, x.ecole || null);
-    const D = new AR.Duel({ nom: ext.pseudo || 'Mage', f: fiche(), joueur: true, app: apPub(), ecole: ext.ecole }, { nom: x.nom, f: fAdv, style: x.style, grav: x.grav, app: x.app || null, ecole: x.ecole }, { tranche: t });
+    const fAdv = M.fiche(equipDe(x.eq || {}, x.besace || []), x.rang || 1, x.ecole || null), ars = AR.equiperDuel(etat()); sauver();   // huiles : −1 charge ; élixir de joute emporté
+    const D = new AR.Duel({ nom: ext.pseudo || 'Mage', f: fiche(), joueur: true, app: apPub(), ecole: ext.ecole, grav: ars.R, deuxM: deuxMDe(S.eq), elixir: ars.elixir }, { nom: x.nom, f: fAdv, style: x.style, grav: x.grav, deuxM: deuxMDe(x.eq), app: x.app || null, ecole: x.ecole }, { tranche: t });
+    if (ars.huiles.length || ars.elixir) DJ.stat(etat(), 'arene.huilesDuel', ars.huiles.length);
     fosse = { arene: true, c: D, adv: x, jour, t, pay, battu, file: [], sous: null, obs: null, t0: now };
     Son.coup(); window.scrollTo(0, 0); Musique.piste('arene'); Musique.tempo(1); Musique.jouer(); fileFosse(D.demarrer());
   }
@@ -1543,9 +1613,10 @@
   }
   // ---- OBSERVER : le pictogramme du coup adverse dans un anneau qui se resserre ; toucher la bonne parade (zone dorée = contre) ----
   const ZONE = [0.6, 0.76];   // fraction du temps où l'anneau traverse la zone dorée
+  const zoneObs = () => { const r = (fosse && fosse.c && fosse.c.j[0].R && fosse.c.j[0].R.amulette) || 0, e = r * AR.AMULETTE; return [Math.max(0.3, ZONE[0] - e), Math.min(0.95, ZONE[1] + e)]; };   // gravure d'amulette « Œil de joute »
   const PARADES = { bouclier: 'Bouclier', dissipation: 'Dissipation', brise: 'Brise-garde', entaille: 'Entaille' };
   function obsHtml() {
-    const o = fosse.obs, el = Math.round(performance.now() - o.t0), bon = AR.COUPS[o.o.coup].parade, aide = fosse.t === 0, anim = '';
+    const o = fosse.obs, el = Math.round(performance.now() - o.t0), bon = AR.COUPS[o.o.coup].parade, aide = fosse.t === 0, anim = '', ZONE = zoneObs();
     return '<div class="obs" style="--od:' + o.dur + 'ms;--odl:-' + el + 'ms"><div class="obs-anneau"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="obs-g"><stop offset=".5" stop-color="#a78bfa" stop-opacity="0"/><stop offset="1" stop-color="#a78bfa" stop-opacity=".25"/></radialGradient></defs><circle cx="50" cy="50" r="47" fill="url(#obs-g)" stroke="#c4b5fd" stroke-opacity=".4"/>'
       + '<circle cx="50" cy="50" r="' + (47 * (1 - (ZONE[0] + ZONE[1]) / 2)).toFixed(1) + '" fill="none" stroke="#fbbf24" stroke-opacity=".5" stroke-width="' + (47 * (ZONE[1] - ZONE[0])).toFixed(1) + '"/>'
       + '<circle class="obs-cercle" cx="50" cy="50" r="47" fill="none" stroke="#f5d0fe" stroke-width="2.4"/></svg>'
@@ -1561,7 +1632,7 @@
   }
   function parer(k) {
     const o = fosse.obs; if (!o) return; const f = (performance.now() - o.t0) / o.dur, bon = AR.COUPS[o.o.coup].parade === k;
-    finObs(!bon ? 'rate' : f >= ZONE[0] && f <= ZONE[1] ? 'parfait' : 'bon');
+    const Z = zoneObs(); finObs(!bon ? 'rate' : f >= Z[0] && f <= Z[1] ? 'parfait' : 'bon');
   }
   function finObs(res) {
     const o = fosse && fosse.obs; if (!o) return; clearTimeout(o.tm); fosse.obs = null;
@@ -1586,7 +1657,7 @@
       fosse.verse = { dA, ins, classe }; sauver(); (win ? Son.critique : Son.echec)();
       if (!x.fantome && (classe || !win)) { const b = C.bilan(), id = AR.idDuel(monUid(), x.uid, fosse.jour, win, now);
         AR.ecrireDuel(id, { att: monUid(), def: x.uid, jour: fosse.jour, ts: now, gagne: win, dA, dD, insA: ins, t: fosse.t, saison: saisonA(), style: x.style || 'fougueux', manches: b.manches, tours: b.tours, obs: b.obs, potions: b.potions,
-          pAtt: pArene(), pDef: x.p || 0, cA: A.cote - dA, cD: x.cote || AR.COTE0, gravA: 0, gravD: Object.keys(x.grav || {}).length, paye: fosse.pay, deg: b.deg }).catch(er => console.warn('[arene] duel', er && (er.code || er.message))); }
+          pAtt: pArene(), pDef: x.p || 0, cA: A.cote - dA, cD: x.cote || AR.COTE0, gravA: Object.keys(AE().ars.g).length, gravD: Object.keys(x.grav || {}).length, paye: fosse.pay, deg: b.deg }).catch(er => console.warn('[arene] duel', er && (er.code || er.message))); }
       if (!x.fantome) majJoute().catch(er => console.warn('[arene] fiche', er && (er.code || er.message)));
     }
     const v = fosse.verse, b = C.bilan(), moi = C.j[0], adv = C.j[1], o = b.obs, rates = o.rate + o.retard;

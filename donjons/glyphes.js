@@ -204,6 +204,44 @@
       + '<path d="M250 132 l10 -8 h22 l-4 8" fill="' + D + '" ' + L('#22d3ee', .5) + '/><circle cx="268" cy="126" r="2" fill="#22d3ee"/>'
       + lanterne(140, 112, '#fbbf24') + lanterne(268, 108, '#f59e0b');
   };
+  // Comptoir des Joutes (Arène, phase 4) : guirlande de fanions, râtelier d'armes, forge à gravures (la seule lueur chaude : la gueule du foyer),
+  // enclume où une rune refroidit, étagère des huiles (5 teintes = 5 rangs), écu des Insignes, comptoir gravé « JOUTE »
+  DECOR.comptoirArene = c => {
+    const HC = ['#94a3b8', '#4ade80', '#38bdf8', '#c084fc', '#fbbf24'];
+    let fan = '';
+    [[24, 20, '#ef4444'], [58, 26, '#e8b04a'], [92, 30, '#a78bfa'], [126, 31, '#ef4444'], [160, 28, '#e8b04a'], [240, 28, '#a78bfa'], [274, 31, '#ef4444'], [308, 30, '#e8b04a'], [342, 26, '#a78bfa'], [376, 20, '#ef4444']].forEach(([x, y, col], i) => {
+      fan += '<g class="vn-fanion" style="transform-origin:' + x + 'px ' + y + 'px;animation-delay:-' + (i * 0.37).toFixed(2) + 's"><path d="M' + (x - 8) + ' ' + y + ' H' + (x + 8) + ' L' + x + ' ' + (y + 18) + ' Z" fill="' + D + '" ' + L(col, .7) + '/><path d="M' + (x - 4) + ' ' + (y + 3) + ' H' + (x + 4) + '" ' + L(col, .45) + '/></g>';
+    });
+    const flacon = (x, y, col, h) => '<path d="M' + (x - 2.5) + ' ' + (y - h) + ' h5 v5 q6 3 6 10 q0 ' + (h - 15) + ' -8.5 ' + (h - 15) + ' q-8.5 0 -8.5 -' + (h - 15) + ' q0 -7 6 -10 z" fill="' + D + '" ' + L(c, .5) + '/>'
+      + '<path d="M' + (x - 6) + ' ' + (y - 6) + ' q6 2.5 12 0" stroke="' + col + '" stroke-opacity=".85" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="' + x + '" cy="' + (y - h - 1.5) + '" r="1.6" fill="' + D + '" ' + L(col, .6) + '/>';
+    return '<defs><radialGradient id="forge-joute" cx=".5" cy=".75" r=".7"><stop offset="0" stop-color="#fde68a" stop-opacity=".95"/><stop offset=".35" stop-color="#fb923c" stop-opacity=".7"/><stop offset="1" stop-color="#7c2d12" stop-opacity="0"/></radialGradient></defs>'
+      // guirlande + fanions
+      + '<path d="M0 14 Q100 40 200 24 Q300 40 400 14" ' + L(c, .45) + '/>' + fan
+      // râtelier d'armes (gauche) : 2 montants, 2 traverses, épée, lance, hache, écu rond suspendu
+      + '<path d="M24 52 V132 M108 52 V132 M18 62 H114 M18 118 H114" ' + L(c, .5) + ' stroke-width="1.6"/>'
+      + '<path d="M38 128 V70 M33 76 H43 M38 70 l-2 -6 h4 z" ' + L('#cbd5e1', .7) + '/><path d="M38 78 V124" stroke="#e2e8f0" stroke-opacity=".25" stroke-width="1"/>'
+      + '<path d="M56 130 V58" ' + L(c, .6) + '/><path d="M56 58 q-4 -6 0 -14 q4 8 0 14 z" fill="' + D + '" ' + L('#cbd5e1', .7) + '/>'
+      + '<path d="M74 130 V66" ' + L(c, .6) + '/><path d="M74 70 q-11 2 -12 12 q8 -1 12 -4 z" fill="' + D + '" ' + L('#cbd5e1', .7) + '/>'
+      + '<circle cx="96" cy="88" r="12" fill="' + D + '" ' + L('#ef4444', .6) + '/><circle cx="96" cy="88" r="7" ' + L('#ef4444', .35) + '/><text x="96" y="91.5" text-anchor="middle" font-size="9" font-family="serif" fill="#ef4444" fill-opacity=".75">ᛏ</text>'
+      // forge à gravures (centre) : hotte, cheminée, foyer voûté et sa lueur (le seul dégradé), braises
+      + '<path d="M182 0 V20 H218 V0" fill="' + D + '" ' + L(c, .4) + '/><path d="M160 58 L182 20 H218 L240 58 Z" fill="' + D + '" ' + L(c, .55) + '/><path d="M170 50 H230" ' + L(c, .3) + '/>'
+      + '<path d="M156 132 V58 H244 V132" fill="' + D + '" ' + L(c, .6) + '/><path d="M156 72 H244 M156 90 H170 M230 90 H244 M156 108 H166 M234 108 H244" ' + L(c, .22) + '/>'
+      + '<path d="M174 132 V100 Q200 74 226 100 V132 Z" fill="url(#forge-joute)"/><path d="M174 132 V100 Q200 74 226 100 V132" ' + L('#fb923c', .7) + '/>'
+      + '<path class="vn-lum" d="M188 130 q4 -10 8 -2 q4 -12 8 0 q4 -8 8 2 Z" fill="#fde68a" fill-opacity=".8"/>'
+      + '<circle class="vn-lum" cx="192" cy="96" r="1.2" fill="#fde68a"/><circle class="vn-lum" cx="208" cy="90" r="1" fill="#fbbf24" style="animation-delay:-1.4s"/><circle class="vn-lum" cx="201" cy="84" r=".9" fill="#fde68a" style="animation-delay:-2.2s"/>'
+      // enclume devant la forge : la rune qu'on grave refroidit (violet → or)
+      + '<path d="M250 112 H290 Q292 118 284 120 H272 V128 H280 V132 H256 V128 H264 V120 H258 Q248 118 250 112 Z" fill="' + D + '" ' + L(c, .65) + '/>'
+      + '<text class="vn-lum" x="270" y="118" text-anchor="middle" font-size="7" font-family="serif" fill="#fbbf24" fill-opacity=".9">ᚷ</text>'
+      + '<path d="M292 100 L304 90 M300 86 l8 8 l3 -3 l-8 -8 z" fill="' + D + '" ' + L('#cbd5e1', .6) + '/>'
+      // étagère des huiles (droite) : 5 flacons, une teinte par rang
+      + '<path d="M300 74 H388 M300 77 H388" ' + L(c, .45) + '/>' + HC.map((col, i) => flacon(310 + i * 17, 74, col, 18 + (i % 2) * 3)).join('')
+      // écu des Insignes accroché
+      + '<path d="M344 34 L356 40 V50 Q356 60 344 64 Q332 60 332 50 V40 Z" fill="' + D + '" ' + L('#c4b5fd', .7) + '/><path d="M338 44 L350 56 M350 44 L338 56" ' + L('#c4b5fd', .55) + '/>'
+      // comptoir gravé
+      + '<path d="M0 132 H400 V220 H0 Z" fill="' + D + '"/><path d="M0 132 H400 M0 140 H400" ' + L(c, .5) + '/><path d="M40 150 H360 V200 H40 Z" ' + L(c, .22) + '/>'
+      + '<text x="200" y="182" text-anchor="middle" font-size="9" font-family="serif" fill="' + c + '" fill-opacity=".3" letter-spacing="8">ᛃ ᛟ ᚢ ᛏ ᛖ</text>'
+      + lanterne(140, 106, '#fbbf24');
+  };
   // ---------- DÉFIS (2026-12-01) : portes de La Fosse, L'Antre, L'Arène (Nocturne Runique : aplats sombres, traits fins, une source de lumière) ----------
   // L'Antre : entrée d'un repaire taillée dans la falaise du port (JAMAIS de gueule ni de dents : ce n'est pas un Mimic) — pilastres et linteau gravés,
   // escalier qui s'enfonce dans le noir, chaîne arrachée, deux braseros, une lueur rouge tout au fond (seule source de lumière), mer au pied de la falaise
