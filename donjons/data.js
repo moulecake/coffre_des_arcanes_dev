@@ -26,7 +26,7 @@
   const jourCle = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };   // date LOCALE AAAA-MM-JJ
   function vide(now) {
     return { v: V, ts: now || 0, rev: 0, eq: {}, besace: [], sets: [], lk: {}, po: 0, tp: 0, fioles: 0, appeaux: 0, appeauArme: null, deCouleur: 'neutre',
-      best: {}, cd: {}, cdRed: {}, record: 0, jour: { d: '', essais: 0, quotidien: false }, fr: { earned: 0 }, tutoFait: false, st: {},
+      best: {}, cd: {}, cdRed: {}, record: 0, jour: { d: '', essais: 0, quotidien: false }, fr: { earned: 0 }, tutoFait: false, tutoArene: false, st: {},
       cmd: { j: '', liste: [], relance: 0, s: '', hebdo: null }, defis: { antre: {}, butin: [] }, pano: {}, cat: 'donjon', favoris: [], app: { de: 'neutre', ban: null, titre: null, pos: [] }, ins: 0, arene: {} };   // ins : Insignes (Arène) ; arene : DjArene (arene.js)   // app : apparences (apparences.js)   // pano/cat : dernier équipement porté par catégorie (Donjon, Fosse, Arène)   // defis : DjDefis (donjons/defis.js, chargé AVANT data.js)
   }
   // remet d'aplomb un état lu (ancien format, champ manquant, JSON abîmé) sans jamais perdre de progression
@@ -69,6 +69,7 @@
     } else { M.fr = { earned: Math.max(L.fr.earned, C.fr.earned) }; M.best = fusionBest(L.best, C.best); }
     M.record = Math.max(L.record, C.record);
     M.tutoFait = L.tutoFait || C.tutoFait;
+    M.tutoArene = !!(L.tutoArene || C.tutoArene);
     M.st = fusionSt(L.st, C.st);
     M.cd = {}; new Set([...Object.keys(L.cd), ...Object.keys(C.cd)]).forEach(id => { const a = L.cd[id] || [], b = C.cd[id] || [], n = Math.max(a.length, b.length);
       M.cd[id] = Array.from({ length: n }, (_, i) => Math.max(a[i] || 0, b[i] || 0)).filter(Boolean); });   // listes triées (fin la plus tardive d'abord) : copie par copie

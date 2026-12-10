@@ -21,6 +21,7 @@
   const RORD = { A: 0, L: 1, TR: 2, R: 3, PC: 4, C: 5 };
   const id4 = n => 'obj-' + n;
   const PROF = 'Maîtresse Évelyne, Tour des Cartes';
+  const BRANNOC = 'Maître Brannoc Sang-de-Fer, Maître d’armes des Joutes';
   // Équipement PRÊTÉ pendant l'essai guidé (le joueur n'a pas besoin de posséder ces objets)
   const PRET = { eq: { main: id4('0466'), main_g: id4('0126'), armure: id4('0471'), anneau1: id4('0017'), amulette: id4('0006'), cape: id4('0157'), ceinture: id4('0172') }, besace: [id4('0222'), id4('0342')], rang: 2, ecole: 'div' };
   const NOMS_SET = ['Équipement du flambeur', 'Tenue d’illusionniste', 'Attirail du chasseur de vase', 'Panoplie du veilleur de phare', 'Harnais du docker', 'Mise du contrebandier', 'Atours du diplomate', 'Barda de l’explorateur', 'Tenue de la dernière chance', 'Équipement du pilleur de ziggourat', 'Garde-robe du bretteur', 'Fourbi du curieux'];
@@ -238,16 +239,21 @@
     ['Gravure', 'Arène, Comptoir', 'Travail définitif d’une case de l’Arsenal (rangs I à V), payé en Insignes. Elle compte aussi quand on vous défie. Chaque case a son effet : saignement, riposte, cuirasse, vivacité…'],
     ['Huile', 'Arène, Comptoir', 'Consommable ointe sur une case : elle ajoute son rang à la gravure pendant 3 duels, en attaque seulement.'],
     ['Fin de saison', 'Arène', 'À chaque nouvelle saison : trophée et sceau de votre ligue au palmarès, récompenses si vous avez joué 5 duels (titres, dé, bannière, Insignes), puis la cote repart à mi-chemin de 1 000.'],
+    ['Résilience (RÉS)', 'Arène, gravures', 'Réduit les dégâts reçus en duel. Chaque rang de gravure en donne (l’armure, deux fois plus). Réduction = RÉS adverse − votre PÉN, de 0 à 20 % des dégâts.'],
+    ['Pénétration (PÉN)', 'Arène, gravures', 'Annule la Résilience de l’adversaire, point pour point. Les anneaux gravés en donnent.'],
+    ['Garde', 'Arène', 'Vous renoncez à frapper ce tour : +3 DEF jusqu’à votre prochain tour.'],
+    ['Élixir de joute', 'Arène, Comptoir', 'Une seule potion par duel, des deux côtés. L’élixir de base soigne 2d6+3 PV ; l’élixir de joute du Comptoir, 3d6+4. La ceinture gravée ajoute 1 PV par rang.'],
     ['Tranche', 'Puissance d’Arène', 'Écuyers (0-19), Bretteurs (20-29), Duellistes (30-39), Champions (40-49), Maîtres d’armes (50+). Vos adversaires viennent de votre tranche ; l’entrée et les gains en dépendent.'],
     ['Recharge', '24 h, Île Maudite', 'Au retour de l’Île, l’équipement porté doit se recharger 24 h. Ailleurs, l’Académie le surcharge : il ne s’épuise pas.']
   ];
   function ouvrirAide(onglet, remplace) {
     const sansAcc = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const lex = '<input class="recherche" id="lex-q" type="search" placeholder="Rechercher un mot (attaque, gravure, JdS…)" autocomplete="off"><div class="lex" id="lex-l">' + LEXIQUE.slice().sort((a, b) => a[0].localeCompare(b[0], 'fr')).map(([m, s, d]) => '<div data-lx="' + esc(sansAcc(m + ' ' + s + ' ' + d.replace(/<[^>]+>/g, ''))) + '"><b>' + m + '</b> <em>' + s + '</em><br>' + d + '</div>').join('') + '<p class="dim sm" id="lex-vide" hidden>Aucun mot ne correspond.</p></div>';
-    const aide = '<div class="lex"><div><b>Visite de l’Académie</b><br>Revoir la visite guidée de Maîtresse Évelyne et l’essai avec l’équipement prêté par l’Académie.<div style="margin-top:8px"><button class="btn pri" data-tuto>Revoir le tutoriel</button></div></div></div>';
+    const aide = '<div class="lex"><div><b>Visite de l’Académie</b> <em>Maîtresse Évelyne</em><br>Les onglets, votre mage, le Livre des Monstres et l’essai guidé avec l’équipement prêté par l’Académie.<div style="margin-top:8px"><button class="btn pri" data-tuto>Revoir la visite</button></div></div>'
+      + '<div><b>Visite de l’Arène</b> <em>Maître Brannoc</em><br>Les Joutes : tranche, cote, Insignes, style de défense, déroulé d’un duel, Observer, Arsenal du Comptoir.<div style="margin-top:8px"><button class="btn pri" data-tuto-arene>Revoir la visite</button></div></div></div>';
     ouvrir('Lexique et tutoriel', '<div class="onglets"><button data-o="lex" class="' + (onglet !== 'aide' ? 'on' : '') + '">Lexique du JdR</button><button data-o="aide" class="' + (onglet === 'aide' ? 'on' : '') + '">Tutoriel</button></div>' + (onglet === 'aide' ? aide : lex),
       { remplace, input: e => { if (e.target.id !== 'lex-q') return; const q = sansAcc(e.target.value.trim()); let n = 0; document.querySelectorAll('#lex-l [data-lx]').forEach(x => { const ok = !q || x.dataset.lx.includes(q); x.hidden = !ok; if (ok) n++; }); $('lex-vide').hidden = n > 0; },
-        click: e => { const o = e.target.closest('[data-o]'); if (o) { ouvrirAide(o.dataset.o, true); return; } if (e.target.closest('[data-tuto]')) { fermer(); partie = null; lancerTuto(); } } });
+        click: e => { const o = e.target.closest('[data-o]'); if (o) { ouvrirAide(o.dataset.o, true); return; } if (e.target.closest('[data-tuto-arene]')) { fermer(); if (fosse) { toastCmd('Terminez d’abord votre combat.'); return; } lancerTutoArene(); return; } if (e.target.closest('[data-tuto]')) { fermer(); partie = null; lancerTuto(); } } });
   }
   $('b-aide').addEventListener('click', () => ouvrirAide('lex'));
 
@@ -1063,6 +1069,27 @@
         suivreEtapes([{ sel: '.actions', txt: 'Même crabe, même combat… mais cette fois, les dés vous sourient. Attaquez !', attendre: 'attaquer' }], () => {}); }, 1800);
     });
   }
+  // VISITE DE L'ARÈNE (Maître Brannoc) : 1re visite de la porte Arène, ou depuis Lexique › Tutoriel. Rien n'est joué ni payé.
+  let tutoA = false;
+  function lancerTutoArene() {
+    tutoA = true; defisSel = 'arene'; aller('defis');
+    const sansStyle = !AE().style, B = BRANNOC;
+    suivreEtapes([
+      { ecran: 'defis', sel: null, txt: '« Ici s’arrête ma Tour. Les Joutes ont leur propre maître : je vous laisse entre les mains de <b>Maître Brannoc</b>. Ne le laissez pas vous impressionner… trop. »' },
+      { sel: '.porte[data-defi=arene]', qui: B, txt: '« Alors c’est toi, la nouvelle recrue ? Bienvenue aux <b>Joutes de l’Académie</b>. Ici, tu affrontes le mage d’un autre élève. Lui n’est pas là : c’est l’Académie qui tient sa lame, à sa manière. »' },
+      { sel: '.a-stats', qui: B, txt: '« Ta <b>Puissance d’Arène</b> : ton équipement, plus tes gravures. Elle fixe ta <b>tranche</b>, d’Écuyer à Maître d’armes : on ne te jette que contre des lames de ton calibre. La <b>cote</b> suit tes victoires et tes défaites ; les <b>Insignes</b> sont la monnaie des Joutes. »' },
+      sansStyle
+        ? { sel: '.a-styles', qui: B, txt: '« Quand un autre te défiera, c’est l’Académie qui maniera ton mage. Dis-lui comment : <b>Fougueux</b>, <b>Prudent</b> ou <b>Retors</b>. En défense, tu ne perds jamais rien. Choisis ! »', attendre: 'a-style' }
+        : { sel: '.arene-p .infos', qui: B, txt: '« Ton style de défense est choisi : c’est ainsi que l’Académie maniera ton mage quand on te défiera. En défense, tu ne perds jamais rien. Tu peux en changer dans Mage › Arène. »' },
+      { sel: '.arene-p .infos', qui: B, txt: '« Cinq duels classés par jour. L’entrée se paie en <b>PO</b> ou en <b>Insignes</b>, selon ta tranche. Victoire ou défaite, tu repars avec des Insignes, jusqu’au plafond de la semaine. »' },
+      { sel: '.a-liste', qui: B, txt: '« Tes adversaires. Celui que tu as battu aujourd’hui descend dans la liste ; celui qui t’a battu, tu le reprendras au bout d’une heure. Avant le duel, l’écran de défi compare vos deux mages, et pour 5 Insignes tu peux <b>espionner</b> son style. »' },
+      { sel: null, qui: B, txt: '« Un duel, c’est <b>trois manches, deux gagnantes</b>. À ton tour : <b>Attaquer</b>, <b>Attaque spéciale</b> (avantage et un dé de plus, puis elle se recharge sur un 6), <b>Garde</b> (+3 DEF) ou ton <b>élixir</b>, un seul par duel. Les chiffres sont écrits sur chaque bouton. »' },
+      { sel: null, qui: B, txt: '« Et surtout : <b>Observer</b>. Un tour sur deux, sans perdre ton action, tu lis son prochain coup dans un anneau qui se resserre. Touche la bonne parade dans la zone dorée : son coup est contré. Hésite ou trompe-toi trop souvent, et tu finiras par perdre ton tour. »' },
+      { ecran: 'comptoir', sel: '[data-cong=arene]', qui: B, txt: '« Au Comptoir, l’onglet <b>Arène</b>, c’est mon Arsenal. Les <b>gravures</b>, rangs I à V, sont définitives et défendent aussi pour toi. Les <b>huiles</b> s’y ajoutent pendant trois duels, en attaque seulement. »' },
+      { ecran: 'mage', sel: '[data-cs=arene]', qui: B, txt: '« Prépare un équipement rien que pour l’Arène : le curseur <b>Arène</b> de ton Mage. Ton style de défense s’affiche juste en dessous. »' },
+      { ecran: 'defis', sel: null, qui: B, txt: '« À chaque fin de saison, ta ligue te vaut un trophée et un sceau sur ton Livret. Le reste, tu l’apprendras sur le sable. Va, et fais honneur à l’Académie ! »' }
+    ], () => { tutoA = false; S.tutoArene = true; sauver(); defisSel = 'arene'; aller('defis'); });
+  }
   function finTuto() { enTuto = null; partie = null; M.FORCE.length = 0; S.tutoFait = true; sauver(); $('tuto').classList.remove('on'); aller('expedition'); }
 
   // =====================================================================
@@ -1568,6 +1595,7 @@
   function paneArene() {
     if (fosse && fosse.arene) return combatArene();
     verifierSaison(); chargerArene();
+    if (!S.tutoArene && !tutoA && !enTuto && S.tutoFait) setTimeout(() => { if (!S.tutoArene && !tutoA && !fosse && ecran === 'defis' && defisSel === 'arene') lancerTutoArene(); }, 450);
     const A = AE(), now = Date.now(), jour = DJ.jourCle(now), J = AR.journee(A, jour), p = pArene(), t = trancheMoi(), T0 = AR.TRANCHES[t], S0 = AR.semaine(A, DF.semaineCle(now));
     let h = '<article class="pane defi-pane arene-p"><div class="antre-hero ciel-arene">' + G.decor('arene', '#c9b8f5') + '<div class="hero-voile"></div>'
       + '<div class="hero-haut"><span class="badge-boss vio">Joutes de l’Académie</span><span class="hero-jour">' + (AR.DUELS_JOUR - J.n) + ' duel' + (AR.DUELS_JOUR - J.n > 1 ? 's' : '') + ' aujourd’hui</span></div>'
@@ -1923,7 +1951,7 @@
     const nt = e.target.closest('[data-note]'); if (nt && fosse) { const [uid, n] = nt.dataset.note.split('|'); noterF(uid, +n); rDefis(); return; }
     if (e.target.closest('[data-f-mage]')) { changerCat('fosse'); aller('mage'); return; }
     if (e.target.closest('[data-f-entrer]')) { entrerFosse(); return; }
-    const as = e.target.closest('[data-a-style]'); if (as) { AE().style = as.dataset.aStyle; DJ.stat(etat(), 'arene.inscription'); sauver(); Son.reussite(); majJoute().then(() => chargerArene(true)).catch(er => console.warn('[arene] inscription', er && (er.code || er.message))); rDefis(); return; }
+    const as = e.target.closest('[data-a-style]'); if (as) { AE().style = as.dataset.aStyle; DJ.stat(etat(), 'arene.inscription'); sauver(); Son.reussite(); majJoute().then(() => chargerArene(true)).catch(er => console.warn('[arene] inscription', er && (er.code || er.message))); rDefis(); tutoEvent('a-style'); return; }
     const ad = e.target.closest('[data-a-defi]'); if (ad) { defierA(ad.dataset.aDefi); return; }
     if (e.target.closest('[data-a-hist]')) { histArene(); return; }
     if (e.target.closest('[data-a-recharger]')) { chargerArene(true); return; }
@@ -1961,7 +1989,7 @@
       + '<label class="mj-l">Dés truqués <input type="text" id="mj-des" placeholder="20,1,15" style="width:7em"> ' + b('des', 'Appliquer') + ' <span class="dim sm">' + M.FORCE.length + ' en attente</span></label></div>'
       + '<div class="mj-s"><b>La Fosse</b>' + b('fosseNiv', 'Débloquer tous les niveaux') + b('fosseEnt', 'Remettre les entrées du jour') + '</div>'
       + '<div class="mj-s"><b>L’Antre</b>' + chk('antreTombe', 'Fléau terrassé (pour tester le butin)') + b('antreRecu', 'Rendre le butin réclamable') + '</div>'
-      + '<div class="mj-s"><b>L’Arène</b>' + b('ins', '+50 Insignes') + b('areneJour', 'Remettre les duels du jour') + b('fantome', 'Adversaire fantôme') + b('finSaison', 'Fin de saison (essai)') + '</div>'
+      + '<div class="mj-s"><b>L’Arène</b>' + b('ins', '+50 Insignes') + b('areneJour', 'Remettre les duels du jour') + b('fantome', 'Adversaire fantôme') + b('finSaison', 'Fin de saison (essai)') + b('tutoArene', '1re visite (Brannoc, style à rechoisir)') + '</div>'
       + '<div class="mj-s"><b>Tous les joueurs du PTU</b><p class="dim sm" style="margin:2px 0 6px">Remet à zéro les recharges de combat de CHAQUE joueur du PTU à sa prochaine visite : essais de l’Expédition, entrées de la Fosse, duels et revanches de l’Arène (le Quotidien, les PO et la progression ne bougent pas).</p>' + b('resetTous', 'Reset des recharges pour tous', 'pri') + '</div>'
       + '<div class="mj-s"><b>Bourse</b>' + b('po2000', 'PO à 2 000') + b('po', '+1 000 PO') + b('fr', '+10 fragments') + b('appeau', '+1 appeau') + b('recharge', 'Tout recharger') + '</div>'
       + '<div class="mj-s"><b>Divers</b>' + b('bestiaire', 'Tout révéler au Bestiaire') + b('tuto', 'Relancer le tutoriel') + '</div>'
@@ -1976,6 +2004,7 @@
         if (k === 'resetTous') { confirmer('Reset pour tout le PTU', 'Remettre à zéro les recharges de combat (Expédition, Fosse, Arène) de tous les joueurs du PTU ? Chacun le recevra à sa prochaine visite.', 'Tout remettre', () => resetTousPTU()); return; }
         if (k === 'ins') { E.ins = (E.ins || 0) + 50; ok('+50 Insignes'); return; }
         if (k === 'finSaison') { fermer(); confirmer('Fin de saison (essai)', 'Clôturer votre saison des Joutes <b>pour de faux</b> : bilan, récompenses de votre ligue (une seule fois), trophée « essai » au palmarès, cote remise à mi-chemin et stats à zéro. La saison ne change pas.', 'Clôturer', () => { AR.cloture(AE(), etat(), saisonA(), true); sauver(); majJoute().catch(() => {}); rendre(); montrerBilan(); }); return; }
+        if (k === 'tutoArene') { S.tutoArene = false; AE().style = ''; defisSel = 'arene'; fermer(); ok('1re visite de l’Arène : rechoisissez votre style'); aller('defis'); return; }
         if (k === 'areneJour') { const A = AE(); A.j = { d: '', n: 0, battus: {}, rev: {} }; ok('duels du jour remis à zéro'); return; }
         if (k === 'fantome') { const cur = ficheJoueur(); are.fantome = { uid: 'fantome-mj', fantome: true, nom: 'Reflet de ' + cur.nom, ecole: Object.keys(ECOLES)[Math.floor(Math.random() * 8)], rang: cur.rang || 1, eq: cur.eq, besace: cur.besace, grav: {}, p: pArene(), cote: AE().cote, style: Object.keys(AR.STYLES)[Math.floor(Math.random() * 3)], app: cur.app };
           defisSel = 'arene'; fermer(); ok('un reflet de votre mage attend dans l’Arène (rien n’est compté)'); aller('defis'); return; }

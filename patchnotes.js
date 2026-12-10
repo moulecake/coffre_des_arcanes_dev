@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.63', name: 'Comprendre ses coups', date: '2026-12-10',
+    v: '2.a3.64', name: 'Maître Brannoc', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚔️ Visite de l’Arène', items: [
+        '**Maître Brannoc Sang-de-Fer**, Maître d’armes des Joutes, vous accueille à votre première visite de l’Arène : tranche, cote, Insignes, style de défense, déroulé d’un duel, Observer, Arsenal du Comptoir.',
+        '**Lexique › Tutoriel** : revoir la visite de l’Académie (Maîtresse Évelyne) ou celle de l’Arène (Maître Brannoc).',
+        '**Lexique** : Résilience, Pénétration, Garde et Élixir de joute.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.63', fold: true, name: 'Comprendre ses coups', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '📖 Aide', items: [
