@@ -9,7 +9,7 @@
 // ============================================================
 // Adresse propre : on masque « index.html » dans la barre d'adresse (affichage seulement).
 if (/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
-const CURRENT_VERSION = "2.a3.66";
+const CURRENT_VERSION = "2.a3.67";
 document.querySelectorAll('[id="app-version"]').forEach(e => { e.textContent = CURRENT_VERSION; });   // 2 pieds de page (accueil + app)
 
 // DROP RATES — C:40 | PC:25 | R:20 | TR:8 | L:5 | A:2
@@ -33,7 +33,8 @@ const soundOn = () => getPrefs().sound !== false;
 function openOptionsModal(){
   const p=getPrefs(); document.getElementById('opt-sound').checked=p.sound!==false; document.getElementById('opt-vibe').checked=p.vibe!==false;
   document.getElementById('opt-push').checked=p.push!==false && ('Notification' in window) && Notification.permission==='granted';
-  const op=document.getElementById('opt-perf'); if(op) op.checked=!!(window.Ciel&&Ciel.lite());   // v2.a3.39 : Mode optimisé (ciel.js)
+  const op=document.getElementById('opt-perf'); if(op) op.checked=!!(window.Ciel&&Ciel.lite());
+  const om=document.getElementById('opt-mesure'); if(om) om.checked=!!(window.Mesure&&Mesure.etat()===1);   // v2.a3.67   // v2.a3.39 : Mode optimisé (ciel.js)
   document.getElementById('options-modal').style.display='flex';
 }
 function closeOptionsModal(){ document.getElementById('options-modal').style.display='none'; }
@@ -1258,7 +1259,6 @@ mentions: {
         body: "<p><strong>Le Coffre des Arcanes</strong> (Coffre, Voile &amp; Grimoire, Donjons) est une application de jeu gratuite, éditée à titre personnel et non commercial par <strong>Moulecake</strong> (Moulecake Corporation Company).<br><strong>Contact :</strong> killpubs@gmail.com</p>" +
           "<p><strong>Hébergement :</strong> GitHub, Inc. (88 Colin P Kelly Jr St, San Francisco, CA 94107, USA) via GitHub Pages. Comptes, sauvegardes et notifications : Google LLC / Firebase (1600 Amphitheatre Parkway, Mountain View, CA 94043, USA).</p>" +
           "<p><strong>Propriété intellectuelle :</strong> l'univers d'Ashnard, ses objets, sorts, créatures, textes, illustrations et sons sont des créations originales (« Ashnard - © MCC »). Toute reproduction sans autorisation est interdite.</p>" +
-          "<p><strong>Marques :</strong> l'application s'inspire du jeu de rôle sur table en général (dés, raretés, classes de mage). Elle n'utilise aucun contenu de Wizards of the Coast et n'est ni affiliée, ni approuvée, ni sponsorisée par Wizards of the Coast LLC. « Dungeons &amp; Dragons » et « D&amp;D » sont des marques de Wizards of the Coast LLC, citées ici uniquement pour le préciser. L'application n'a aucun lien avec le site AideDD.</p>" +
           "<p><strong>Polices :</strong> Cinzel et Inter (SIL Open Font License).</p>"
     },
     cgu: {
@@ -1279,7 +1279,8 @@ mentions: {
           "<p><strong>Base légale et durée :</strong> exécution du service que vous demandez en vous connectant. Les données sont conservées tant que le compte existe ; si un compte reste inactif plus de 3 ans, il peut être supprimé.</p>" +
           "<p><strong>Transferts hors UE :</strong> les données sont hébergées par Google (Firebase) et GitHub aux États-Unis, dans le cadre du Data Privacy Framework UE–États-Unis et des clauses contractuelles types de la Commission européenne.</p>" +
           "<p><strong>Vos droits (RGPD) :</strong> accès, rectification, effacement, limitation, opposition et portabilité. Menu › Options › supprimer le compte efface aussitôt votre sauvegarde et votre place au classement ; pour toute autre demande (dont l'effacement de votre fiche publique des Donjons), écrivez à killpubs@gmail.com (réponse sous un mois). Vous pouvez aussi saisir la CNIL (cnil.fr).</p>" +
-          "<p><strong>Cookies et stockage :</strong> uniquement des éléments techniques indispensables (session de connexion Firebase, sauvegarde locale du jeu, préférences comme le son ou le Mode optimisé, cache hors ligne). Ils sont exemptés de consentement. <strong>Aucun traceur publicitaire ni outil de mesure d'audience</strong> n'est utilisé : si cela changeait, votre accord préalable serait demandé.</p>" +
+          "<p><strong>Cookies et stockage techniques :</strong> session de connexion Firebase, sauvegarde locale du jeu, préférences (son, Mode optimisé, votre choix sur la mesure d'audience), cache hors ligne. Indispensables au jeu, ils sont exemptés de consentement.</p>" +
+          "<p><strong>Mesure d'audience (uniquement avec votre accord) :</strong> si vous cliquez « Accepter », Google Analytics (Google LLC, via Firebase) mesure les pages vues, la durée des visites, le type d'appareil, la langue et une région approximative, avec un identifiant aléatoire en cookie (_ga, 13 mois au plus). Finalité : savoir quelles parties du jeu sont utilisées pour les améliorer. Pas de publicité : signaux Google et personnalisation publicitaire désactivés ; Google n'enregistre pas l'adresse IP complète. Conservation des données détaillées : 14 mois au plus. Votre choix est redemandé après 13 mois (6 mois en cas de refus). Vous pouvez le changer à tout moment : « Gérer les cookies » en bas de page, ou Menu › Options. Sans accord, rien n'est chargé.</p>" +
           "<p><strong>Newsletter :</strong> aucune. Vous ne recevrez jamais d'e-mail de prospection.</p>"
     },
     accessibilite: {
@@ -1355,7 +1356,7 @@ if (typeof window.onAuthStateChanged === 'function') {
     } else {
       console.log("Mode Invité / Non connecté");
       _authPending = false; document.documentElement.classList.remove('fast');   // pas connecté : on affiche l'écran d'accueil
-      if (loginBtn) loginBtn.style.display = "block";
+      if (loginBtn) loginBtn.style.display = "flex";
       const cs = document.getElementById("wl-consent"); if (cs) cs.style.display = "";
       if (userDisplay) userDisplay.style.display = "none";
       if (pseudoContainer) pseudoContainer.style.display = "none";

@@ -7,7 +7,21 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.66', name: 'Vos retours', date: '2026-12-10',
+    v: '2.a3.67', name: 'Vos choix', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🍪 Mesure d’audience', items: [
+        '**À votre choix** : un bandeau vous demande si nous pouvons compter les visites de façon anonyme. Sans publicité ; rien n’est activé si vous refusez.',
+        '**Changer d’avis** : « Gérer les cookies » en bas de chaque page, ou Menu › Options.'
+      ] },
+      { t: '✦ Retouches', items: [
+        '**Connexion** : le logo Google est bien aligné avec le texte.',
+        '**Mentions légales** allégées.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.66', fold: true, name: 'Vos retours', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🔄 Synchronisation PC / mobile', items: [
