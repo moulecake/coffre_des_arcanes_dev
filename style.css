@@ -974,3 +974,19 @@ html.perf-lite .chest-glow,html.perf-lite .welcome-rune,html.perf-lite .leaderbo
 html.perf-lite .menu-btn::after{animation:none}
 @media(prefers-reduced-motion:reduce){.menu-btn::after{animation:none}}
 .inv-rb{display:flex;flex-direction:column;gap:6px;will-change:auto}
+
+/* ---- v2.a3.69 : icônes Trait Runique de l'en-tête ---- */
+.hn-ic{flex:none;display:block;transition:transform .25s cubic-bezier(.2,.9,.2,1),filter .25s}
+.inv-btn:hover .hn-ic,.inv-btn:focus-visible .hn-ic,.leaderboard-btn:hover .hn-ic{transform:translateY(-1px) scale(1.08)}
+.hn-inv:hover .hn-ic{filter:drop-shadow(0 0 5px rgba(196,181,253,.55))}
+.hn-gri:hover .hn-ic{filter:drop-shadow(0 0 5px rgba(103,232,249,.55))}
+.hn-don:hover .hn-ic{filter:drop-shadow(0 0 5px rgba(232,176,74,.55))}
+.leaderboard-btn:hover .hn-ic{filter:drop-shadow(0 0 5px rgba(251,191,36,.6))}
+@media(prefers-reduced-motion:reduce){.hn-ic{transition:none}}
+/* v2.a3.69 : appui simulé sur « Ouvrir le coffre » (nouveau joueur, clés offertes) — transform + opacity seulement */
+.open-btn.hint{border-color:rgba(253,230,138,.7);animation:obPress 2.8s ease-in-out 1s infinite}
+.open-btn.hint::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 50% 60%,rgba(253,230,138,.45),transparent 70%);opacity:0;pointer-events:none;animation:obFlash 2.8s ease-out 1s infinite}
+@keyframes obPress{0%,68%,100%{transform:none}74%{transform:translateY(2px) scale(.965)}82%{transform:translateY(-1px) scale(1.01)}88%{transform:none}}
+@keyframes obFlash{0%,70%{opacity:0}76%{opacity:1}100%{opacity:0}}
+html.perf-lite .open-btn.hint,html.perf-lite .open-btn.hint::after{animation:none}
+@media(prefers-reduced-motion:reduce){.open-btn.hint,.open-btn.hint::after{animation:none}}

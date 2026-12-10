@@ -7,7 +7,20 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.68', name: 'La seconde école', date: '2026-12-11',
+    v: '2.a3.69', name: 'Le hall du Coffre', date: '2026-12-11',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🗝️ Coffre', items: [
+        '**Nouvelles icônes** : coupe des champions, besace, grimoire et porte des Donjons.',
+        '**Ouvrir le coffre** : le bouton se réactive dès qu’une clé arrive (Grimoire, Donjons, recyclage), et vous fait signe quand des clés vous attendent.'
+      ] },
+      { t: '🏰 Donjons', items: [
+        '**Livret et Registre** : votre seconde école apparaît à côté de votre spécialité.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.68', fold: true, name: 'La seconde école', date: '2026-12-11',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '📜 Grimoire', items: [

@@ -9,7 +9,7 @@
 // ============================================================
 // Adresse propre : on masque « index.html » dans la barre d'adresse (affichage seulement).
 if (/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
-const CURRENT_VERSION = "2.a3.68";
+const CURRENT_VERSION = "2.a3.69";
 document.querySelectorAll('[id="app-version"]').forEach(e => { e.textContent = CURRENT_VERSION; });   // 2 pieds de page (accueil + app)
 
 // DROP RATES — C:40 | PC:25 | R:20 | TR:8 | L:5 | A:2
@@ -599,12 +599,15 @@ function afterEntry() {                                                         
 
 // MISE À JOUR : une seule fois par joueur, quel que soit le nombre de versions sautées → clés remises à MAX_KEYS (jamais réduites).
 // L'inventaire n'est JAMAIS touché. Appelée après chaque fusion local/cloud (le cloud écrase `version` et `keys`).
+// v2.a3.69 : « appui simulé » sur Ouvrir le coffre : nouveau joueur (aucun coffre ouvert) ou clés offertes par une mise à jour ; s'arrête à la 1re ouverture
+const OPEN_HINT = () => CHANNEL.lsk('open-hint');
+const wantOpenHint = () => !(state.chestsOpened > 0) || localStorage.getItem(OPEN_HINT()) === '1';
 function applyVersionUpdate() {
   if (state.version === CURRENT_VERSION) return;
   const first = !state.version;                         // sauvegarde sans version (très ancienne) : on aligne sans cadeau superflu
   state.version = CURRENT_VERSION;
   if (!first) {
-    state.keys = Math.max(state.keys || 0, MAX_KEYS); state.lastRegen = Date.now();
+    state.keys = Math.max(state.keys || 0, MAX_KEYS); state.lastRegen = Date.now(); try { localStorage.setItem(OPEN_HINT(), '1'); } catch (e) {}
     setTimeout(() => showToast('🔑 Mise à jour — ' + MAX_KEYS + ' clés offertes, inventaire conservé'), 500);
   }
   saveState();
@@ -651,6 +654,10 @@ function updateTimer(){
   }
   refreshSpecialChest();
   fitKeys();
+  // v2.a3.69 : le bouton suit toujours les clés (regen, fragments du Grimoire/Donjons, recyclage, synchro) ; jamais pendant une ouverture ou la révélation
+  try { const ob = document.getElementById('open-btn');
+    if (ob && !isAnimating && !_mmRun && ob.style.display !== 'none') { const dis = _authPending || !canOpen(); if (ob.disabled !== dis) ob.disabled = dis; }
+    if (ob) ob.classList.toggle('hint', !ob.disabled && wantOpenHint()); } catch (e) {}
 
   // Timer
   if(state.keys >= MAX_KEYS){
@@ -845,6 +852,7 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
 // ============================================================
 let isAnimating=false;
 function openChest(){
+  try { localStorage.removeItem(OPEN_HINT()); const ob = document.getElementById('open-btn'); if (ob) ob.classList.remove('hint'); } catch (e) {}
   if(_authPending){ showToast('⏳ Synchronisation avec ton compte…'); return; }
   const special = specialPending() > 0;                          // le coffre de l'Artefact passe TOUJOURS en premier, avec sa propre clé
   if(isAnimating||(!special&&state.keys<=0)) return;
@@ -1010,8 +1018,8 @@ function refreshSpecialChest(force) {
   if (isAnimating && !force) return;                            // pas de changement d'apparence pendant l'ouverture
   const n = specialPending(), sig = n > 0 ? 'on' : 'off'; if (!force && sig === _spcSig) return; _spcSig = sig;
   const cs = document.getElementById('chest-svg'), wrap = document.getElementById('chest-wrap'), R = document.documentElement, btn = document.getElementById('open-btn'); if (!cs) return;
-  if (n > 0) { if (cs._def == null) cs._def = cs.innerHTML; cs.innerHTML = chestArtefactSvg(); cs.dataset.sk = 'spc'; R.dataset.spc = '1'; if (wrap) wrap.classList.add('spc'); if (btn) { btn.disabled = isAnimating; const sp = btn.querySelector('span'); if (sp) sp.textContent = '⚔ OUVRIR LE COFFRE DE L\'ARTEFACT'; } }
-  else { delete R.dataset.spc; if (wrap) wrap.classList.remove('spc'); if (cs.dataset.sk === 'spc') { cs.innerHTML = cs._def; delete cs.dataset.sk; } if (btn) { const sp = btn.querySelector('span'); if (sp) sp.textContent = '⚔ OUVRIR LE COFFRE'; } if (typeof applyPerso === 'function') applyPerso(); }
+  if (n > 0) { if (cs._def == null) cs._def = cs.innerHTML; cs.innerHTML = chestArtefactSvg(); cs.dataset.sk = 'spc'; R.dataset.spc = '1'; if (wrap) wrap.classList.add('spc'); if (btn) { btn.disabled = isAnimating; const sp = btn.querySelector('span'); if (sp) sp.textContent = 'OUVRIR LE COFFRE DE L\'ARTEFACT'; } }
+  else { delete R.dataset.spc; if (wrap) wrap.classList.remove('spc'); if (cs.dataset.sk === 'spc') { cs.innerHTML = cs._def; delete cs.dataset.sk; } if (btn) { const sp = btn.querySelector('span'); if (sp) sp.textContent = 'OUVRIR LE COFFRE'; } if (typeof applyPerso === 'function') applyPerso(); }
 }
 // ★ FRAGMENTS RAPPORTÉS PAR UN RECYCLAGE selon la rareté (éditable ici). A (Artefact) = valeur provisoire, à décider plus tard.
 const RECYCLE_FRAGS = { C:1, PC:2, R:3, TR:4, L:5, A:5 };

@@ -59,7 +59,7 @@
   function majFiche(fp, m, now) {
     const sig = signature(m.eq, m.besace);
     if (fp.sig && fp.sig !== sig) { fp.notesEq = { s: 0, n: 0 }; }
-    Object.assign(fp, { nom: m.nom, ecole: m.ecole || null, rang: m.rang || 1, eq: m.eq, besace: m.besace, p: m.p, vu: now, sig, v: 1 });
+    Object.assign(fp, { nom: m.nom, ecole: m.ecole || null, ecole2: m.ecole2 || '', rang: m.rang || 1, eq: m.eq, besace: m.besace, p: m.p, vu: now, sig, v: 1 });
     if (m.app) fp.app = m.app;   // apparences publiées (bannière, titre, dé) : Livret et combats
     if (fp.semN && fp.semSem !== fp.sem) { fp.semN = 0; } fp.semSem = fp.sem;
     if (!fp.pNotes && fp.notes && fp.notes.n) fp.pNotes = m.p;
@@ -95,7 +95,7 @@
   const propreNote = n => n && typeof n === 'object' ? { s: ent(n.s, 0, 1e6, 0), n: ent(n.n, 0, 1e5, 0) } : undefined;
   function propre(d) {   // fiche du Registre (mages) ou de l'Arène (joutes)
     if (!d || typeof d !== 'object') return null;
-    const o = { uid: motif(d.uid, /^[A-Za-z0-9_-]+$/, 64) || '', nom: txt(d.nom, 40) || 'Mage', ecole: motif(d.ecole, /^[a-z]{2,4}$/, 4), rang: ent(d.rang, 0, 99, 1), p: ent(d.p, 0, 1000, 0) };
+    const o = { uid: motif(d.uid, /^[A-Za-z0-9_-]+$/, 64) || '', nom: txt(d.nom, 40) || 'Mage', ecole: motif(d.ecole, /^[a-z]{2,4}$/, 4), ecole2: motif(d.ecole2, /^[a-z]{2,4}$/, 4), rang: ent(d.rang, 0, 99, 1), p: ent(d.p, 0, 1000, 0) };
     const eq = {}; if (d.eq && typeof d.eq === 'object') SLOTS_P.forEach(k => { const v = motif(d.eq[k], OBJ, 14); if (v) eq[k] = v; }); o.eq = eq;
     o.besace = Array.isArray(d.besace) ? d.besace.slice(0, 3).map(v => motif(v, OBJ, 14)).filter(Boolean) : [];
     if ('app' in d) o.app = propreApp(d.app);

@@ -12,6 +12,7 @@
   const RC = { C: '#94a3b8', PC: '#4ade80', R: '#22d3ee', TR: '#a855f7', L: '#f97316', A: '#e11d48' };
   const PRIX = DjData.PRIX, REPAR = DjData.REPAR;
   const ECOLES = { evo: 'Évocation', enc: 'Enchantement', ill: 'Illusion', nec: 'Nécromancie', abj: 'Abjuration', div: 'Divination', tra: 'Transmutation', con: 'Conjuration' };
+  const nomEcoles = x => ECOLES[x && x.ecole] ? ECOLES[x.ecole] + (ECOLES[x.ecole2] && x.ecole2 !== x.ecole ? ' & ' + ECOLES[x.ecole2] : '') : 'sans école';   // v2.a3.69 : spécialité & seconde école
   const ECOLE_H = { evo: 25, enc: 320, ill: 190, nec: 350, abj: 215, div: 270, tra: 45, con: 150 };   // mêmes teintes que les écoles du Clicker
   const SL = ['main', 'main_g', 'armure', 'anneau1', 'anneau2', 'amulette', 'cape', 'ceinture'];
   const POUPEE = [['amulette', 's-amu', 'Amulette', 'amulette'], ['main', 's-md', 'Main droite', 'main'], ['main_g', 's-mg', 'Main gauche', 'main_g'], ['anneau1', 's-a1', 'Anneau', 'anneau'], ['anneau2', 's-a2', 'Anneau', 'anneau'], ['cape', 's-cap', 'Cape', 'cape'], ['armure', 's-arm', 'Armure', 'armure'], ['ceinture', 's-cei', 'Ceinture', 'ceinture']];
@@ -1576,7 +1577,7 @@
   async function majJoute() {
     if (!monUid() || !AE().style) return;
     const A = AE(), cur = ficheJoueur(), r = AR.majDefense(A, { p: pArene(), eq: cur.eq, besace: cur.besace, grav: Object.assign({}, A.ars.g) }, Date.now()), d = A.def;
-    const o = { nom: String(cur.nom).slice(0, 40), ecole: cur.ecole || '', rang: cur.rang || 1, eq: d.eq, besace: d.besace, grav: d.grav || {}, p: d.p, t: AR.tranche(d.p), cote: A.cote, style: A.style, saison: saisonA(), vu: Date.now(), v: A.st.v, dv: A.st.dv, dd: A.st.dd };
+    const o = { nom: String(cur.nom).slice(0, 40), ecole: cur.ecole || '', ecole2: cur.ecole2 || '', rang: cur.rang || 1, eq: d.eq, besace: d.besace, grav: d.grav || {}, p: d.p, t: AR.tranche(d.p), cote: A.cote, style: A.style, saison: saisonA(), vu: Date.now(), v: A.st.v, dv: A.st.dv, dd: A.st.dd };
     if (cur.app) o.app = cur.app;
     if (A.palm.length) o.palm = A.palm.slice(-12).map(x => ({ s: x.s, l: x.l }));
     are.garde = r.garde; sauver(); await AR.ecrireJoute(monUid(), o); are.ma = o;
@@ -1821,7 +1822,7 @@
       return { nom: fp.nom, f: FO.voile(RG.ficheDe(f0, demot), plaf), trait: fp.trait || [...f0.traits][0] || null, pj: true, uid: fp.uid, fp, demot, app: fp.app || null }; }
     const m = FO.pnj(n, a.pnj); m.f = FO.voile(m.f, plaf); return m;
   }
-  function ficheJoueur() { const f = fiche(); return { nom: ext.pseudo || 'Mage', ecole: ext.ecole, rang: ext.rang, eq: Object.assign({}, S.eq), besace: S.besace.slice(), p: FO.puissance(f), app: apPub() }; }
+  function ficheJoueur() { const f = fiche(); return { nom: ext.pseudo || 'Mage', ecole: ext.ecole, ecole2: ext.ecole2, rang: ext.rang, eq: Object.assign({}, S.eq), besace: S.besace.slice(), p: FO.puissance(f), app: apPub() }; }
   // à chaque visite : lire sa fiche, compter ses engagements (paiement : 1 fragment par jour engagé, puis quelques PO), se « remotiver »
   async function chargerRegistre() {
     if (!RG || reg.enCours || !monUid() || !window.getDocs) return; reg.enCours = true;
@@ -1876,10 +1877,10 @@
     let filtre = 'tous', q = '';
     const ok = (txt) => !q || txt.toLowerCase().includes(q);
     const liste = () => {
-      const M = filtre === 'etudiants' ? [] : mages.filter(m => ok(m.nom + ' ' + (ECOLES[m.ecole] || '') + ' ' + T_(m.trait || ''))), E = filtre === 'mages' ? [] : etudiants.filter(m => ok(m.nom + ' ' + T_(m.trait)));
+      const M = filtre === 'etudiants' ? [] : mages.filter(m => ok(m.nom + ' ' + (ECOLES[m.ecole] || '') + ' ' + (ECOLES[m.ecole2] || '') + ' ' + T_(m.trait || ''))), E = filtre === 'mages' ? [] : etudiants.filter(m => ok(m.nom + ' ' + T_(m.trait)));
       return (filtre !== 'etudiants' ? '<div class="lbl-m">Mages du Registre · gratuit</div>' + (M.length ? '<div class="registre">' + M.map(m => { const note = RG.moyenne(m.notes), dm = RG.demotive(m, now);
           const rc = FO.recrutable(fosseNiv, m.p || 0);
-          return '<button class="reg-carte' + (dm ? ' demot' : '') + (rc.ok ? '' : ' off') + '" data-mage="' + m.uid + '"' + (rc.ok ? '' : ' disabled') + '><b>' + (fav.has(m.uid) ? '<span class="fav">★</span> ' : '') + (dm ? chandelle() + ' ' : '') + esc(m.nom) + '</b><small>' + (ECOLES[m.ecole] || 'sans école') + ' · rang ' + (m.rang || 1) + ' · trait « ' + esc(T_(m.trait || '—')) + ' »</small>'
+          return '<button class="reg-carte' + (dm ? ' demot' : '') + (rc.ok ? '' : ' off') + '" data-mage="' + m.uid + '"' + (rc.ok ? '' : ' disabled') + '><b>' + (fav.has(m.uid) ? '<span class="fav">★</span> ' : '') + (dm ? chandelle() + ' ' : '') + esc(m.nom) + '</b><small>' + (nomEcoles(m)) + ' · rang ' + (m.rang || 1) + ' · trait « ' + esc(T_(m.trait || '—')) + ' »</small>'
             + '<span class="reg-p">' + (m.p || 0) + '<small>Puissance</small></span><span class="reg-n">' + (note ? '★ ' + note.toFixed(1).replace('.', ',') + ' · ' + votesTxt(m.notes) + (RG.ecart(m) ? ' ⚠' : '') : 'pas de note') + (m.semN ? ' · engagé ' + m.semN + '×' : '') + '</span>' + (rc.ok ? '' : '<span class="hors-niv">' + esc(rc.raison) + '</span>') + '</button>'; }).join('') + '</div>'
           : '<p class="dim sm">' + (err ? 'Le Registre est injoignable pour l’instant.' : 'Aucun mage trouvé.') + '</p>') : '')
         + (filtre !== 'mages' ? '<div class="lbl-m">Étudiants de l’Académie</div>' + (E.length ? '<div class="registre">' + E.map(m => '<button class="reg-carte pnj" data-pnj-k="' + m.k + '"><b>' + esc(m.nom) + '</b><small>trait « ' + esc(T_(m.trait)) + ' » · ne reçoit ni note ni fragment</small>'
@@ -1902,7 +1903,7 @@
     opt = opt || {}; const now = Date.now(), note = RG.moyenne(fp.notes), noteEq = RG.moyenne(fp.notesEq), dm = RG.demotive(fp, now), fav = (S.favoris || []).includes(fp.uid);
     const objs = Object.keys(fp.eq || {}).map(k => byId[fp.eq[k]]).concat((fp.besace || []).map(id => byId[id])).filter(Boolean);
     const ap = fp.app || null, tete = sous => '<div class="lv-tete' + (ap && ap.b ? ' avec-ban' : '') + '">' + banHtml(ap, 'lv-ban') + '<div><b>' + (dm ? chandelle() + ' ' : '') + esc(fp.nom) + '</b>' + (ap && ap.t ? '<em class="lv-titre">' + esc(ap.t) + '</em>' : '') + '<span>' + sous + '</span></div></div>';
-    const recto = tete((ECOLES[fp.ecole] || 'sans école') + ' · rang ' + (fp.rang || 1))
+    const recto = tete(nomEcoles(fp) + ' · rang ' + (fp.rang || 1))
       + '<div class="lv-stats"><div><b>' + (fp.p || 0) + '</b><small>Puissance</small></div><div><b>' + (note ? '★ ' + note.toFixed(1).replace('.', ',') : '—') + '</b><small>' + (fp.notes && fp.notes.n ? fp.notes.n + ' note' + (fp.notes.n > 1 ? 's' : '') : 'pas de note') + '</small></div><div><b>' + (noteEq ? '★ ' + noteEq.toFixed(1).replace('.', ',') : '—') + '</b><small>équipement actuel</small></div></div>'
       + (RG.ecart(fp) ? '<p class="sm" style="color:var(--or2)">⚠ Équipement très changé depuis ses notes : à vérifier.</p>' : '')
       + (dm ? '<p class="sm" style="color:#94a3b8">' + chandelle() + ' Démotivé : pas venu depuis plus de 24 h (−15 % s’il est engagé).</p>' : '')

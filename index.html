@@ -139,13 +139,13 @@
   <header style="display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; text-align: center;">
     <div class="logo" style="font-size: 20px;">✦ Coffre des arcanes</div>
     <div class="header-nav-buttons" style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; width: 100%;">
-      <button id="leaderboard-btn" class="leaderboard-btn" onclick="openLeaderboardModal()" title="Top Mages">🏆</button>
-      <button class="inv-btn" onclick="openSidebar()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <button id="leaderboard-btn" class="leaderboard-btn" onclick="openLeaderboardModal()" title="Top Mages" aria-label="Top Mages"><svg class="hn-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><linearGradient id="hn-tro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef3c7"/><stop offset=".5" stop-color="#fbbf24"/><stop offset="1" stop-color="#92400e"/></linearGradient></defs><path d="M7 4.6h10v4.6a5 5 0 0 1-10 0z" fill="#1f1607" stroke="#fbbf24" stroke-opacity=".9" stroke-width="1.1" stroke-linejoin="round"/><path d="M7 6.2H4.6v1.2A3.2 3.2 0 0 0 7.6 10.6M17 6.2h2.4v1.2a3.2 3.2 0 0 1-3 3.2" fill="none" stroke="#fbbf24" stroke-opacity=".55" stroke-width="1"/><path d="M12 14.2v3.2M8.4 20.2h7.2l-.8-2.8H9.2z" fill="none" stroke="#fbbf24" stroke-opacity=".7" stroke-width="1" stroke-linejoin="round"/><path d="M12 6.4l1 1.9 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2-.3z" fill="url(#hn-tro)"/></svg></button>
+      <button class="inv-btn hn-inv" onclick="openSidebar()">
+        <svg class="hn-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><linearGradient id="hn-inv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#b7791f"/></linearGradient></defs><path d="M8.2 7.2V5.6a3.8 3.8 0 0 1 7.6 0v1.6" fill="none" stroke="#c4b5fd" stroke-opacity=".6" stroke-width="1.1" stroke-linecap="round"/><path d="M4.6 9.4c0-1.3 1-2.3 2.3-2.3h10.2c1.3 0 2.3 1 2.3 2.3l-.8 9.6a2.2 2.2 0 0 1-2.2 2H7.6a2.2 2.2 0 0 1-2.2-2z" fill="#1a1230" stroke="#c4b5fd" stroke-opacity=".85" stroke-width="1.1" stroke-linejoin="round"/><path d="M4.8 11.4c2.3 1.6 4.7 2.4 7.2 2.4s4.9-.8 7.2-2.4" fill="none" stroke="#c4b5fd" stroke-opacity=".45" stroke-width=".9"/><rect x="10.3" y="12.2" width="3.4" height="3.6" rx=".9" fill="url(#hn-inv)"/><text x="12" y="19.6" text-anchor="middle" font-size="3.4" font-family="serif" fill="#c4b5fd" fill-opacity=".55">ᚷ</text></svg>
         INVENTAIRE
       </button>
-      <button class="inv-btn" onclick="window.location.href='clicker/'" title="Accéder au Grimoire">⚡ GRIMOIRE</button>
-      <button class="inv-btn" onclick="window.location.href='donjons/'" title="Entrer dans les Donjons">⚔️ DONJONS</button>
+      <button class="inv-btn hn-gri" onclick="window.location.href='clicker/'" title="Accéder au Grimoire"><svg class="hn-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><linearGradient id="hn-gri" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5f3fc"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><path d="M12 6.4C9.8 5 7 4.6 3.4 5.1v12.6c3.6-.5 6.4-.1 8.6 1.3 2.2-1.4 5-1.8 8.6-1.3V5.1C17 4.6 14.2 5 12 6.4z" fill="#0d1b26" stroke="#67e8f9" stroke-opacity=".85" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 6.4V19" stroke="#67e8f9" stroke-opacity=".5" stroke-width=".9"/><path d="M5.6 8.4c1.5-.2 2.9 0 4.2.5M5.6 10.8c1.5-.2 2.9 0 4.2.5M14.2 8.9c1.3-.5 2.7-.7 4.2-.5" fill="none" stroke="#67e8f9" stroke-opacity=".4" stroke-width=".8" stroke-linecap="round"/><path d="M15.6 12.2l1.2-1.6 1.2 1.6-1.2 1.6z" fill="url(#hn-gri)"/><path d="M16.8 14.2v2.6" stroke="#67e8f9" stroke-opacity=".5" stroke-width=".8" stroke-linecap="round"/></svg>GRIMOIRE</button>
+      <button class="inv-btn hn-don" onclick="window.location.href='donjons/'" title="Entrer dans les Donjons"><svg class="hn-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><linearGradient id="hn-don" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs><path d="M3.6 21V10.4a8.4 8.4 0 0 1 16.8 0V21" fill="none" stroke="#e8b04a" stroke-opacity=".5" stroke-width="1" stroke-linejoin="round"/><path d="M6.4 21v-9.8a5.6 5.6 0 0 1 11.2 0V21z" fill="#1c1208" stroke="#e8b04a" stroke-opacity=".9" stroke-width="1.1" stroke-linejoin="round"/><path d="M9.2 7.2V21M12 5.6V21M14.8 7.2V21M6.6 12.2h10.8M6.4 16.4h11.2" stroke="#e8b04a" stroke-opacity=".38" stroke-width=".8"/><circle cx="12" cy="13.6" r="1.5" fill="url(#hn-don)"/><path d="M2.4 21h19.2" stroke="#e8b04a" stroke-opacity=".6" stroke-width="1" stroke-linecap="round"/></svg>DONJONS</button>
     </div>
   </header>
 
@@ -191,7 +191,7 @@
       </svg>
     </div>
     <button class="open-btn" id="open-btn" onclick="openChest()">
-      <span>⚔ OUVRIR LE COFFRE</span>
+      <span>OUVRIR LE COFFRE</span>
     </button>
   </div>
 
