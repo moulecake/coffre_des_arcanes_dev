@@ -7,7 +7,22 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.67', name: 'Vos choix', date: '2026-12-10',
+    v: '2.a3.68', name: 'La seconde école', date: '2026-12-11',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '📜 Grimoire', items: [
+        '**Écoles** : touchez n’importe quelle école pour consulter ses bonus, même après avoir choisi la vôtre.',
+        '**Seconde école** : après l’examen IV, le bouton de spécialité ouvre directement son choix (bonus à 50 %, apparences du Coffre).',
+        '**Examen V** : il faut désormais avoir choisi sa seconde école.'
+      ] },
+      { t: '🏰 Donjons', items: [
+        '**Seconde école** : +2 aux épreuves de cette école (votre spécialité garde l’avantage).',
+        '**Apparences** : dé et bannière aux couleurs de votre seconde école.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.67', fold: true, name: 'Vos choix', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🍪 Mesure d’audience', items: [

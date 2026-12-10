@@ -38,13 +38,13 @@
   const DJ = DjData;
   DjCloud.demarrer();
   const etat = () => DjCloud.etat();
-  const ext = { ecole: null, rang: 1, coll: null, nb: {}, frCoffre: 0, claimed: 0 };   // nb[id] = exemplaires possédés (normaux + chromatiques)   // lu au chargement (Clicker, Coffre)
+  const ext = { ecole: null, ecole2: null, rang: 1, coll: null, nb: {}, frCoffre: 0, claimed: 0 };   // nb[id] = exemplaires possédés (normaux + chromatiques)   // lu au chargement (Clicker, Coffre)
   const cal = () => DJ.calendrier(Date.now());
   const illimite = () => !!(window.CHANNEL && CHANNEL.illimite && window.auth && auth.currentUser && CHANNEL.illimite(auth.currentUser.uid));   // PTU : testeurs sans limite d'entrées
   const CALCULES = {
     sem: () => mjVal('chap') || cal().chapitre, jour: () => mjVal('jour') || cal().jour, heure: () => Date.now() / 3600e3,
     essais: () => DJ.journee(etat(), Date.now()).essais, quotidienFait: () => DJ.journee(etat(), Date.now()).quotidien,
-    rang: () => ext.rang, ecole: () => ext.ecole, coll: () => ext.coll,
+    rang: () => ext.rang, ecole: () => ext.ecole, ecole2: () => ext.ecole2, coll: () => ext.coll,
     fr: () => ext.frCoffre + Math.max(0, etat().fr.earned - ext.claimed),     // fragments du Coffre + ceux gagnés ici, pas encore récupérés
     chances: () => mjVal('chances') || 'rang', pvInf: () => !!mjVal('pvInf'), sansLimite: () => !!mjVal('sansLimite'), albinosForce: () => !!mjVal('albinos'), titreExp: () => 'portes',
     mode: () => etat().mode || 'entrainement', son: () => etat().son !== false
@@ -92,7 +92,7 @@
   // ---------------- Fiche ----------------
   const equipDe = (eq, besace, nb) => { const e = { besace: (besace || []).map(id => byId[id]).filter(Boolean), exemplaires: nb || null }; SL.forEach(k => { e[k] = eq[k] ? byId[eq[k]] : null; }); return e; };
   const equip = () => enTuto ? equipDe(PRET.eq, PRET.besace) : equipDe(S.eq, S.besace);
-  const fiche = () => enTuto ? M.fiche(equip(), PRET.rang, PRET.ecole) : M.fiche(equip(), S.rang, S.ecole || null);
+  const fiche = () => enTuto ? M.fiche(equip(), PRET.rang, PRET.ecole) : M.fiche(equip(), S.rang, S.ecole || null, S.ecole2 || null);
   const objetsEquipes = () => { const e = equip(); return SL.map(k => e[k]).filter(Boolean).concat(e.besace); };
   // EXEMPLAIRES : un objet ne se PORTE qu'une fois, mais s'il est possédé en N copies, une copie épuisée (Île Maudite, 24 h) est remplacée par une
   // copie encore chargée : l'objet reste utilisable tant qu'il reste au moins une copie chargée. L'inventaire du Coffre fait foi (copies recyclées).
@@ -109,7 +109,7 @@
   const img = o => '<img loading="lazy" decoding="async" src="../data/svg/' + o.id + '.svg#fige" alt="">';
   const bonusDe = (o, k) => { const a = M.apport(o, k), b = []; ['pv', 'atq', 'def', 'jds'].forEach(s => { if (a[s]) b.push((a[s] > 0 ? '+' : '') + a[s] + ' ' + s.toUpperCase()); }); if (a.de) b.push('dé ' + a.de); return b; };
   // APPARENCES (apparences.js) : dé, bannière, titre — l'école donne sa teinte ; publiées sur la fiche du Registre (Livret, combats)
-  const AP = window.DjApparence, ctxApp = () => ({ ecole: S.ecole || null });
+  const AP = window.DjApparence, ctxApp = () => ({ ecole: S.ecole || null, ecole2: S.ecole2 || null });
   const couleurDe = () => AP ? AP.couleur(AP.porte('de', etat(), ctxApp()), ctxApp()) : (S.deCouleur === 'ecole' && S.ecole ? 'hsl(' + ECOLE_H[S.ecole] + ' 80% 68%)' : '#cbd5e1');
   const apPub = () => AP ? AP.publique(etat(), ctxApp()) : null;
   // ruban de titre (parchemin au trait, une touche de dégradé)
@@ -405,10 +405,10 @@
     s.choix.forEach((c, k) => {
       let droite = '';
       if (c.utiliser) droite = f.traits.has(c.utiliser) ? '<span class="jet">objet<span class="pct h">sûr</span></span>' : '<span class="jet">il faut « ' + T(c.utiliser) + ' »</span>';
-      else if (c.jet) { const moi = !!c.ecole && c.ecole === f.ecole, o = p.optScene(c), ch = chance(100 * M.proba(f, o), f.rang, s.id + '|' + k, moi);
+      else if (c.jet) { const moi = !!c.ecole && c.ecole === f.ecole, moi2 = !moi && !!c.ecole && c.ecole === f.ecole2, o = p.optScene(c), ch = chance(100 * M.proba(f, o), f.rang, s.id + '|' + k, moi);
         const tr = (c.av || []).filter(t => f.traits.has(t)), av = o.avantageForce || tr.length || moi, ds = o.desav;
         const avt = av && ds ? '<span class="avd">avantage et désavantage s’annulent</span>' : av ? '<span class="avd av">▲ avantage · ' + (tr.length ? T(tr[0]) : moi ? 'votre école' : 'faveur') + '</span>' : ds ? '<span class="avd ds">▼ désavantage</span>' : '';
-        droite = '<span class="jet">' + avt + (c.jet === 'jds' ? 'JdS' : c.jet.toUpperCase()) + ' · DD ' + c.dd + (c.ecole ? ' · <span class="ecole">' + (moi ? '★ ' : '') + ECOLES[c.ecole] + '</span>' : '') + (ch ? '<span class="pct ' + classe(ch.v) + '">' + ch.t + '</span>' : '') + '</span>'; }
+        droite = '<span class="jet">' + avt + (c.jet === 'jds' ? 'JdS' : c.jet.toUpperCase()) + ' · DD ' + c.dd + (c.ecole ? ' · <span class="ecole">' + (moi ? '★ ' : moi2 ? '☆ +2 · ' : '') + ECOLES[c.ecole] + '</span>' : '') + (ch ? '<span class="pct ' + classe(ch.v) + '">' + ch.t + '</span>' : '') + '</span>'; }
       h += '<button data-choix="' + k + '"' + (c.utiliser && !f.traits.has(c.utiliser) ? ' disabled' : '') + '><span class="lib">' + esc(c.t) + '</span>' + droite + '</button>';
     });
     if (p.peutSortir()) h += '<div class="sortie"><button class="btn" data-act="tp"' + (p.tp ? '' : ' disabled') + '>Parchemin de Téléportation<small>sortie sûre (' + p.tp + ')</small></button><button class="btn" data-act="pied">Remonter à pied<small>risque ' + Math.round(p.chanceRencontre() * 100) + ' %</small></button></div>';
@@ -668,12 +668,12 @@
   function appPane() {
     if (!AP) return '';
     const slot = type => { const x = AP.porte(type, etat(), ctxApp());
-      return '<button class="app-slot" data-act="app" data-t="' + type + '"><span class="app-ic t-' + type + '">' + apercu(type, x) + '</span><b>' + LIB_APP[type] + '</b><small>' + esc(x ? (x.k === 'ecole' ? (ECOLES[S.ecole] || x.nom) : x.nom) : (type === 'ban' ? 'aucune' : 'aucun')) + '</small><i class="app-chev">›</i></button>'; };
+      return '<button class="app-slot" data-act="app" data-t="' + type + '"><span class="app-ic t-' + type + '">' + apercu(type, x) + '</span><b>' + LIB_APP[type] + '</b><small>' + esc(x ? (x.k === 'ecole' ? (ECOLES[S.ecole] || x.nom) : x.k === 'ecole2' ? (ECOLES[S.ecole2] || x.nom) : x.nom) : (type === 'ban' ? 'aucune' : 'aucun')) + '</small><i class="app-chev">›</i></button>'; };
     return '<div class="pane" id="app-pane"><div class="mage-barre"><h2>Apparence</h2><span class="dim sm">au Livret et en combat</span></div><div class="app-slots">' + slot('de') + slot('ban') + slot('titre') + '</div></div>';
   }
   function choisirApp(type, voirTout) {
     if (!AP) return; const L = AP.liste(type, etat(), ctxApp()), cur = AP.porte(type, etat(), ctxApp()), curK = cur ? cur.k : null;
-    const ligne = (x, ok) => '<button class="ligne-obj app-l' + (ok ? '' : ' verrou') + (ok && (x ? x.k : null) === curK ? ' equipe' : '') + '" data-ak="' + (x ? x.k : '') + '"' + (ok ? '' : ' disabled') + '><i class="app-ic t-' + type + '">' + apercu(type, x) + '</i><span class="n"><b>' + esc(x ? (x.k === 'ecole' && S.ecole ? x.nom + ' · ' + ECOLES[S.ecole] : x.nom) : (type === 'ban' ? 'Aucune bannière' : 'Aucun titre')) + '</b><span>'
+    const ligne = (x, ok) => '<button class="ligne-obj app-l' + (ok ? '' : ' verrou') + (ok && (x ? x.k : null) === curK ? ' equipe' : '') + '" data-ak="' + (x ? x.k : '') + '"' + (ok ? '' : ' disabled') + '><i class="app-ic t-' + type + '">' + apercu(type, x) + '</i><span class="n"><b>' + esc(x ? (x.k === 'ecole' && S.ecole ? x.nom + ' · ' + ECOLES[S.ecole] : x.k === 'ecole2' && S.ecole2 ? x.nom + ' · ' + ECOLES[S.ecole2] : x.nom) : (type === 'ban' ? 'Aucune bannière' : 'Aucun titre')) + '</b><span>'
       + (ok ? esc(x && x.sous ? x.sous : (x && x.pvp ? 'Arène' : (x ? 'débloqué' : 'rien n’est affiché'))) : CADENAS(true) + ' ' + esc(x.o)) + '</span></span>' + (x && x.pvp ? '<em class="tag-pvp">Arène</em>' : '') + '</button>';
     const ok = (type === 'de' ? [] : [null]).concat(L.ok);
     ouvrir(LIB_APP[type] + ' du mage', '<div class="app-liste">' + ok.map(x => ligne(x, true)).join('') + '</div>'
@@ -1104,7 +1104,7 @@
   function lireExt(r) {
     const st = r.state || {}; let ck = null;
     try { ck = r.clicker && r.clicker.json ? JSON.parse(r.clicker.json) : null; } catch (e) {}
-    const sp = (ck && ck.sp) || {}; ext.rang = Math.max(1, sp.rank | 0 || 1); ext.ecole = ECOLES[sp.school] ? sp.school : null;   // rang et école : ceux du Clicker
+    const sp = (ck && ck.sp) || {}; ext.rang = Math.max(1, sp.rank | 0 || 1); ext.ecole = ECOLES[sp.school] ? sp.school : null; ext.ecole2 = ECOLES[sp.school2] && sp.school2 !== sp.school ? sp.school2 : null;   // rang et écoles : ceux du Clicker
     ext.pseudo = st.pseudo || ext.pseudo || ''; ext.frCoffre = st.fragments || 0; ext.claimed = st.donjonsClaimed || 0; ext.cast = ck && ck.st ? (ck.st.cast || 0) : null;   // sorts lancés au Grimoire (commandes)
     const inv = st.inventory || {};   // inventaire du Coffre (obj-NNNN, chromatique obj-NNNNc = même objet, ancien slug)
     ext.nb = {}; Object.keys(inv).filter(k => inv[k] > 0).forEach(k => { const m = /^(obj-\d{4})c?$/.exec(k), id = m ? m[1] : (typeof objetDeSlug === 'function' ? objetDeSlug(k) : null); if (id && byId[id]) ext.nb[id] = (ext.nb[id] || 0) + inv[k]; });
@@ -1119,12 +1119,12 @@
   // AFFICHAGE IMMÉDIAT : la dernière lecture (rang, école, objets possédés, fragments) est gardée sur l'appareil, par compte ;
   // la page s'affiche tout de suite avec elle, puis se met à jour discrètement quand Firebase répond (rien n'est écrit avant).
   const CLE_EXT = () => CHANNEL.lsk('coffre-donjons-ext');
-  function garderExt(uid) { try { localStorage.setItem(CLE_EXT(), JSON.stringify({ uid, rang: ext.rang, ecole: ext.ecole, nb: ext.nb, frCoffre: ext.frCoffre, claimed: ext.claimed, cast: ext.cast })); } catch (e) {} }
+  function garderExt(uid) { try { localStorage.setItem(CLE_EXT(), JSON.stringify({ uid, rang: ext.rang, ecole: ext.ecole, ecole2: ext.ecole2, nb: ext.nb, frCoffre: ext.frCoffre, claimed: ext.claimed, cast: ext.cast })); } catch (e) {} }
   function reprendreExt() {
     let c = null; try { c = JSON.parse(localStorage.getItem(CLE_EXT()) || 'null'); } catch (e) {}
     let l = null; try { l = JSON.parse(localStorage.getItem(CHANNEL.lsk('coffre-donjons')) || 'null'); } catch (e) {}
     if (!c || !c.uid || !l || l.uid !== c.uid) return false;   // jamais l'état d'un autre compte
-    Object.assign(ext, { rang: c.rang || 1, ecole: c.ecole || null, nb: c.nb || {}, frCoffre: c.frCoffre || 0, claimed: c.claimed || 0, cast: c.cast == null ? null : c.cast }); ext.coll = Object.keys(ext.nb);
+    Object.assign(ext, { rang: c.rang || 1, ecole: c.ecole || null, ecole2: c.ecole2 || null, nb: c.nb || {}, frCoffre: c.frCoffre || 0, claimed: c.claimed || 0, cast: c.cast == null ? null : c.cast }); ext.coll = Object.keys(ext.nb);
     return true;
   }
   const synchro = on => { const el = $('synchro'); if (el) el.hidden = !on; };

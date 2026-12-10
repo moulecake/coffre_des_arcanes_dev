@@ -11,6 +11,7 @@
   const DES = [
     { k: 'neutre', nom: 'Argent', col: '#cbd5e1', sous: 'neutre, ne trahit rien', c: () => true },
     { k: 'ecole', nom: 'Mon école', col: null, sous: 'la teinte de votre école', c: (D, x) => !!(x && x.ecole), o: 'Choisir une école au Grimoire' },
+    { k: 'ecole2', nom: 'Ma seconde école', col: null, e2: true, sous: 'la teinte de votre seconde école', c: (D, x) => !!(x && x.ecole2), o: 'Réussir l’examen IV du Grimoire et choisir une seconde école' },
     { k: 'braise', nom: 'Braise', col: '#fb923c', c: D => fosseMax(D) >= 1, o: 'Vaincre la Fosse en Adepte' },
     { k: 'givre', nom: 'Givre', col: '#7dd3fc', c: D => fosseMax(D) >= 2, o: 'Vaincre la Fosse en Maître' },
     { k: 'astre', nom: 'Astre', col: '#fde68a', c: D => fosseMax(D) >= 3, o: 'Vaincre la Fosse en Archimage' },
@@ -22,6 +23,7 @@
   const BANNIERES = [
     { k: 'academie', nom: 'Bannière de l’Académie', col: '#94a3b8', rune: 'ᚨ', forme: 'pointe', c: () => true },
     { k: 'ecole', nom: 'Bannière de mon école', col: null, rune: null, forme: 'queue', c: (D, x) => !!(x && x.ecole), o: 'Choisir une école au Grimoire' },
+    { k: 'ecole2', nom: 'Bannière de ma seconde école', col: null, rune: null, e2: true, forme: 'pointe', c: (D, x) => !!(x && x.ecole2), o: 'Réussir l’examen IV du Grimoire et choisir une seconde école' },
     { k: 'fosse', nom: 'Bannière de la Fosse', col: '#f97316', rune: 'ᚦ', forme: 'droite', c: D => fosseMax(D) >= 0, o: 'Vaincre la Fosse (n’importe quel niveau)' },
     { k: 'fleau', nom: 'Bannière du Fléau', col: '#84cc16', rune: 'ᛉ', forme: 'queue', c: D => fleau(D), o: 'Terrasser un Fléau de l’Antre et réclamer son butin' },
     { k: 'joute', nom: 'Fanion des Joutes', col: '#ef4444', rune: 'ᛏ', forme: 'pointe', c: D => a(D, 'ban.joute'), o: 'Comptoir de l’Arène · Insignes', pvp: true },
@@ -65,8 +67,9 @@
     return type === 'de' ? DES[0] : null;
   }
   // rendu : couleur réelle (l'école prend sa teinte)
-  const couleur = (x, ctx) => x ? (x.col || teinteEcole(ctx && ctx.ecole)) : '#cbd5e1';
-  const rune = (x, ctx) => x ? (x.rune || (ctx && RUNE_ECOLE[ctx.ecole]) || 'ᚨ') : 'ᚨ';
+  const ec = (x, ctx) => ctx ? (x && x.e2 ? ctx.ecole2 : ctx.ecole) : null;   // v2.a3.68 : apparences de la seconde école
+  const couleur = (x, ctx) => x ? (x.col || teinteEcole(ec(x, ctx))) : '#cbd5e1';
+  const rune = (x, ctx) => x ? (x.rune || RUNE_ECOLE[ec(x, ctx)] || 'ᚨ') : 'ᚨ';
   // ce qui part sur la fiche publique : clés + teinte/rune résolues (le Livret d'un autre joueur ne connaît pas son école de la même façon)
   function publique(D, ctx) {
     const d = porte('de', D, ctx), b = porte('ban', D, ctx), t = porte('titre', D, ctx);

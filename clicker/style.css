@@ -689,3 +689,8 @@ html.perf-lite .vsg,html.perf-lite .ac-ringrot,html.perf-lite .acad-halo,html.pe
 /* v2.a3.39 PERF Firefox : le flou d'arrière-plan y est recalculé à chaque image (ciel et Voile animés derrière) → 7 i/s mesurées.
    Sur Firefox seulement : aucun flou d'arrière-plan (les voiles des modales sont déjà sombres à 70 %+), panneaux un peu plus opaques : rendu quasi identique sur le fond nuit. */
 @supports (-moz-appearance:none){*,*::before,*::after{backdrop-filter:none!important}.chip,.pane{background-color:rgba(13,17,28,.88)}}
+
+/* v2.a3.68 : écoles consultables, badges Spécialité / Seconde école */
+.ac-sc{position:relative}.ac-scb{position:absolute;top:6px;right:6px;padding:1px 7px;border-radius:999px;font:700 9px Inter,sans-serif;font-style:normal;letter-spacing:.04em;color:#fde68a;background:rgba(0,0,0,.45);border:1px solid hsl(var(--h) 70% 60% / .7)}.ac-scb.b2{color:#c4b5fd}
+@media(max-width:700px){.ac-scb{font-size:0;width:9px;height:9px;padding:0;top:5px;right:5px;background:#fde68a}.ac-scb.b2{background:#c4b5fd}}
+.ac-sc.dim{opacity:.55}.ac-sc.dim.on,.ac-sc.dim:hover{opacity:1;filter:none}

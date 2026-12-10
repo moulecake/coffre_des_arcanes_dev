@@ -122,6 +122,7 @@ window.Academy = (() => {
 
   // ---------- Fenêtre d'examen ----------
   const CT = {
+    spe2: ["Choisir ta seconde école", "Récompense de l'examen IV : choisis une seconde école. Ses bonus agissent à 50 % et ses cours coûtent 12,5 % de moins. Choix définitif."],
     spe: ["Choisir ta spécialité", "Au premier examen, tu t'engages auprès d'une école. Ce choix est définitif : elle réduit de 25 % le prix et le temps de ses cours et renforce chacun de ses sorts."],
     fill1: ["Un sort dans chaque emplacement", "Place un sort dans ton emplacement du Voile ET dans celui du Grimoire (peu importe lequel). C'est ainsi que tu prépares ton équipement."],
     fill2: ["Tous les emplacements remplis", "Remplis au moins une fois chacun de tes 2 emplacements du Voile et de tes 2 du Grimoire."],
@@ -146,7 +147,7 @@ window.Academy = (() => {
     else if (!done) {
       const firstNo = info.conds.findIndex(c => !c.ok);
       h += "<div class='ac-conds'>" + info.conds.map((c, i) => { const t = ctext(c, n), pct = c.ok ? 100 : c.need ? Math.round(Math.min(1, c.have / c.need) * 100) : 0;
-        return "<div class='ac-cd" + (c.ok ? " ok" : i === firstNo ? " wait" : "") + "'><span class='st'>" + ic.ok + "</span><div><b>" + t[0] + "</b>" + (c.need ? "<div class='bar'><i style='width:" + pct + "%'></i></div>" : c.id === "spe" && !c.ok ? "<small><button class='ac-mini' id='acSpeGo'>Choisir mon école</button></small>" : "<small>" + (c.ok ? "Validé" : "En attente de validation") + "</small>") + "</div><button class='ac-info' data-i='" + i + "' aria-label='Que faut-il faire ?'>i</button></div>"; }).join("") + "</div>";
+        return "<div class='ac-cd" + (c.ok ? " ok" : i === firstNo ? " wait" : "") + "'><span class='st'>" + ic.ok + "</span><div><b>" + t[0] + "</b>" + (c.need ? "<div class='bar'><i style='width:" + pct + "%'></i></div>" : c.id === "spe" && !c.ok ? "<small><button class='ac-mini' id='acSpeGo'>Choisir mon école</button></small>" : c.id === "spe2" && !c.ok ? "<small><button class='ac-mini' id='acSpeGo2'>Choisir ma seconde école</button></small>" : "<small>" + (c.ok ? "Validé" : "En attente de validation") + "</small>") + "</div><button class='ac-info' data-i='" + i + "' aria-label='Que faut-il faire ?'>i</button></div>"; }).join("") + "</div>";
     } else h += "<div class='ac-res'><b>RANG " + (n + 1) + " DÉBLOQUÉ</b><div>Un emplacement de plus au Voile et au Grimoire · les sorts du rang " + (n + 1) + " sont étudiables.</div></div>";
     const why = info.can.why, unread = done && Prog.pending(S).some(e => e.k === Prog.examKey(S, n));          // examen validé dont le pli n'a pas encore été lu
     h += "<div class='ac-pay'><div class='ac-wallet'><span>Sagesse disponible</span><b>" + fN(S.sg) + " <small>Sg</small></b></div><div class='ac-r'><span>Frais d'inscription</span><b>" + fN(info.price) + " Sg</b></div><div class='ac-r'><span>Durée de l'examen<br><small>se poursuit hors ligne</small></span><b>" + tfmt(info.dur) + "</b></div>";
@@ -162,31 +163,38 @@ window.Academy = (() => {
     body.innerHTML = h; last = {};
     { const tb = $("acTb"), gh = $("acGhost"); if (tb && cg.vis) tb.classList.add("g"); if (gh) gh.onclick = openCht; if (!tb) cg.init = 0; }
     body.querySelectorAll(".ac-info[data-i]").forEach(b => b.onclick = () => { const t = ctext(info.conds[+b.dataset.i], n); $("acInfoT").textContent = t[0]; $("acInfoP").textContent = t[1]; $("acInfo").hidden = false; $("acInfoOk").focus(); });
-    const sg = $("acSpeGo"); if (sg) sg.onclick = openSpe; const r2 = $("acRev2"); if (r2) r2.onclick = () => diploma(n, null);
+    const sg = $("acSpeGo"); if (sg) sg.onclick = () => openSpe(); const sg2 = $("acSpeGo2"); if (sg2) sg2.onclick = () => openSpe(2); const r2 = $("acRev2"); if (r2) r2.onclick = () => diploma(n, null);
     const go = $("acGo"); if (go) go.onclick = () => { if (unread) { closeExam(); snooze.clear(); celebrate(true); return; } const r = Spells.startExam(n); if (r.ok) { tone(220, 110, .25, .09, "triangle"); tone(1500, 700, .12, .04, "square"); buzz2(30); toast("Inscription validée : l'épreuve commence"); } };
   };
   const openExam = n => { exN = n; $("acEx").hidden = false; exam(); const f = $("acExC"); if (f) f.focus(); };
   const closeExam = () => { $("acEx").hidden = true; };
 
   // ---------- Choix de la spécialité (définitif) ----------
+  // v2.a3.68 : toutes les écoles restent consultables (bonus pour information) ; on ne scelle que ce qui peut l'être.
+  // Après l'examen IV sans seconde école, la fenêtre passe d'elle-même en choix de la seconde école.
   const speR = () => {
-    const m2 = speMode === 2, first = sp().school, done = m2 ? sp().school2 : first, box = $("acSpeB2");
-    $("acSpe").querySelector(".phead b").textContent = m2 ? "Choisis ta seconde école" : "Choisis ta spécialité"; $("acSpe").querySelector(".ac-lead").innerHTML = m2 ? "Récompense de l'examen IV : une <b>seconde école</b>. Ses bonus agissent à <b>50 %</b> et ses cours coûtent 12,5 % de moins. Choix définitif." : "À ton premier examen, tu t'engages auprès d'une école. Ce choix est <b>définitif</b> : elle réduit le prix et le temps de ses cours et renforce chacun de ses sorts.";
-    const cards = SCH.map(x => "<button class='ac-sc" + (selK === x[0] ? " on" : "") + ((done && done !== x[0]) || (m2 && x[0] === first) ? " dim" : "") + "' data-k='" + x[0] + "' style='--h:" + x[2] + "' " + (done || (m2 && x[0] === first) ? "disabled" : "") + "><div class='ac-motif ac-mo-" + x[0] + "'></div>" + med(x[0]) + "<b>" + x[1].toUpperCase() + "</b><small>" + MOT[x[0]] + "</small></button>").join("");
-    const k = done || selK, sc = k && SCH.find(x => x[0] === k); let det;
+    const m2 = speMode === 2, first = sp().school, sec = sp().school2, chosen = m2 ? sec : first, box = $("acSpeB2");
+    $("acSpe").querySelector(".phead b").textContent = m2 ? (sec ? "Tes écoles" : "Choisis ta seconde école") : first ? "Les écoles de l'Académie" : "Choisis ta spécialité";
+    $("acSpe").querySelector(".ac-lead").innerHTML = m2 ? (sec ? "Ta spécialité et ta seconde école sont scellées. Touche une autre école pour consulter ses bonus." : "Récompense de l'examen IV : une <b>seconde école</b>. Ses bonus agissent à <b>50 %</b> et ses cours coûtent 12,5 % de moins. Choix définitif.")
+      : first ? "Ta spécialité est scellée. Touche une autre école pour consulter ses bonus, à titre d'information." : "À ton premier examen, tu t'engages auprès d'une école. Ce choix est <b>définitif</b> : elle réduit le prix et le temps de ses cours et renforce chacun de ses sorts.";
+    const k = selK || chosen || (m2 ? null : null), badge = x => x === first ? "<em class='ac-scb'>Spécialité</em>" : x === sec ? "<em class='ac-scb b2'>Seconde école</em>" : "";
+    const cards = SCH.map(x => "<button class='ac-sc" + (k === x[0] ? " on" : "") + ((first && x[0] !== first && x[0] !== sec && !(m2 && !sec)) ? " dim" : "") + "' data-k='" + x[0] + "' style='--h:" + x[2] + "'><div class='ac-motif ac-mo-" + x[0] + "'></div>" + med(x[0]) + "<b>" + x[1].toUpperCase() + "</b><small>" + MOT[x[0]] + "</small>" + badge(x[0]) + "</button>").join("");
+    const sc = k && SCH.find(x => x[0] === k), peut = !!k && (m2 ? !sec && k !== first : !first); let det;
     if (!k) det = "<div class='ac-sphint'>Touche une école pour voir ce qu'elle t'apporte.<br><small>Rien n'est définitif avant la confirmation maintenue.</small></div>";
     else det = "<div class='ac-sdh'>" + med(k) + "<div><h3>" + sc[1].toUpperCase() + "</h3><div class='ac-ssub'>" + MOT[k] + "</div></div></div><ul>" + [1, 2, 3, 4].map(i => "<li><i>✦</i><span>" + SPE[k + i] + "</span></li>").join("") + "</ul>" +
-      "<div class='ac-scom'>" + (m2 ? "<b>Seconde école :</b> bonus à 50 % (moitié des valeurs ci-dessus), −12,5 % de prix et de temps sur ses cours." : "<b>Pour toute école :</b> −25 % de prix et de temps sur ses cours.") + "</div>" +
-      (done ? "<div class='ac-sealedtxt'>Spécialisation scellée. Tes cours de " + sc[1] + " coûtent 25 % de moins et durent 25 % de moins, et ses sorts sont renforcés.</div>" :
-        "<div class='ac-warn'>" + ic.lock + "<span><b>Choix définitif.</b> Ton école ne pourra plus être changée.</span></div><button class='ac-hold' id='acSeal' style='--h:" + sc[2] + "'><span>MAINTENIR POUR SCELLER</span></button>");
-    box.style.setProperty("--h", sc ? sc[2] : 260); box.classList.toggle("sealed", !!done && !m2);
+      "<div class='ac-scom'>" + (k === sec || (m2 && peut) ? "<b>Seconde école :</b> bonus à 50 % (moitié des valeurs ci-dessus), −12,5 % de prix et de temps sur ses cours." : "<b>En spécialité :</b> −25 % de prix et de temps sur ses cours.") + "</div>" +
+      (k === first ? "<div class='ac-sealedtxt'>Ta spécialité. Tes cours de " + sc[1] + " coûtent 25 % de moins et durent 25 % de moins, et ses sorts sont renforcés.</div>" :
+       k === sec ? "<div class='ac-sealedtxt'>Ta seconde école. Ses bonus agissent à 50 % et ses cours coûtent et durent 12,5 % de moins.</div>" :
+       peut ? "<div class='ac-warn'>" + ic.lock + "<span><b>Choix définitif.</b> " + (m2 ? "Ta seconde école" : "Ton école") + " ne pourra plus être changée.</span></div><button class='ac-hold' id='acSeal' style='--h:" + sc[2] + "'><span>MAINTENIR POUR SCELLER</span></button>" :
+       "<div class='ac-sphint'>Pour information." + (first && !sec && !sp().exDone[4] ? "<br><small>Une seconde école s'ouvre après l'examen du rang IV.</small>" : "") + "</div>");
+    box.style.setProperty("--h", sc ? sc[2] : 260); box.classList.toggle("sealed", !!k && (k === first || k === sec));
     box.innerHTML = "<div class='ac-cards'>" + cards + "</div><div class='ac-sdet'>" + det + "</div>" +
-      (m2 ? "" : "<div class='ac-rstz'><span>Envie de changer d'école ? Seul un nouveau départ le permet.</span><button class='ac-rstb' id='acRstGo'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5'/></svg><span>Recommencer à zéro</span></button></div>");   // v2.a3.29 : déplacé ici (avant : lien en bas de l'Académie)
+      (m2 || !first ? "" : "<div class='ac-rstz'><span>Envie de changer d'école ? Seul un nouveau départ le permet.</span><button class='ac-rstb' id='acRstGo'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5'/></svg><span>Recommencer à zéro</span></button></div>");   // v2.a3.29 : déplacé ici (avant : lien en bas de l'Académie)
     const rg = $("acRstGo"); if (rg) rg.onclick = openRst;
     box.querySelectorAll(".ac-sc").forEach(b => b.onclick = () => { selK = b.dataset.k; speR(); });
     const sl = $("acSeal"); if (sl) hold(sl, 1200, () => { if (m2) { if (Spells.chooseSchool2(selK)) { const kk = selK; selK = null; $("acSpe").hidden = true; toast("Seconde école scellée : " + SCH.find(x => x[0] === kk)[1] + " (50 %)"); buzz2([60, 40, 90]); tone(523, 1046, .8, .07, "sine"); refresh(); celebrate(); } } else if (Spells.chooseSchool(selK)) { const kk = selK; selK = null; $("acSpe").hidden = true; reveal(kk); } }, true);
   };
-  const openSpe = mode => { speMode = mode === 2 ? 2 : 1; snooze.clear(); selK = null; $("acSpe").hidden = false; speR(); };
+  const openSpe = mode => { speMode = mode === 2 || (sp().school && sp().exDone && sp().exDone[4]) ? 2 : 1; snooze.clear(); selK = null; $("acSpe").hidden = false; speR(); };
   const closeSpe = () => { $("acSpe").hidden = true; };
   // Révélation épique (§23.1) : assombrissement, tremblements + vibration, éclair, médaillon, rayons, ondes, titre, phrase d'école. Mouvement réduit = état final direct.
   function reveal(k) {

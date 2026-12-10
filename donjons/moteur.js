@@ -49,8 +49,8 @@
   }
 
   // Fiche complète : equip = { main: obj, main_g: obj, …, besace: [obj, obj, obj] } ; rang 0-9 ; ecole 'div'…
-  function fiche(equip, rang, ecole) {
-    const f = Object.assign({}, BASE, { de: '1d4', traits: new Set(), harmo: 0, rang: rang || 0, ecole: ecole || null, erreurs: [], soins: [] });
+  function fiche(equip, rang, ecole, ecole2) {   // ecole2 (v2.a3.68) : seconde école du Grimoire, +2 aux épreuves de son école (la spécialité, elle, donne l'avantage)
+    const f = Object.assign({}, BASE, { de: '1d4', traits: new Set(), harmo: 0, rang: rang || 0, ecole: ecole || null, ecole2: (ecole2 && ecole2 !== ecole) ? ecole2 : null, erreurs: [], soins: [] });
     const vus = {};   // Donjons réels : equip.exemplaires = { id: copies possédées } → un objet peut être porté autant de fois qu'on en possède
     const tous = SLOTS.map(s => [s, equip[s]]).filter(x => x[1]).concat((equip.besace || []).filter(Boolean).map(o => ['besace', o]));
     if (equip.main && equip.main.quete && equip.main.quete.slot === 'deux_mains' && equip.main_g) f.erreurs.push('arme à deux mains : main gauche indisponible');
@@ -84,17 +84,18 @@
     if (desav && !av) return { d: Math.min(a, b), des: [a, b], mode: 'désavantage' };
     return { d: a, des: [a], mode: '' };
   }
+  const bonus2 = (f, opt) => (!!opt.ecole && !!f.ecole2 && opt.ecole === f.ecole2 && opt.ecole !== f.ecole) ? 2 : 0;
   // Jet de test : stat de la fiche + d20 ≥ DD ; avantage si un trait demandé est présent ou si l'école correspond
   function test(f, opt, rng) {
     const av = !!opt.avantageForce || (opt.av || []).some(t => f.traits.has(t)) || (!!opt.ecole && opt.ecole === f.ecole);
-    const r = d20(rng, av, !!opt.desav), mod = f[opt.jet] || 0, total = r.d + mod;
+    const r = d20(rng, av, !!opt.desav), mod = (f[opt.jet] || 0) + bonus2(f, opt), total = r.d + mod;
     const ok = r.d === 20 || (r.d !== 1 && total >= opt.dd);
     return { ok, crit: r.d === 20, d: r.d, des: r.des, mode: r.mode, mod, total, dd: opt.dd };
   }
   // Probabilité de réussite (pour la politique du simulateur et l'affichage « chance »)
   function proba(f, opt) {
     const av = !!opt.avantageForce || (opt.av || []).some(t => f.traits.has(t)) || (!!opt.ecole && opt.ecole === f.ecole);
-    const mod = f[opt.jet] || 0; let p1 = 0; for (let d = 1; d <= 20; d++) if (d === 20 || (d !== 1 && d + mod >= opt.dd)) p1++;
+    const mod = (f[opt.jet] || 0) + bonus2(f, opt); let p1 = 0; for (let d = 1; d <= 20; d++) if (d === 20 || (d !== 1 && d + mod >= opt.dd)) p1++;
     p1 /= 20; return av ? 1 - (1 - p1) * (1 - p1) : opt.desav ? p1 * p1 : p1;
   }
   const deMoyen = expr => { const m = /^(\d+)d(\d+)(?:\+(\d+))?$/.exec(expr); return +m[1] * (+m[2] + 1) / 2 + (+m[3] || 0); };
