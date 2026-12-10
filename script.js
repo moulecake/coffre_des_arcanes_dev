@@ -9,7 +9,7 @@
 // ============================================================
 // Adresse propre : on masque « index.html » dans la barre d'adresse (affichage seulement).
 if (/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
-const CURRENT_VERSION = "2.a3.69";
+const CURRENT_VERSION = "2.a3.70";
 document.querySelectorAll('[id="app-version"]').forEach(e => { e.textContent = CURRENT_VERSION; });   // 2 pieds de page (accueil + app)
 
 // DROP RATES — C:40 | PC:25 | R:20 | TR:8 | L:5 | A:2
@@ -851,7 +851,8 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
 // OPEN CHEST
 // ============================================================
 let isAnimating=false;
-function openChest(){
+// v2.a3.70 : ANCIENNE OUVERTURE (« OG »), gardée intacte. getPrefs().ouv === 'og' la remet (et ses sons d'origine).
+function openChestOG(){
   try { localStorage.removeItem(OPEN_HINT()); const ob = document.getElementById('open-btn'); if (ob) ob.classList.remove('hint'); } catch (e) {}
   if(_authPending){ showToast('⏳ Synchronisation avec ton compte…'); return; }
   const special = specialPending() > 0;                          // le coffre de l'Artefact passe TOUJOURS en premier, avec sa propre clé
@@ -913,6 +914,157 @@ function openChest(){
   },1500);
 }
 
+// ============================================================
+// v2.a3.70 — NOUVELLE OUVERTURE : charge du coffre, écran blanc (la marque du jeu), la VRAIE carte de l'objet jaillit
+// du coffre en grand (même carte que « Voir la carte ») ; à sa fermeture, le bloc de résultat avec « Ouvrir un autre coffre ».
+// Sons « enhanced » (sonCharge / sonImpact / sonRevelation) ; les sons d'origine restent (playClickSound…) pour un futur skin « son OG ».
+// ============================================================
+const ouvertureOG = () => getPrefs().ouv === 'og';
+const sonOG = () => getPrefs().son === 'og';
+function openChest(){ return ouvertureOG() ? openChestOG() : openChestV2(); }
+// tirage + inscription dans l'inventaire (copie de la logique de openChestOG, inchangée)
+function tirerLoot(special){
+  let bonusFr = 0, rarity = rollRarity();
+  if(special){ const r = rollSpecial(); rarity = r.rarity; bonusFr = r.frags; }
+  const lootStr = rollLoot(rarity);
+  const [name, , type, actualRarity] = lootStr.split('|');
+  const finalRarity = actualRarity || rarity;
+  if (state.chromaLast == null) state.chromaLast = state.chestsOpened || 0;
+  const chroma = !!CHROMA_OF[lootStr] && ((state.chestsOpened || 0) + 1 - state.chromaLast >= CHROMA_PITIE || Math.random() < (CHROMA_RATE[finalRarity] || .01));
+  const gotKey = chroma ? CHROMA_OF[lootStr] : lootStr;
+  state.inventory[gotKey] = (state.inventory[gotKey] || 0) + 1;
+  state.chestsOpened = (state.chestsOpened || 0) + 1;
+  if (chroma) { state.chromaLast = state.chestsOpened; cst('chroma'); cst('chroma.' + finalRarity); cstMs('chroma'); }
+  cst('open'); cst('open.' + finalRarity); if(special){ cst('spOpen'); cst('spOpen.' + finalRarity); if(bonusFr) cst('spFr', bonusFr); } cstMs('open');
+  let forged = 0;
+  if(bonusFr){ state.fragments = (state.fragments || 0) + bonusFr; while(state.fragments >= FRAGS_PER_KEY){ state.fragments -= FRAGS_PER_KEY; state.keys++; forged++; } }
+  saveState();
+  const link = gotKey.split('|')[1] || '', oid = /^#obj-\d{4}c?$/.test(link) ? link.slice(1) : '';
+  return { name, link, type, rarity: finalRarity, chroma, special, bonusFr, forged, oid };
+}
+function openChestV2(){
+  try { localStorage.removeItem(OPEN_HINT()); const ob = document.getElementById('open-btn'); if (ob) ob.classList.remove('hint'); } catch (e) {}
+  if(_authPending){ showToast('⏳ Synchronisation avec ton compte…'); return; }
+  const special = specialPending() > 0;
+  if(isAnimating||(!special&&state.keys<=0)) return;
+  isAnimating = true;
+  if(sonOG()) playClickSound(); else sonCharge();
+  if(special) state.spUsed=(state.spUsed||0)+1;
+  else { state.keys--; if(state.keys===MAX_KEYS-1) state.lastRegen=Date.now(); }
+  saveState(); updateTimer();
+  const btn = document.getElementById('open-btn'), chest = document.getElementById('chest-svg'), glow = document.getElementById('chest-glow'), wrap = document.getElementById('chest-wrap');
+  btn.disabled = true; chest.classList.add('shake'); wrap.classList.add('charge');
+  glow.style.animation = 'breathe 0.3s ease-in-out infinite';
+  const L = tirerLoot(special);
+  if (L.oid) { try { fetch('data/svg/' + L.oid.replace(/c$/, '') + '.svg'); } catch (e) {} }   // l'illustration arrive pendant la charge
+  if(navigator.vibrate && getPrefs().vibe!==false) navigator.vibrate([20,60,20,50,30,40,40,30,60]);
+  setTimeout(()=>{
+    const flash = document.getElementById('flash');
+    flash.classList.add('fort'); flash.style.opacity = '1';
+    if(navigator.vibrate && getPrefs().vibe!==false) navigator.vibrate([120,40,200]);
+    if(sonOG()) playImpactSound(); else sonImpact(L.rarity);
+    setTimeout(()=>{
+      chest.classList.remove('shake'); wrap.classList.remove('charge'); glow.style.animation = '';
+      wrap.style.display = 'none'; btn.style.display = 'none';
+      buildCard(L.name, L.link, L.type, L.rarity, L.chroma);
+      if(L.special) document.getElementById('card-inner').insertAdjacentHTML('beforeend', '<div class="card-spc">' + (L.bonusFr ? 'Coffre de l\'Artefact · +' + L.bonusFr + ' fragment' + (L.bonusFr > 1 ? 's' : '') + ' de clé' + (L.forged ? ' → ' + L.forged + ' clé' + (L.forged > 1 ? 's' : '') + ' forgée' + (L.forged > 1 ? 's' : '') : '') : 'Coffre de l\'Artefact') + '</div>');
+      majAgain(); updateTimer();
+      if(sonOG()) playRevealSound(L.rarity); else sonRevelation(L.rarity);
+      const carte = L.oid && typeof CarteObjet !== 'undefined' && typeof OBJETS !== 'undefined';
+      if (carte) { ouvrirCarteObjet(L.oid, { loot: L.rarity, onFermer: montrerResultat }); requestAnimationFrame(() => { flash.style.opacity = '0'; setTimeout(() => flash.classList.remove('fort'), 900); }); }
+      else { flash.style.opacity = '0'; flash.classList.remove('fort'); montrerResultat(); }
+      if (L.chroma) setTimeout(() => showToast('✦ Version CHROMATIQUE ! Une pièce rarissime pour ta collection.', 5000), 1400);
+    }, 160);
+  }, 1500);
+}
+// bloc de résultat (après la carte) : retourné, puis le bouton pour enchaîner
+function montrerResultat(){
+  const ca = document.getElementById('card-area'); if (ca.style.display === 'block') return;
+  ca.style.display = 'block'; ca.classList.add('apres');
+  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('card-flip').classList.add('flipped')));
+  isAnimating = false; majAgain();
+  const ag = document.getElementById('again-btn'); if (ag) setTimeout(() => { try { ag.focus({ preventScroll: true }); } catch (e) {} }, 700);
+}
+function majAgain(){
+  const ag = document.getElementById('again-btn'); if (!ag) return; const plus = canOpen();
+  ag.classList.toggle('vide', !plus);
+  const t = ag.querySelector('.ag-t'); if (t) t.textContent = plus ? 'Ouvrir un autre coffre' : 'Retour au coffre';
+}
+
+// ---- Sons « enhanced » (Web Audio, synthèse) : même esprit que les sons d'origine, en beaucoup plus ample ----
+let _verb = null;
+function reverbe(ctx){   // salle de pierre : réponse impulsionnelle générée (bruit à décroissance), partagée
+  if (_verb && _verb.context === ctx) return _verb;
+  const n = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+  const cv = ctx.createConvolver(); cv.buffer = ir; const g = ctx.createGain(); g.gain.value = .55; cv.connect(g); g.connect(ctx.destination); _verb = cv; return cv;
+}
+function sortie(ctx, g, sec){ g.connect(ctx.destination); if (sec) { const s = ctx.createGain(); s.gain.value = sec; g.connect(s); s.connect(reverbe(ctx)); } }
+function bruit(ctx, dur){ const b = ctx.createBuffer(1, Math.max(1, ctx.sampleRate * dur | 0), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; return s; }
+function sonCharge(){
+  if(!soundOn()) return;
+  try{
+    const ctx = getAudioCtx(), t0 = ctx.currentTime, D = 1.5;
+    // cliquetis du verrou qui s'accélère (l'ADN du son d'origine), plus brillant
+    let t = t0, iv = .2;
+    for (let i = 0; i < 11 && t < t0 + D - .05; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      f.type = 'bandpass'; f.frequency.value = 900 + i * 120; f.Q.value = 6;
+      o.type = 'square'; o.frequency.value = 110 + i * 18; o.connect(f); f.connect(g); sortie(ctx, g, .25);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + .07);
+      o.start(t); o.stop(t + .08); t += iv; iv = Math.max(.05, iv * .78);
+    }
+    // grondement qui monte (dents de scie filtrées), souffle d'éther qui enfle
+    const dr = ctx.createOscillator(), dr2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), gd = ctx.createGain();
+    dr.type = dr2.type = 'sawtooth'; dr.frequency.setValueAtTime(42, t0); dr.frequency.exponentialRampToValueAtTime(96, t0 + D); dr2.frequency.setValueAtTime(42.6, t0); dr2.frequency.exponentialRampToValueAtTime(97.5, t0 + D);
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(140, t0); lp.frequency.exponentialRampToValueAtTime(1800, t0 + D);
+    dr.connect(lp); dr2.connect(lp); lp.connect(gd); sortie(ctx, gd, .3);
+    gd.gain.setValueAtTime(0, t0); gd.gain.linearRampToValueAtTime(.22, t0 + D * .9); gd.gain.linearRampToValueAtTime(0, t0 + D + .05);
+    dr.start(t0); dr2.start(t0); dr.stop(t0 + D + .1); dr2.stop(t0 + D + .1);
+    const nz = bruit(ctx, D), bp = ctx.createBiquadFilter(), gn = ctx.createGain();
+    bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(400, t0); bp.frequency.exponentialRampToValueAtTime(5200, t0 + D);
+    nz.connect(bp); bp.connect(gn); sortie(ctx, gn, .5); gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(.16, t0 + D * .95); gn.gain.linearRampToValueAtTime(0, t0 + D + .04); nz.start(t0);
+  }catch(e){}
+}
+function sonImpact(rarity){
+  if(!soundOn()) return;
+  try{
+    const ctx = getAudioCtx(), t = ctx.currentTime, hi = rarity === 'L' || rarity === 'A';
+    // coup sourd saturé (sub) + second coup d'octave
+    const dist = ctx.createWaveShaper(), cu = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i * 2 / 512 - 1; cu[i] = Math.tanh(x * 3.2); } dist.curve = cu;
+    [[70, 1], [140, .45]].forEach(([f, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(18, t + .7);
+      o.connect(dist); dist.connect(g); sortie(ctx, g, .6); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .8); o.start(t); o.stop(t + .85); });
+    // éclat de verre / craquement
+    const n = bruit(ctx, .35), hp = ctx.createBiquadFilter(), gn = ctx.createGain(); hp.type = 'highpass'; hp.frequency.value = 1800; n.connect(hp); hp.connect(gn); sortie(ctx, gn, .9);
+    gn.gain.setValueAtTime(.5, t); gn.gain.exponentialRampToValueAtTime(.001, t + .3); n.start(t);
+    // nappe lumineuse (l'écran blanc) : accord tenu qui s'ouvre
+    const acc = hi ? [523, 659, 784, 1046, 1318] : [392, 494, 587, 784];
+    acc.forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = (i % 2 ? 6 : -6); o.connect(g); sortie(ctx, g, 1);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); o.start(t); o.stop(t + 1.7); });
+  }catch(e){}
+}
+function sonRevelation(rarity){
+  if(!soundOn()) return;
+  try{
+    const ctx = getAudioCtx(), t = ctx.currentTime + .08, hi = rarity === 'L' || rarity === 'A';
+    const G = { C: [261, 330, 392], PC: [261, 330, 392, 523], R: [293, 370, 440, 587], TR: [311, 415, 523, 622, 830], L: [329, 415, 523, 659, 830, 1046, 1319], A: [277, 370, 466, 587, 740, 932, 1175, 1480] };
+    const notes = G[rarity] || G.C, pas = hi ? .085 : .095;
+    // arpège en cloches (sinus + harmonique) doublé à l'octave grave
+    notes.forEach((f, i) => { const d = t + i * pas;
+      [[f, hi ? .16 : .12, 'sine'], [f * 2, .04, 'sine'], [f / 2, .05, 'triangle']].forEach(([fr, v, ty]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = ty; o.frequency.value = fr; o.connect(g); sortie(ctx, g, .8);
+        g.gain.setValueAtTime(0, d); g.gain.linearRampToValueAtTime(v, d + .012); g.gain.exponentialRampToValueAtTime(.001, d + (hi ? 1.4 : .9)); o.start(d); o.stop(d + (hi ? 1.5 : 1)); }); });
+    // chœur (scies désaccordées filtrées) pour les grandes raretés
+    if (rarity === 'TR' || hi) {
+      const end = t + notes.length * pas, base = notes[0], acc = rarity === 'A' ? [base, base * 1.25, base * 1.5, base * 2] : [base, base * 1.26, base * 1.5];
+      acc.forEach(f => [-8, 8].forEach(dt => { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; lp.type = 'lowpass'; lp.frequency.value = 1400;
+        o.connect(lp); lp.connect(g); sortie(ctx, g, 1); g.gain.setValueAtTime(0, end - .1); g.gain.linearRampToValueAtTime(hi ? .03 : .02, end + .3); g.gain.exponentialRampToValueAtTime(.001, end + (hi ? 2.6 : 1.6)); o.start(end - .1); o.stop(end + 2.7); }));
+    }
+    // scintillement final (Légendaire, Artefact)
+    if (hi) for (let i = 0; i < 10; i++) { const d = t + notes.length * pas + i * .06, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 2200 + Math.random() * 2600; o.connect(g); sortie(ctx, g, .9);
+      g.gain.setValueAtTime(0, d); g.gain.linearRampToValueAtTime(.03, d + .005); g.gain.exponentialRampToValueAtTime(.001, d + .25); o.start(d); o.stop(d + .3); }
+  }catch(e){}
+}
+
 function buildCard(name,link,type,rarity,chroma){
   const card=document.getElementById('loot-card');
   card.className=`loot-card r-${rarity}` + (chroma ? ' chroma' : '');
@@ -948,7 +1100,7 @@ function buildCard(name,link,type,rarity,chroma){
 }
 
 function resetToChest(){
-  document.getElementById('card-area').style.display='none';
+  document.getElementById('card-area').style.display='none'; document.getElementById('card-area').classList.remove('apres');
   document.getElementById('card-flip').classList.remove('flipped');
   document.getElementById('chest-wrap').style.display='flex';
   const btn=document.getElementById('open-btn');
@@ -1137,10 +1289,10 @@ function brancherRebond(el) {
 
 // v2.a3.38 : carte d'un objet du catalogue MCC en modale (carte-objet.js, SVG chargés à la demande depuis data/svg/). Compteurs cst « ov » / « ov.<id> ».
 let _carteInit = false;
-function ouvrirCarteObjet(id) {
+function ouvrirCarteObjet(id, opt) {
   if (typeof CarteObjet === 'undefined' || typeof OBJETS === 'undefined') return;
   if (!_carteInit) { _carteInit = true; CarteObjet.init({ objets: OBJETS, meta: (typeof OBJETS_META !== 'undefined' ? OBJETS_META : null), base: 'data/svg/', onOuvrir: oid => { cst('ov'); cst('ov.' + oid); } }); }
-  CarteObjet.ouvrir(id);
+  CarteObjet.ouvrir(id, opt);
 }
 
 // v2.a3.33 : l'ancien mode Maître du Jeu (code secret, panneau, forcer Artefact, ajout d'objet) est SUPPRIMÉ partout (passoire à triche).

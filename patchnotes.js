@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.69', name: 'Le hall du Coffre', date: '2026-12-11',
+    v: '2.a3.70', name: 'L’ouverture', date: '2026-12-11',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🗝️ Ouverture du Coffre', items: [
+        '**La carte jaillit du coffre** : l’objet apparaît directement en grand, avec sa vraie carte, ses rayons et ses étincelles aux couleurs de sa rareté.',
+        '**Nouveaux sons** : charge, choc et révélation bien plus amples (l’écran blanc reste !).',
+        '**Ensuite** : fermez la carte, puis « Ouvrir un autre coffre », désormais bien visible.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.69', fold: true, name: 'Le hall du Coffre', date: '2026-12-11',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🗝️ Coffre', items: [

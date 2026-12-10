@@ -179,10 +179,18 @@ const CarteObjet = (() => {
     if (tl.gyro) { removeEventListener('deviceorientation', gyro); removeEventListener('devicemotion', motion); } tl.gyro = false; if (tl.raf) cancelAnimationFrame(tl.raf); tl = { card: null, iris: null, rx: 0, ry: 0, raf: 0, g0: null, m0: null, gyro: false };
   }
 
-  function ouvrir(id) {
+  let quandFerme = null;
+  const COUL_LOOT = { C: '#94a3b8', PC: '#4ade80', R: '#60a5fa', TR: '#c084fc', L: '#fbbf24', A: '#f43f5e' };
+  // opt (v2.a3.70) : { loot: 'C'…'A' → la carte jaillit du coffre (fond qui sort de l'écran blanc, rayons, étincelles), onFermer: fn }
+  function ouvrir(id, opt) {
+    opt = opt || {};
     const chroma = /^obj-\d{4}c$/.test(id), bid = chroma ? id.slice(0, -1) : id;
     const o = byId[bid]; if (!o) return false;
     if (!ov) build();
+    quandFerme = typeof opt.onFermer === 'function' ? opt.onFermer : null;
+    ov.classList.remove('co-loot', 'co-hi'); const ob = ov.querySelector('.co-burst'); if (ob) ob.remove();
+    if (opt.loot) { ov.style.setProperty('--lc', COUL_LOOT[opt.loot] || COUL_LOOT.C); ov.classList.add('co-loot'); if (opt.loot === 'L' || opt.loot === 'A' || chroma) ov.classList.add('co-hi');
+      const b = document.createElement('div'); b.className = 'co-burst'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<div class="co-rays"><div></div></div>' + Array.from({ length: 14 }, (_, i) => '<i style="--a:' + (i * 360 / 14 + Math.random() * 12).toFixed(0) + 'deg;--d:' + (Math.random() * .5).toFixed(2) + 's;--r:' + (30 + Math.random() * 18).toFixed(0) + 'vmin"></i>').join(''); ov.insertBefore(b, ov.firstChild); }
     debrancherInclinaison();
     opener = document.activeElement;
     const slot = ov.querySelector('.co-slot'); slot.innerHTML = carteHtml(o, chroma);
@@ -195,7 +203,8 @@ const CarteObjet = (() => {
   }
   function fermer() {
     if (!ov || ov.hidden) return;
-    ov.hidden = true; ov.classList.remove('co-in'); debrancherInclinaison();
+    ov.hidden = true; ov.classList.remove('co-in', 'co-loot', 'co-hi'); debrancherInclinaison(); const ob = ov.querySelector('.co-burst'); if (ob) ob.remove();
+    const f = quandFerme; quandFerme = null; if (f) try { f(); } catch (e) {}
     if (opener && opener.focus) try { opener.focus({ preventScroll: true }); } catch (e) {}
   }
   function init(opt) {
