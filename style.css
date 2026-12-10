@@ -1011,16 +1011,13 @@ html.perf-lite .open-btn.hint,html.perf-lite .open-btn.hint::after{animation:non
 html.perf-lite .co-rays>div{animation:none}
 html.perf-lite .co-burst i{display:none}
 @media(prefers-reduced-motion:reduce){.co-ov.co-loot,.co-ov.co-loot .co-wrap{animation:none}.co-burst{display:none}#flash.fort{transition:opacity .3s}}
-/* bloc de résultat : le bouton pour enchaîner, visible sans être criard */
-.again-btn{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden;
-  margin-top:14px;padding:13px 18px;min-height:48px;border-radius:12px;font:700 13px 'Cinzel',serif;letter-spacing:1.5px;color:#fde68a;
-  background:linear-gradient(160deg,rgba(76,29,149,.45),rgba(17,12,34,.85));border:1px solid rgba(253,230,138,.5);box-shadow:0 0 0 1px rgba(192,132,252,.15) inset,0 6px 18px rgba(0,0,0,.35)}
-.again-btn:hover,.again-btn:focus-visible{color:#fff7d6;border-color:#fde68a;background:linear-gradient(160deg,rgba(91,33,182,.55),rgba(17,12,34,.9));outline:0}
-.again-btn .ag-ic{flex:none;display:block}
-.again-btn::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(253,230,138,.22),transparent);transform:translateX(0) skewX(-18deg);animation:agLueur 3.6s ease-in-out 1.2s infinite;pointer-events:none}
-@keyframes agLueur{0%,60%{transform:translateX(0) skewX(-18deg)}100%{transform:translateX(560%) skewX(-18deg)}}
-#card-area.apres .again-btn{animation:agIn .5s cubic-bezier(.2,.9,.2,1) .45s both}
-@keyframes agIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.again-btn.vide{color:#cbd5e1;border-color:rgba(203,213,225,.3)}.again-btn.vide::after{display:none}
-html.perf-lite .again-btn::after{animation:none;display:none}
-@media(prefers-reduced-motion:reduce){.again-btn::after,#card-area.apres .again-btn{animation:none}}
+/* bloc de résultat (v2.a3.71) : même famille que « Ouvrir le coffre », un cran plus discret */
+.again-btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:11px 18px;border-radius:12px;
+  font:400 12.5px 'Cinzel',serif;letter-spacing:2px;color:var(--text);
+  background:linear-gradient(135deg,rgba(168,85,247,.12),rgba(34,211,238,.06));border:1px solid rgba(168,85,247,.38)}
+.again-btn:hover,.again-btn:focus-visible{color:var(--text);border-color:rgba(168,85,247,.6);background:linear-gradient(135deg,rgba(168,85,247,.22),rgba(34,211,238,.1));outline:0}
+.again-btn .ag-ic{flex:none;display:block;width:16px;height:16px;opacity:.85}
+#card-area.apres .again-btn{animation:agIn .45s cubic-bezier(.2,.9,.2,1) .4s both}
+@keyframes agIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.again-btn.vide{color:var(--text-dim);border-color:var(--border)}
+@media(prefers-reduced-motion:reduce){#card-area.apres .again-btn{animation:none}}

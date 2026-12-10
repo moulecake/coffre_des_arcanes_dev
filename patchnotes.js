@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.70', name: 'L’ouverture', date: '2026-12-11',
+    v: '2.a3.71', name: 'Le suspense', date: '2026-12-11',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🗝️ Ouverture du Coffre', items: [
+        '**Plus de suspense** : la charge dure un peu plus longtemps et monte bien plus haut avant le choc.',
+        '**Son originel** : Personnalisation › Son d’ouverture permet de retrouver le son des débuts.',
+        '**Ouvrir le coffre** vous fait signe dès que des clés sont disponibles.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.70', fold: true, name: 'L’ouverture', date: '2026-12-11',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🗝️ Ouverture du Coffre', items: [

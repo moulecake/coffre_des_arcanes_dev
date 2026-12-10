@@ -9,7 +9,7 @@
 // ============================================================
 // Adresse propre : on masque « index.html » dans la barre d'adresse (affichage seulement).
 if (/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
-const CURRENT_VERSION = "2.a3.70";
+const CURRENT_VERSION = "2.a3.71";
 document.querySelectorAll('[id="app-version"]').forEach(e => { e.textContent = CURRENT_VERSION; });   // 2 pieds de page (accueil + app)
 
 // DROP RATES — C:40 | PC:25 | R:20 | TR:8 | L:5 | A:2
@@ -657,7 +657,7 @@ function updateTimer(){
   // v2.a3.69 : le bouton suit toujours les clés (regen, fragments du Grimoire/Donjons, recyclage, synchro) ; jamais pendant une ouverture ou la révélation
   try { const ob = document.getElementById('open-btn');
     if (ob && !isAnimating && !_mmRun && ob.style.display !== 'none') { const dis = _authPending || !canOpen(); if (ob.disabled !== dis) ob.disabled = dis; }
-    if (ob) ob.classList.toggle('hint', !ob.disabled && wantOpenHint()); } catch (e) {}
+    if (ob) ob.classList.toggle('hint', !ob.disabled); } catch (e) {}   // v2.a3.71 : appui simulé dès que des clés sont disponibles
 
   // Timer
   if(state.keys >= MAX_KEYS){
@@ -920,7 +920,8 @@ function openChestOG(){
 // Sons « enhanced » (sonCharge / sonImpact / sonRevelation) ; les sons d'origine restent (playClickSound…) pour un futur skin « son OG ».
 // ============================================================
 const ouvertureOG = () => getPrefs().ouv === 'og';
-const sonOG = () => getPrefs().son === 'og';
+const CHARGE_S = 2.1;   // v2.a3.71 : un poil plus long pour le suspense (1,5 s avant)
+const sonOG = () => { const p = getPrefs(); return p.son === 'og' || p.sonOG === true; };   // Personnalisation › Son d'ouverture
 function openChest(){ return ouvertureOG() ? openChestOG() : openChestV2(); }
 // tirage + inscription dans l'inventaire (copie de la logique de openChestOG, inchangée)
 function tirerLoot(special){
@@ -957,7 +958,7 @@ function openChestV2(){
   glow.style.animation = 'breathe 0.3s ease-in-out infinite';
   const L = tirerLoot(special);
   if (L.oid) { try { fetch('data/svg/' + L.oid.replace(/c$/, '') + '.svg'); } catch (e) {} }   // l'illustration arrive pendant la charge
-  if(navigator.vibrate && getPrefs().vibe!==false) navigator.vibrate([20,60,20,50,30,40,40,30,60]);
+  if(navigator.vibrate && getPrefs().vibe!==false) navigator.vibrate([20,80,20,70,25,55,30,45,40,35,50,25,70]);
   setTimeout(()=>{
     const flash = document.getElementById('flash');
     flash.classList.add('fort'); flash.style.opacity = '1';
@@ -975,7 +976,7 @@ function openChestV2(){
       else { flash.style.opacity = '0'; flash.classList.remove('fort'); montrerResultat(); }
       if (L.chroma) setTimeout(() => showToast('✦ Version CHROMATIQUE ! Une pièce rarissime pour ta collection.', 5000), 1400);
     }, 160);
-  }, 1500);
+  }, sonOG() ? 1500 : CHARGE_S * 1000);
 }
 // bloc de résultat (après la carte) : retourné, puis le bouton pour enchaîner
 function montrerResultat(){
@@ -1004,15 +1005,15 @@ function bruit(ctx, dur){ const b = ctx.createBuffer(1, Math.max(1, ctx.sampleRa
 function sonCharge(){
   if(!soundOn()) return;
   try{
-    const ctx = getAudioCtx(), t0 = ctx.currentTime, D = 1.5;
+    const ctx = getAudioCtx(), t0 = ctx.currentTime, D = CHARGE_S;
     // cliquetis du verrou qui s'accélère (l'ADN du son d'origine), plus brillant
     let t = t0, iv = .2;
-    for (let i = 0; i < 11 && t < t0 + D - .05; i++) {
+    for (let i = 0; i < 16 && t < t0 + D - .05; i++) {
       const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-      f.type = 'bandpass'; f.frequency.value = 900 + i * 120; f.Q.value = 6;
-      o.type = 'square'; o.frequency.value = 110 + i * 18; o.connect(f); f.connect(g); sortie(ctx, g, .25);
+      f.type = 'bandpass'; f.frequency.value = 900 + i * 170; f.Q.value = 6;
+      o.type = 'square'; o.frequency.value = 110 + i * 26; o.connect(f); f.connect(g); sortie(ctx, g, .25);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + .07);
-      o.start(t); o.stop(t + .08); t += iv; iv = Math.max(.05, iv * .78);
+      o.start(t); o.stop(t + .08); t += iv; iv = Math.max(.045, iv * .82);
     }
     // grondement qui monte (dents de scie filtrées), souffle d'éther qui enfle
     const dr = ctx.createOscillator(), dr2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), gd = ctx.createGain();
@@ -1022,8 +1023,11 @@ function sonCharge(){
     gd.gain.setValueAtTime(0, t0); gd.gain.linearRampToValueAtTime(.22, t0 + D * .9); gd.gain.linearRampToValueAtTime(0, t0 + D + .05);
     dr.start(t0); dr2.start(t0); dr.stop(t0 + D + .1); dr2.stop(t0 + D + .1);
     const nz = bruit(ctx, D), bp = ctx.createBiquadFilter(), gn = ctx.createGain();
-    bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(400, t0); bp.frequency.exponentialRampToValueAtTime(5200, t0 + D);
+    bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(400, t0); bp.frequency.exponentialRampToValueAtTime(9500, t0 + D);
     nz.connect(bp); bp.connect(gn); sortie(ctx, gn, .5); gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(.16, t0 + D * .95); gn.gain.linearRampToValueAtTime(0, t0 + D + .04); nz.start(t0);
+    // sifflement d'éther qui grimpe très haut sur la dernière seconde (le suspense)
+    [[1, .05], [1.5, .025]].forEach(([m, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(), ts = t0 + D * .45; o.type = 'sine'; o.frequency.setValueAtTime(600 * m, ts); o.frequency.exponentialRampToValueAtTime(4200 * m, t0 + D);
+      o.connect(g); sortie(ctx, g, .6); g.gain.setValueAtTime(0, ts); g.gain.linearRampToValueAtTime(v, t0 + D - .05); g.gain.linearRampToValueAtTime(0, t0 + D + .03); o.start(ts); o.stop(t0 + D + .05); });
   }catch(e){}
 }
 function sonImpact(rarity){
@@ -2022,6 +2026,8 @@ function renderPerso() {
     + sec('sigil', 'Sceau du profil', 'Le sceau de ton profil prend le glyphe et les couleurs de ton école.', un, 'Se débloque en choisissant cette école à l\'Académie', false)
     + sec('chest', 'Couleur &amp; halo du coffre', 'Le coffre et son halo aux couleurs de ton école ou évènementiels.', col, 'École : se débloque avec l\'examen du rang III', true)
     + sec('bg', 'Fond', 'La nuit s\'éclaire aux couleurs de ton école ou de l\'évènement.', col, 'École : se débloque avec l\'examen du rang III', true)
+    + '<section class="pz-sec"><h4>Son d\'ouverture</h4><p>Le son de l\'ouverture du coffre (réglage de cet appareil).</p><div class="pz-chips">'
+      + [[false, 'Nouveau', 'Charge, choc et révélation amplifiés'], [true, 'Originel', 'Le son des débuts du Coffre']].map(([og, nm, t]) => { const on = sonOG() === og; return '<button type="button" class="pz-chip' + (on ? ' on' : '') + '" style="--h:' + (og ? 35 : 265) + '" title="' + t + '" aria-pressed="' + on + '" onclick="setPref(\'sonOG\',' + og + ');renderPerso()"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (og ? 'M5 9v6h4l5 4V5L9 9zM17 9.5a3.5 3.5 0 0 1 0 5' : 'M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12') + '"/></svg></i><span>' + nm + '</span></button>'; }).join('') + '</div></section>'
     + sec('skin', 'Skin coffre', 'Un coffre sculpté qui remplace le coffre de base.', sk, 'École : se débloque avec l\'examen du rang VI (prochaine mise à jour des sorts)', true);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyPerso); else applyPerso();
