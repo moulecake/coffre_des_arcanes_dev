@@ -7,7 +7,22 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.62', name: 'Retours de jeu', date: '2026-12-10',
+    v: '2.a3.63', name: 'Comprendre ses coups', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '📖 Aide', items: [
+        '**Choix d’un objet** : le bouton « ? » explique ce que donne l’emplacement (ATQ, dé de dégâts, DEF, JdS, PV…).',
+        '**Lexique** : une recherche, et les fiches « Attaque » et « Attaque spéciale ».',
+        '**Tutoriel** : l’onglet Aide devient Tutoriel, pour revoir la visite de l’Académie.'
+      ] },
+      { t: '⚔️ Combats', items: [
+        '**La Fosse** affiche aussi ses chiffres sur chaque action (toucher, dégâts, point faible, résistance, soin).',
+        '**Comptoir › Arène** : l’huile ointe prend la forme d’une goutte.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.62', fold: true, name: 'Retours de jeu', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🛠️ Corrections', items: [

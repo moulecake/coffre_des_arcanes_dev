@@ -204,6 +204,8 @@
 
   // ---------------- Lexique « ? » (comme le Clicker) ----------------
   const LEXIQUE = [
+    ['Attaque', 'combat', 'd20 + ATQ pour toucher, contre la DEF adverse (un 20 naturel touche toujours et double les dégâts, un 1 rate toujours). L’ATQ et le dé de dégâts viennent de l’arme en main droite, selon sa rareté : 1d6 (commune, peu commune), 1d8 (rare), 1d10 (très rare), 1d12 (légendaire), 2d8 (artefact) ; une arme à deux mains donne un dé de plus. Une arme en main gauche ajoute la moitié de son ATQ ; une ceinture très rare ou mieux, +1. Le rang du mage n’y joue pas (il donne du JdS). À l’Arène s’ajoutent le +1 d’Observer réussi et les gravures.'],
+    ['Attaque spéciale', 'combat', 'Avantage (deux d20, le meilleur compte) et un dé de dégâts de plus (1d10 devient 2d10), avec la même ATQ. Une fois lancée, elle se recharge sur un 6 au d6, à chacun de vos tours.'],
     ['d20', 'dé à 20 faces', 'Le dé de tous les jets : un résultat de 1 à 20.'],
     ['JdS', 'Jet de Sauvegarde', 'Pour les épreuves de ruse, de savoir ou de réflexes : on lance un d20, on ajoute son bonus de JdS, et il faut atteindre un seuil (le DD) pour réussir l’action demandée.'],
     ['DD', 'Degré de Difficulté', 'Le seuil à atteindre (ou dépasser) avec d20 + bonus. DD 10 : facile · DD 13 : sérieux · DD 16 : très dur.'],
@@ -240,12 +242,12 @@
     ['Recharge', '24 h, Île Maudite', 'Au retour de l’Île, l’équipement porté doit se recharger 24 h. Ailleurs, l’Académie le surcharge : il ne s’épuise pas.']
   ];
   function ouvrirAide(onglet, remplace) {
-    const lex = '<div class="lex">' + LEXIQUE.map(([m, s, d]) => '<div><b>' + m + '</b> <em>' + s + '</em><br>' + d + '</div>').join('') + '</div>';
-    const aide = '<div class="lex"><div><b>Le tutoriel</b><br>Revoir la visite guidée et l’essai avec l’équipement prêté par l’Académie.<div style="margin-top:8px"><button class="btn pri" data-tuto>Revoir le tutoriel</button></div></div>'
-      + '<div><b>Les trois portes</b><br>Entraînement : une illusion, sans conséquence. Quotidien : une aventure par jour. Île Maudite : sans fin, le butin en PO.</div>'
-      + '<div><b>Les ressources</b><br>Touchez une ressource (fragment, PO…) pour savoir à quoi elle sert.</div></div>';
-    ouvrir('Lexique et aide', '<div class="onglets"><button data-o="lex" class="' + (onglet !== 'aide' ? 'on' : '') + '">Lexique du JdR</button><button data-o="aide" class="' + (onglet === 'aide' ? 'on' : '') + '">Aide</button></div>' + (onglet === 'aide' ? aide : lex),
-      { remplace, click: e => { const o = e.target.closest('[data-o]'); if (o) { ouvrirAide(o.dataset.o, true); return; } if (e.target.closest('[data-tuto]')) { fermer(); partie = null; lancerTuto(); } } });
+    const sansAcc = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const lex = '<input class="recherche" id="lex-q" type="search" placeholder="Rechercher un mot (attaque, gravure, JdS…)" autocomplete="off"><div class="lex" id="lex-l">' + LEXIQUE.slice().sort((a, b) => a[0].localeCompare(b[0], 'fr')).map(([m, s, d]) => '<div data-lx="' + esc(sansAcc(m + ' ' + s + ' ' + d.replace(/<[^>]+>/g, ''))) + '"><b>' + m + '</b> <em>' + s + '</em><br>' + d + '</div>').join('') + '<p class="dim sm" id="lex-vide" hidden>Aucun mot ne correspond.</p></div>';
+    const aide = '<div class="lex"><div><b>Visite de l’Académie</b><br>Revoir la visite guidée de Maîtresse Évelyne et l’essai avec l’équipement prêté par l’Académie.<div style="margin-top:8px"><button class="btn pri" data-tuto>Revoir le tutoriel</button></div></div></div>';
+    ouvrir('Lexique et tutoriel', '<div class="onglets"><button data-o="lex" class="' + (onglet !== 'aide' ? 'on' : '') + '">Lexique du JdR</button><button data-o="aide" class="' + (onglet === 'aide' ? 'on' : '') + '">Tutoriel</button></div>' + (onglet === 'aide' ? aide : lex),
+      { remplace, input: e => { if (e.target.id !== 'lex-q') return; const q = sansAcc(e.target.value.trim()); let n = 0; document.querySelectorAll('#lex-l [data-lx]').forEach(x => { const ok = !q || x.dataset.lx.includes(q); x.hidden = !ok; if (ok) n++; }); $('lex-vide').hidden = n > 0; },
+        click: e => { const o = e.target.closest('[data-o]'); if (o) { ouvrirAide(o.dataset.o, true); return; } if (e.target.closest('[data-tuto]')) { fermer(); partie = null; lancerTuto(); } } });
   }
   $('b-aide').addEventListener('click', () => ouvrirAide('lex'));
 
@@ -672,18 +674,33 @@
       } });
   }
   // ----- choix d'un objet (fenêtre modale, comme le choix des sorts du Clicker) -----
+  // ce que donne chaque emplacement (moteur.js, apport) — affiché par le « ? » du choix d'objet. Puissance de rareté : C/PC 1, R 2, TR 3, L 4, A 5.
+  const ICO_AIDE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="rgba(10,14,26,.9)" stroke="#e8b04a" stroke-opacity=".8" stroke-width="1.4"/><path d="M9.4 9.4a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.2-2.6 3.8" fill="none" stroke="#f5d98a" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="17" r="1.1" fill="#f5d98a"/></svg>';
+  const PR = 'selon sa rareté (commune ou peu commune 1, rare 2, très rare 3, légendaire 4, artefact 5)';
+  const AIDE_SLOT = {
+    main: '<b>Main droite : votre arme.</b> Elle donne l’<b>ATQ</b> (' + PR + ', ou son bonus d’attaque s’il est plus fort) et le <b>dé de dégâts</b> : 1d6 commune ou peu commune, 1d8 rare, 1d10 très rare, 1d12 légendaire, 2d8 artefact. <b>Deux mains</b> : un dé de plus, mais la main gauche reste libre. Attaque : d20 + ATQ contre la DEF. Attaque spéciale : avantage et un dé de plus. Le rang du mage ne compte pas ici.',
+    main_g: '<b>Main gauche.</b> Un <b>bouclier</b> donne de la DEF (sa puissance de rareté − 1, au moins 1, ou son bonus de CA). Une <b>arme</b> ajoute la <b>moitié</b> de son ATQ ; son dé n’est pas utilisé. Indisponible avec une arme à deux mains.',
+    armure: '<b>Armure.</b> Donne de la <b>DEF</b> ' + PR + ', ou son bonus de CA s’il est plus fort. La DEF est le nombre que l’ennemi doit atteindre avec d20 + ATQ.',
+    anneau1: '<b>Anneau.</b> Donne du <b>JdS</b> (jets de sauvegarde) ' + PR + ' ; un anneau offensif (qui inflige des dégâts) n’en donne que la moitié. Deux anneaux possibles, jamais le même deux fois.',
+    amulette: '<b>Amulette.</b> Donne des <b>PV</b> : 3 × sa puissance de rareté.',
+    cape: '<b>Cape.</b> +1 DEF et du <b>JdS</b> (1, plus 1 par rareté au-delà de commune).',
+    ceinture: '<b>Ceinture.</b> Donne des <b>PV</b> (2 × sa puissance de rareté) et +1 ATQ si elle est très rare ou mieux.',
+    besace: '<b>Besace (3 places).</b> Ne donne pas de statistiques : on y range ce qui sert pendant l’aventure (soins, parchemins, outils) et ses <b>traits</b> comptent pour les épreuves et les points faibles.'
+  };
+  AIDE_SLOT.anneau2 = AIDE_SLOT.anneau1;
   // où un objet est-il déjà porté ? (autre main, autre anneau, besace) → nom de l'emplacement ou null
   const porteOu = id => { const k = SL.find(x => S.eq[x] === id); if (k) return NOM_SLOT(k); const i = S.besace.indexOf(id); return i >= 0 ? 'Besace' : null; };
   function choisirObjet(k) {
     const besace = k[0] === 'b' && k.length === 2, slot = besace ? 'besace' : k;
     const liste = collection().filter(o => M.emplacements(o).includes(slot)).map(o => { const a = M.apport(o, slot); return { o, a, score: a.atq * 2 + a.def * 2 + a.jds * 1.5 + a.pv * .5 + o.quete.traits.length * .3 }; }).sort((x, y) => y.score - x.score || RORD[x.o.rarete] - RORD[y.o.rarete]);
     const actuel = besace ? S.besace[+k[1]] : S.eq[k]; let q = '', rars = new Set(), hf = 0;   // raretés cumulables ; H : 0 tous · 1 harmonisés seuls · 2 sans harmonisés
-    ouvrir(NOM_SLOT(k) + ' · ' + liste.length + ' objet(s)', '<input class="recherche" id="f-rech" placeholder="Rechercher un objet ou un trait…"><div class="rar-filtres" id="f-rar">' + ['', 'C', 'PC', 'R', 'TR', 'L', 'A'].map(r => '<button data-rar="' + r + '"' + (r ? ' style="--rc:' + RC[r] + '"' : '') + ' class="' + (r === '' ? 'on' : '') + '">' + (r || 'Toutes') + '</button>').join('') + '<button data-hf class="h-filtre">H</button></div>'
+    ouvrir(NOM_SLOT(k) + ' · ' + liste.length + ' objet(s)', '<div class="champ"><input class="recherche" id="f-rech" placeholder="Rechercher un objet ou un trait…"><button class="btn slot-aide-b" data-slot-aide aria-label="Ce que donne cet emplacement" title="Ce que donne cet emplacement">' + ICO_AIDE + '</button></div><div class="slot-aide" id="slot-aide" hidden>' + AIDE_SLOT[slot] + '</div><div class="rar-filtres" id="f-rar">' + ['', 'C', 'PC', 'R', 'TR', 'L', 'A'].map(r => '<button data-rar="' + r + '"' + (r ? ' style="--rc:' + RC[r] + '"' : '') + ' class="' + (r === '' ? 'on' : '') + '">' + (r || 'Toutes') + '</button>').join('') + '<button data-hf class="h-filtre">H</button></div>'
       + (actuel ? '<button class="btn mini dng" data-retirer="1" style="margin-bottom:8px">Retirer l’objet équipé</button>' : '') + '<div id="f-liste"></div>', {
       input: e => { if (e.target.id === 'f-rech') { q = e.target.value.toLowerCase(); rendreListe(); } },
       click: e => {
         const r = e.target.closest('[data-rar]'); if (r) { const v = r.dataset.rar; if (!v) rars.clear(); else rars.has(v) ? rars.delete(v) : rars.add(v);
           document.querySelectorAll('#f-rar [data-rar]').forEach(b => b.classList.toggle('on', b.dataset.rar ? rars.has(b.dataset.rar) : !rars.size)); rendreListe(); return; }
+        if (e.target.closest('[data-slot-aide]')) { const x = $('slot-aide'); x.hidden = !x.hidden; return; }
         const hb = e.target.closest('[data-hf]'); if (hb) { hf = (hf + 1) % 3; hb.className = 'h-filtre' + (hf ? ' on' : '') + (hf === 2 ? ' sans' : ''); hb.textContent = hf === 1 ? 'H seuls' : hf === 2 ? 'sans H' : 'H'; rendreListe(); return; }
         if (e.target.closest('[data-retirer]')) { if (besace) S.besace.splice(+k[1], 1); else delete S.eq[k]; }
         else { const b = e.target.closest('[data-obj]'); if (!b) return; const id = b.dataset.obj;
@@ -782,7 +799,7 @@
       return '<button class="ars-case' + (g ? ' grave' : '') + (mort ? ' mort' : '') + '" data-ars="' + k + '" style="--rc:' + RANG_C(g) + '">'
         + '<span class="ars-ic">' + icCase(k, g ? RANG_C(g) : '#94a3b8') + '</span><b class="ars-rang">' + (g ? R[g] : '—') + '</b><small>' + NOM_CASE[k] + '</small>'
         + '<span class="ars-huiles">' + h.map((n, i) => '<i class="' + (n ? 'on' : '') + '" style="--hc:' + HUILE_C[i] + '">' + (n || '') + '</i>').join('') + '</span>'
-        + (o ? '<span class="ars-oint" style="--hc:' + HUILE_C[o.r - 1] + '" title="huile ointe : ' + o.n + ' duel(s)">+' + o.r + '<em>' + o.n + '</em></span>' : '') + '</button>'; };
+        + (o ? '<span class="oint-g ars-g" style="--hc:' + HUILE_C[o.r - 1] + '" title="huile ointe de rang ' + DjArene.ROMAIN[o.r] + ' : encore ' + o.n + ' duel(s)"><i></i><b>+' + o.r + '</b><em>' + o.n + ' duel' + (o.n > 1 ? 's' : '') + '</em></span>' : '') + '</button>'; };
     const AP = window.DjApparence, appC = Object.keys(AR2.APP_PRIX).map(cle => { const [ty, k] = cle.split('.'), x = AP && AP.def(ty, k); if (!x) return '';
       const pos = ((etat().app || {}).pos || []).includes(cle), prix = AR2.APP_PRIX[cle];
       const vis = ty === 'de' ? '<span class="app-vis">' + G.D20(x.col) + '</span>' : ty === 'ban' ? '<span class="app-vis ban">' + G.BANNIERE({ bc: x.col, br: x.rune, bf: x.forme }) + '</span>' : '<span class="app-vis"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12 H36 V36 H12 Z" fill="rgba(10,14,26,.9)" stroke="#f5d98a" stroke-opacity=".7" stroke-width="1.3"/><path d="M8 12 a4 4 0 0 1 8 0 M32 36 a4 4 0 0 0 8 0 M40 36 V14 a4 4 0 0 0 -4 -4" fill="none" stroke="#f5d98a" stroke-opacity=".6" stroke-width="1.3"/><path d="M17 20 H31 M17 25 H31 M17 30 H26" stroke="#f5d98a" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/></svg></span>';
@@ -1390,6 +1407,15 @@
   })();
   function finCombatSon() { if (fosse && !fosse.jingle) { fosse.jingle = true; Musique.arreter(); Musique.jingle(fosse.c.fin === 'victoire'); } }
   const nomF = m => m.nom.split(',')[0];
+  // Fosse : ce que fait chaque action, chiffres compris (point faible du boss = avantage + 1 dé ; résistance = dégâts ÷ 2)
+  function detailF(k, j, C) {
+    const b = C.boss, faible = (b.faiblesse || []).some(t => j.f.traits.has(t)), resiste = !faible && (b.resistances || []).some(t => j.f.traits.has(t));
+    const de = faible ? M.plusUnDe(j.f.de) : j.f.de, suite = (faible ? ' · point faible' : '') + (resiste ? ' · il résiste : ÷2' : '');
+    if (k === 'attaquer') return (faible ? 'avantage · ' : '') + 'd20+' + j.f.atq + ' pour toucher · ' + de + ' dégâts' + suite;
+    if (k === 'special') return 'avantage · d20+' + j.f.atq + ' · ' + M.plusUnDe(de) + ' dégâts' + suite;
+    if (k === 'soigner') { const o = C.soinDispo && C.soinDispo(), SR = window.QuetesDonjon && QuetesDonjon.SOIN_RAR; return o ? esc(o.nom.length > 24 ? o.nom.slice(0, 23) + '…' : o.nom) + ' · ' + ((SR && SR[o.rarete]) || '2d6+2') + ' PV' : ACT_F[k][1]; }
+    return ACT_F[k][1];
+  }
   function combatFosse() {
     const C = fosse.c, E = fosse.etape, evs = E ? E.evs : [], sous = fosse.sous, x5 = vitesseF === 'x5';
     // photo de l'état jointe au dernier évènement de la bulle affichée (le moteur a souvent déjà joué la suite) ; sans bulle : l'état réel
@@ -1438,7 +1464,7 @@
           return '<button class="f-act ordre" data-fot="' + k + '"' + (dispo ? '' : ' disabled') + '><b>' + l + '</b></button>'; }).join('') + '<button class="btn large" data-fx>Annuler</button></div>';
       else if (sous) h += '<div class="f-actions">' + (sous.etape === 'qui' && sous.type === 'special' && EQ.filter(m => m.i > 0 && !m.ko && m.spe).length > 1 ? '<button class="f-act ordre large" data-fq="tous"><b>Les deux alliés</b></button>' : '') + '<button class="btn large" data-fx>Annuler</button></div>';
       else { const dispo = { attaquer: true, proteger: EQ.some(m => m.i > 0 && !m.ko), soigner: !!C.soinDispo(), special: moi.spe };
-        h += '<div class="f-actions">' + Object.keys(ACT_F).map(k => '<button class="f-act' + (cs && cs.a.type === k ? ' conseil' : '') + '" data-fa="' + k + '"' + (dispo[k] ? '' : ' disabled') + '><b>' + ACT_F[k][0] + '</b><small>' + (k === 'attaquer' ? 'dé ' + moi.f.de : k === 'special' && !moi.spe ? 'se recharge sur un 6 au d6' : k === 'soigner' && !dispo.soigner ? 'aucun soin en besace' : ACT_F[k][1]) + '</small>' + (cs && cs.a.type === k ? '<span class="badge-c">conseillé</span>' : '') + '</button>').join('')
+        h += '<div class="f-actions">' + Object.keys(ACT_F).map(k => '<button class="f-act' + (cs && cs.a.type === k ? ' conseil' : '') + '" data-fa="' + k + '"' + (dispo[k] ? '' : ' disabled') + '><b>' + ACT_F[k][0] + '</b><small>' + (k === 'special' && !moi.spe ? 'se recharge sur un 6 au d6' : k === 'soigner' && !dispo.soigner ? 'aucun soin en besace' : detailF(k, moi, C)) + '</small>' + (cs && cs.a.type === k ? '<span class="badge-c">conseillé</span>' : '') + '</button>').join('')
           + '<button class="f-act ordre large centre" data-fo' + (C.ordreDonne ? ' disabled' : '') + '><b>Ordre</b><small>' + (C.ordreDonne ? 'ordre donné pour ce tour' : 'les allié·es peuvent préférer leur stratégie') + '</small></button></div>'; }
     }
     // --- historique (fermé à chaque action) ---
@@ -1599,7 +1625,7 @@
   function detailA(k, j, C) {
     const lu = C.lecture && C.lecture.av ? 1 : 0, atq = j.f.atq + lu, R = j.R || {}, sg = R.main ? ' · saignement ' + Math.round(Math.min(0.15, R.main * 0.03) * 100) + ' %' : '';
     if (k === 'attaquer') return 'd20+' + atq + ' pour toucher · ' + j.f.de + ' dégâts' + sg;
-    if (k === 'special') return '2 d20 (le meilleur)+' + atq + ' · ' + M.plusUnDe(j.f.de) + ' dégâts' + sg;
+    if (k === 'special') return 'avantage · d20+' + atq + ' · ' + M.plusUnDe(j.f.de) + ' dégâts' + sg;
     if (k === 'garde') return 'DEF ' + j.f.def + ' → ' + (j.f.def + 3) + ' jusqu’à votre tour';
     if (k === 'potion') return (j.elixir ? '3d6+4' : '2d6+3') + (R.ceinture ? '+' + R.ceinture : '') + ' PV · 1 par duel';
     return ACT_A[k][1];
