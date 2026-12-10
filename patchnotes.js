@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.52', name: 'Outils de test', date: '2026-12-02',
+    v: '2.a3.53', name: 'Saignements et brûlures', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '🩸 États', items: [
+        '**Vos armes laissent des traces** : quand elles touchent, elles ont une petite chance (10 à 25 % selon la rareté) d’infliger un état, selon leur élément ou leur forme.',
+        '**Saignement, brûlure, poison** blessent à chaque tour ; **étourdissement** donne le désavantage au prochain coup ; **affaiblissement** réduit les dégâts.',
+        '**Une créature qui résiste** à l’élément de votre arme y échappe. Les pastilles sur l’ennemi montrent les tours restants ; tout est expliqué dans le Lexique.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.52', fold: true, name: 'Outils de test', date: '2026-12-02',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🛠️ Version de test', items: [

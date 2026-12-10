@@ -67,6 +67,7 @@
     if ((equip.besace || []).filter(Boolean).length > BESACE) f.erreurs.push('besace : 3 places');
     f.jds += Math.ceil((rang || 0) / 2);
     f.pvMax = f.pv;
+    f.etatsSrc = root.QuetesEtats ? root.QuetesEtats.sources(equip) : [];   // états que ses armes peuvent infliger (etats.js)
     return f;
   }
 

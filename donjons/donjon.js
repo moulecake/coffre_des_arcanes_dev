@@ -6,6 +6,7 @@
 (function (root) {
   'use strict';
   const M = root.QuetesMoteur || (typeof require !== 'undefined' ? require('./quetes-moteur.js') : null);
+  const ET = () => root.QuetesEtats;   // moteur d'états (etats.js), facultatif
   // INFINI (v2, 2026-11-30) : un ÉTAGE = 4 salles (25 % d'évènements aléatoires) + 1 halte assurée + 1 boss d'étage.
   // Pas de limite par défaut : la difficulté monte à chaque étage jusqu'à la chute. Limite réglable (outil testeur).
   // (v3, 2026-11-30) La ziggourat s'enfonce dans le sol : chaque étage est plus LARGE que le précédent → étage k = 5 + k salles
@@ -310,6 +311,8 @@
     const resiste = !faible && (e.resistances || []).some(t => this.f.traits.has(t));
     if (touche) { deg = M.lancer(faible ? M.plusUnDe(this.f.de) : this.f.de, this.rng); if (r.d === 20) deg *= 2; if (resiste) deg = Math.max(1, Math.floor(deg / 2)); e.pv = Math.max(0, e.pv - deg); }
     this.dire('Attaque sur ' + e.nom + ' — d20 ' + (r.des.length > 1 ? '[' + r.des.join(', ') + '] ' + r.mode + ' → ' + r.d : r.d + (r.mode ? ' (' + r.mode + ')' : '')) + ' + ' + this.f.atq + ' = ' + total + ' contre DEF ' + e.def + ' : ' + (touche ? deg + ' dégâts' + (faible ? ' (point faible !)' : resiste ? ' (elle résiste !)' : '') + (e.pv === 0 ? ', vaincu' : '') : 'raté'));
+    const et = touche && e.pv > 0 && ET() ? ET().infliger(e, this.f.etatsSrc, this.rng) : null;
+    if (et) this.dire(ET().txtInflige(e.nom, et.k) + ' (' + ET().nom(et.k).toLowerCase() + ')');
     if (touche && e.pv === 0 && e.cid && this.opts.onVictoire) this.opts.onVictoire(e.cid, !!e.albinos);
     if (touche && e.pv === 0 && e.albinos && this.d.infini) this.gagner(0.5);   // petit bonus de butin pour une variante albinos
     this.degatsInfliges += deg;
@@ -318,15 +321,22 @@
     const c = this.combat;
     c.ens.filter(e => e.pv > 0).forEach(e => {
       if (this.fin) return;
-      if (e.capacite === 'souffle' && c.tour === 2) {
+      // ÉTATS (etats.js) : saignement / brûlure / poison au début de son tour ; ils peuvent l'achever
+      if (ET()) { ET().debut(e, this.rng).forEach(x => { if (e.pv <= 0) return; e.pv = Math.max(0, e.pv - x.deg); this.degatsInfliges += x.deg; this.dire(ET().txtTick(e.nom, x.k, x.deg) + (e.pv === 0 ? ' Vaincu.' : ''));
+        if (e.pv === 0) { if (e.cid && this.opts.onVictoire) this.opts.onVictoire(e.cid, !!e.albinos); if (e.albinos && this.d.infini) this.gagner(0.5); } });
+        if (e.pv <= 0) return; }
+      const etourdi = !!(ET() && ET().desav(e));
+      if (e.capacite === 'souffle' && c.tour === 2) { if (ET()) ET().fin(e);
         const r = M.test(this.f, { jet: 'jds', dd: 13 }, this.rng);
         this.dire(e.nom + ' souffle / hurle — JdS ' + r.total + ' contre 13 : ' + (r.ok ? 'vous tenez bon' : 'désavantage au prochain tour'));
         if (!r.ok) c.desavSuivant = true; return;
       }
-      const d = 1 + Math.floor(this.rng() * 20), touche = d === 20 || (d !== 1 && d + e.atq >= this.f.def);
+      const d1 = 1 + Math.floor(this.rng() * 20), d = etourdi ? Math.min(d1, 1 + Math.floor(this.rng() * 20)) : d1, touche = d === 20 || (d !== 1 && d + e.atq >= this.f.def);
+      if (etourdi) this.dire(e.nom + ' chancelle, étourdi (désavantage).');
       // critique ennemi = MAXIMUM du dé (pas le double : réglé par simulation)
-      if (touche) { const deg = d === 20 ? Math.round(M.deMoyen(e.de) * 2 - 1) : M.lancer(e.de, this.rng); this.dire(e.nom + ' vous touche' + (d === 20 ? ' (critique)' : '') + ' : −' + deg + ' PV'); this.blesser(-deg); if (!this.fin && e.capacite === 'agrippe' && d >= 18) { c.agrippe = true; this.dire('Il vous agrippe !'); } }
+      if (touche) { const brut = d === 20 ? Math.round(M.deMoyen(e.de) * 2 - 1) : M.lancer(e.de, this.rng), deg = ET() ? ET().reduire(e, brut) : brut; this.dire(e.nom + ' vous touche' + (d === 20 ? ' (critique)' : '') + ' : −' + deg + ' PV'); this.blesser(-deg); if (!this.fin && e.capacite === 'agrippe' && d >= 18) { c.agrippe = true; this.dire('Il vous agrippe !'); } }
       else this.dire(e.nom + ' vous rate.');
+      if (ET()) ET().fin(e);
     });
   };
   Partie.prototype.finTour = function () {

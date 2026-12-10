@@ -98,7 +98,15 @@
     'grue-de-fer': c => wrap(c, '<path d="M10 44 H22 L18 40 H14 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M14 40 V10 M18 40 V10 M14 16 L18 22 M18 16 L14 22 M14 26 L18 32 M18 26 L14 32" ' + T(c, .7) + '/>'
       + '<path d="M10 10 H42 L40 14 H12 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M38 14 V22" ' + T(c, .6) + ' stroke-dasharray="2 1.5"/><path d="M38 22 Q34 28 38 31 Q42 31 41 27" fill="none" stroke="ACC" stroke-width="2.4" stroke-linecap="round"/>' + rune(28, 8, 'ᛁᚱ', c))
   };
-  root.QuetesGlyphes = { SLOT, FAM, INCONNU, ICO, D20, FLEAU };
+  // ---------- ÉTATS (etats.js, 2026-12-10) : pastilles au trait, cœur en dégradé ----------
+  const ETAT = {
+    saignement: c => wrap(c, '<path d="M24 6 Q36 22 36 30 Q36 42 24 42 Q12 42 12 30 Q12 22 24 6 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M24 16 Q31 26 31 31 Q31 37 24 37 Q17 37 17 31 Q17 26 24 16 Z" fill="ACC"/><path d="M19 30 Q19 26 22 23" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/><path d="M34 40 Q36 43 34 45 Q32 43 34 40 Z" fill="' + c + '" fill-opacity=".7"/>'),
+    brulure: c => wrap(c, '<path d="M24 4 Q34 16 32 24 Q38 20 37 13 Q44 24 40 34 Q36 44 24 44 Q12 44 8 34 Q5 25 12 18 Q12 26 17 27 Q13 14 24 4 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M24 18 Q31 27 29 33 Q33 31 32 27 Q36 34 32 39 Q28 42 24 42 Q16 42 15 35 Q15 30 19 27 Q19 32 22 33 Q19 25 24 18 Z" fill="ACC"/>'),
+    poison: c => wrap(c, '<path d="M20 6 H28 V14 Q38 18 38 29 Q38 42 24 42 Q10 42 10 29 Q10 18 20 14 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M13 28 Q24 23 35 28 Q35 39 24 39 Q13 39 13 28 Z" fill="ACC" fill-opacity=".9"/><circle cx="20" cy="33" r="1.8" fill="#000" fill-opacity=".35"/><circle cx="28" cy="31" r="1.3" fill="#000" fill-opacity=".35"/><circle class="gl-bulle" cx="26" cy="20" r="1.6" fill="none" ' + T(c, .7) + '/><circle class="gl-bulle b2" cx="21" cy="17" r="1.1" fill="none" ' + T(c, .6) + '/><path d="M19 6 H29" ' + T(c) + ' stroke-width="2.2"/>'),
+    etourdi: c => wrap(c, '<circle cx="24" cy="25" r="16" fill="' + DARK + '" ' + T(c, .5) + '/><path d="M24 25 m-2 0 a2 2 0 1 1 4 0 a5 5 0 1 1 -10 0 a8 8 0 1 1 16 0 a11 11 0 1 1 -22 0" fill="none" stroke="ACC" stroke-width="2" stroke-linecap="round"/><path d="M38 7 L39.2 10.3 L42.5 11.5 L39.2 12.7 L38 16 L36.8 12.7 L33.5 11.5 L36.8 10.3 Z M10 6 L10.8 8.2 L13 9 L10.8 9.8 L10 12 L9.2 9.8 L7 9 L9.2 8.2 Z" fill="' + c + '" fill-opacity=".85"/>'),
+    affaibli: c => wrap(c, '<path d="M24 4 L28 9 V30 H20 V9 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M14 30 H34 M24 30 V40 M20 44 H28" ' + T(c) + '/><path d="M21 12 L27 16 L22 20 L27 24" fill="none" stroke="ACC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 34 L38 44 M34 40 L38 44 L42 40" fill="none" ' + T(c, .8) + '/>')
+  };
+  root.QuetesGlyphes = { SLOT, FAM, INCONNU, ICO, D20, FLEAU, ETAT };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 // ---------- DÉCORS DE SCÈNE (« visual novel » léger) : une silhouette au trait par lieu, viewBox 400×220 ----------

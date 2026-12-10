@@ -84,12 +84,13 @@
   // ORDRE gratuit à un allié (attaquez, protégez X, soignez X, attaque spéciale) : l'allié obéit le plus souvent, mais peut préférer sa stratégie.
   // Le moteur produit une liste d'ÉVÈNEMENTS (evts) que la page anime un par un (dés, cartes qui s'illuminent, cibles touchées).
   const OBEIT = 0.75, ROUNDS_MAX = 20;
+  const ET = () => root.QuetesEtats;   // moteur d'états (etats.js), facultatif
   const SOIN_ALLIE = '2d4+2';
   function Combat(boss, membres, rng) {
     this.rng = rng || Math.random; this.boss = boss; this.tour = 0; this.fin = null; this.log = []; this.evts = []; this.desav = {};
     this.eq = membres.map((m, i) => Object.assign({ i, pv: m.f.pvMax, pvMax: m.f.pvMax, ko: false, spe: true, garde: null, ordre: null, fioles: m.joueur ? 0 : 1,
       kiki: { deg: 0, prot: 0, traits: 0, soin: 0 } }, m));
-    this.soinsUtilises = new Set();
+    this.soinsUtilises = new Set(); boss.etats = boss.etats || {}; this.eq.forEach(m => { m.etats = {}; });
     // INITIATIVE : chacun lance un d20 + bonus (½ JdS ; le boss : ½ ATQ) ; jets gardés pour l'ouverture du combat
     const jet = (k, bonus) => { const d = 1 + Math.floor(this.rng() * 20); return { k, d, bonus, total: d + bonus }; };
     this.jets = this.eq.map(m => jet(m.i, Math.floor((m.f.jds || 0) / 2))).concat([jet('B', Math.floor(boss.atq / 2))]);
@@ -113,17 +114,20 @@
   // une attaque d'un membre sur le boss
   P.frapper = function (m, special) {
     const b = this.boss; if (b.pv <= 0 || m.ko) return;
-    const tf = b.faiblesse.find(t => m.f.traits.has(t)), faible = !!tf, av = faible || special, sonne = !!this.desav[m.i], brume = this.brume(m), ds = sonne || brume; this.desav[m.i] = false;
-    const raisons = [].concat(faible ? ['point faible « ' + (({ lumiere: 'lumière', detection: 'détection', elementaire: 'élémentaire', electricite: 'électricité' })[tf] || String(tf).replace(/_/g, ' ')) + ' »'] : [], special ? ['attaque spéciale'] : []), contre = [].concat(sonne ? ['sonné par le souffle'] : [], brume ? ['brume'] : []);
+    const tf = b.faiblesse.find(t => m.f.traits.has(t)), faible = !!tf, av = faible || special, sonne = !!this.desav[m.i], brume = this.brume(m), etourdi = !!(ET() && ET().desav(m)), ds = sonne || brume || etourdi; this.desav[m.i] = false;
+    const raisons = [].concat(faible ? ['point faible « ' + (({ lumiere: 'lumière', detection: 'détection', elementaire: 'élémentaire', electricite: 'électricité' })[tf] || String(tf).replace(/_/g, ' ')) + ' »'] : [], special ? ['attaque spéciale'] : []), contre = [].concat(sonne ? ['sonné par le souffle'] : [], brume ? ['brume'] : [], etourdi ? ['étourdi'] : []);
     const mod = av && ds ? ' (avantage et désavantage s’annulent : ' + raisons.concat(contre).join(', ') + ')' : av ? ' (avantage : ' + raisons.join(', ') + ')' : ds ? ' (désavantage : ' + contre.join(', ') + ')' : '';
     const def = b.def + (this.mecaActive('carapace') ? 2 : 0), r = M.d20(this.rng, av, ds), touche = r.d === 20 || (r.d !== 1 && r.d + m.f.atq >= def);
     let deg = 0;
     if (touche) { let de = faible ? M.plusUnDe(m.f.de) : m.f.de; if (special) { de = M.plusUnDe(de); if (faible) de = M.plusUnDe(de); }
       deg = M.lancer(de, this.rng); if (r.d === 20) deg *= 2; if (!faible && b.resistances.some(t => m.f.traits.has(t))) deg = Math.max(1, Math.floor(deg / 2));
+      if (ET()) deg = ET().reduire(m, deg);
       b.pv = Math.max(0, b.pv - deg); m.kiki.deg += deg; }
     if (special) m.kiki.traits++;
     this.emit({ t: 'att', src: m.i, cib: 'B', des: r.des, d: r.d, mode: r.mode, atq: m.f.atq, total: r.d + m.f.atq, def, touche, deg, crit: r.d === 20, special, faible,
       txt: (m.joueur ? 'Vous ' + (special ? 'lancez votre attaque spéciale' : 'frappez') : nomCourt(m) + (special ? ' lance son attaque spéciale' : ' frappe')) + mod + (touche ? ' : −' + deg + ' PV' + (r.d === 20 ? ' (critique !)' : '') + (faible ? ' · point faible !' : '') : ' : raté.') });
+    const et = touche && b.pv > 0 && ET() ? ET().infliger(b, m.f.etatsSrc, this.rng) : null;
+    if (et) this.emit({ t: 'etat', src: m.i, cib: 'B', k: et.k, txt: ET().txtInflige(b.nom, et.k) });
     this.phases();
   };
   P.phases = function () {
@@ -135,7 +139,7 @@
     let v;
     if (m.joueur) { const o = this.soinDispo(); if (!o) return false; this.soinsUtilises.add(o.id); v = M.lancer((root.QuetesDonjon && root.QuetesDonjon.SOIN_RAR[o.rarete]) || '2d6+2', this.rng); }
     else { if (m.fioles < 1) return false; m.fioles--; v = M.lancer(SOIN_ALLIE, this.rng); }
-    const c = this.eq[cible]; v = Math.min(v, c.pvMax - c.pv); c.pv += v; m.kiki.soin += v;
+    const c = this.eq[cible]; if (ET()) v = ET().soin(c, v); v = Math.min(v, c.pvMax - c.pv); c.pv += v; m.kiki.soin += v;
     this.emit({ t: 'soin', src: m.i, cib: c.i, v, txt: (m.joueur ? 'Vous soignez ' : nomCourt(m) + ' soigne ') + (c.i === m.i ? (m.joueur ? 'vos blessures' : 'ses blessures') : nomCourt(c)) + ' : +' + v + ' PV.' }); return true;
   };
   P.proteger = function (m, cible) { m.garde = cible; this.emit({ t: 'garde', src: m.i, cib: cible, txt: (m.joueur ? 'Vous vous placez' : nomCourt(m) + ' se place') + ' devant ' + nomCourt(this.eq[cible]) + '.' }); };
@@ -146,8 +150,8 @@
   P.coupBoss = function () {
     const b = this.boss, a = this.annonce, atq = b.atq + (this.mecaActive('rage') ? 2 : 0);
     const viser = (m, bonus, mult) => {
-      if (m.ko) return; const g = this.eq.find(x => !x.ko && x.garde === m.i && x.i !== m.i), cible = g || m, def = g ? g.f.def + 2 : m.f.def, d = 1 + Math.floor(this.rng() * 20);
-      const touche = d === 20 || (d !== 1 && d + atq + bonus >= def), deg = touche ? Math.round((d === 20 ? Math.round(M.deMoyen(b.de) * 2 - 1) : M.lancer(b.de, this.rng)) * mult) : 0;
+      if (m.ko) return; const g = this.eq.find(x => !x.ko && x.garde === m.i && x.i !== m.i), cible = g || m, def = g ? g.f.def + 2 : m.f.def, d1 = 1 + Math.floor(this.rng() * 20), d = ET() && ET().desav(b) ? Math.min(d1, 1 + Math.floor(this.rng() * 20)) : d1;
+      const touche = d === 20 || (d !== 1 && d + atq + bonus >= def), brut = touche ? Math.round((d === 20 ? Math.round(M.deMoyen(b.de) * 2 - 1) : M.lancer(b.de, this.rng)) * mult) : 0, deg = ET() ? ET().reduire(b, brut) : brut;
       if (g && touche) g.kiki.prot += deg;
       this.emit({ t: 'att', src: 'B', cib: cible.i, protege: g ? m.i : null, d, total: d + atq + bonus, def, touche, deg, crit: d === 20,
         txt: g ? nomCourt(g) + ' s’interpose devant ' + nomCourt(m) + (touche ? ' : −' + deg + ' PV.' : ' et pare le coup.') : b.nom + (touche ? ' touche ' + (m.joueur ? 'vous' : nomCourt(m)) + ' : −' + deg + ' PV' + (d === 20 ? ' (critique)' : '') + '.' : ' manque ' + (m.joueur ? 'vous' : nomCourt(m)) + '.') });
@@ -161,8 +165,11 @@
   P.tourBoss = function () {
     const n = this.mecaActive('frenesie') ? 2 : 1;
     this.emit({ t: 'tour', qui: 'B', txt: '' });
+    if (ET()) { ET().debut(this.boss, this.rng).forEach(x => { if (this.fin) return; this.boss.pv = Math.max(0, this.boss.pv - x.deg); this.emit({ t: 'etat', cib: 'B', k: x.k, deg: x.deg, txt: ET().txtTick(this.boss.nom, x.k, x.deg) }); this.phases(); });
+      if (this.fin) return; if (ET().desav(this.boss)) this.emit({ t: 'etat', cib: 'B', k: 'etourdi', txt: this.boss.nom + ' chancelle, étourdi (désavantage).' }); }
     for (let k = 0; k < n && !this.fin; k++) { if (k) this.annonce = this.choisir(); this.coupBoss(); if (this.eq[0].ko && !this.fin) { this.fin = 'defaite'; this.emit({ t: 'fin', res: 'defaite', txt: 'Vous tombez : l’équipe vous ramène à la surface.' }); } }
     if (!this.fin && this.mecaActive('regen') && this.boss.pv > 0) { this.boss.pv = Math.min(this.boss.pvMax, this.boss.pv + 2); this.emit({ t: 'regen', v: 2, txt: this.boss.nom + ' régénère (+2 PV).' }); }
+    if (ET()) ET().fin(this.boss);
     if (!this.fin) { this.annonce = this.choisir(); this.emit({ t: 'annonce', a: Object.assign({}, this.annonce), txt: this.texteAnnonce() }); }
   };
   // début du tour d'un membre : sa garde tombe, son attaque spéciale peut se recharger (6 au d6)

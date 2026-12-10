@@ -213,6 +213,12 @@
     ['Gardien / Boss', 'fin de donjon', 'Le gardien du Quotidien peut fuir ; un boss de l’Île Maudite ne fuit jamais.'],
     ['Albinos', 'variante rarissime', 'Une créature sur vingt environ. Elle a sa propre case dans le Livre des Monstres.'],
     ['Maîtrise', '10 victoires', 'Une créature vaincue 10 fois est « maîtrisée » ★ : sa fiche dévoile PV, DEF, ATQ, dé et capacité, et vos chances de la toucher s’affichent exactement.'],
+    ['États', 'saignement, brûlure…', 'Une arme qui touche a une petite chance (10 à 25 % selon sa rareté) d’infliger un état, selon son élément (feu, poison, foudre…) ou sa forme (lame, masse). Une créature qui résiste à l’élément y échappe. Les pastilles indiquent les tours restants.'],
+    ['Saignement', 'lames, pointes', 'Perd 1 à 3 PV au début de chacun de ses tours, pendant 3 tours.'],
+    ['Brûlure', 'feu, acide, radiant', 'Perd 1 à 4 PV au début de chacun de ses tours, pendant 2 tours.'],
+    ['Poison', 'poison', 'Perd 1 à 2 PV par tour pendant 3 tours, et ne reçoit que la moitié des soins.'],
+    ['Étourdissement', 'foudre, tonnerre, force, masses', 'Son prochain coup se joue avec désavantage.'],
+    ['Affaiblissement', 'nécrotique, ombre, froid…', 'Ses coups font 2 dégâts de moins pendant 2 tours (minimum 1).'],
     ['Recharge', '24 h, Île Maudite', 'Au retour de l’Île, l’équipement porté doit se recharger 24 h. Ailleurs, l’Académie le surcharge : il ne s’épuise pas.']
   ];
   function ouvrirAide(onglet, remplace) {
@@ -340,10 +346,16 @@
     $('partie').innerHTML = h;
     ecrireTexte();
   }
+  // pastilles des états actifs d'un porteur (etats.js) : icône + tours restants
+  function etatsHtml(p) {
+    const ET = window.QuetesEtats; if (!ET || !p || !p.etats) return '';
+    const L = ET.actifs(p); if (!L.length) return '';
+    return '<span class="etl">' + L.map(x => '<i class="etat" style="--c:' + ET.ETATS[x.k].coul + '" title="' + esc(ET.ETATS[x.k].nom + ' : ' + ET.ETATS[x.k].aide) + '">' + G.ETAT[x.k](ET.ETATS[x.k].coul) + '<b>' + x.n + '</b></i>').join('') + '</span>';
+  }
   function creatureHtml(e, s) {
     const col = s.gardien ? '#f97316' : '#e2e8f0';
     return '<div class="creature' + (e.albinos ? ' albinos' : '') + '" id="creature"><div class="halo"></div>' + (G.FAM[e.famille] || G.INCONNU)(e.albinos ? '#ffffff' : col) + '</div>'
-      + '<div class="ennemi-barre"><div class="barre"><i style="transform:scaleX(' + (e.pv / e.pvMax).toFixed(3) + ')"></i></div>' + e.pv + ' / ' + e.pvMax + ' PV</div>';
+      + '<div class="ennemi-barre"><div class="barre"><i style="transform:scaleX(' + (e.pv / e.pvMax).toFixed(3) + ')"></i></div>' + e.pv + ' / ' + e.pvMax + ' PV' + etatsHtml(e) + '</div>';
   }
   const BTN_HISTO = '<button class="btn" data-act="historique">Historique</button>';
   function dialogue(s) {
@@ -1246,14 +1258,14 @@
     const C = fosse.c, b = C.boss, E = fosse.etape, evs = E ? E.evs : [], sous = fosse.sous, x5 = vitesseF === 'x5';
     if (C.fin && !E) return finFosse();
     const qui = E ? E.qui : C.attente ? 0 : null;
-    const coups = {}, soins = {}; evs.forEach(e => { if (e.t === 'att' && e.touche) coups[e.cib] = (coups[e.cib] || 0) + e.deg; if (e.t === 'soin') soins[e.cib] = (soins[e.cib] || 0) + e.v; });
+    const coups = {}, soins = {}; evs.forEach(e => { if (e.t === 'att' && e.touche) coups[e.cib] = (coups[e.cib] || 0) + e.deg; if (e.t === 'soin') soins[e.cib] = (soins[e.cib] || 0) + e.v; if (e.t === 'etat' && e.deg) coups[e.cib] = (coups[e.cib] || 0) + e.deg; });
     const a = C.annonce, vise = (a.type === 'frappe' || a.type === 'charge') && C.eq[a.cible] && !C.eq[a.cible].ko ? a.cible : null, tous = a.type === 'balayage' || a.type === 'souffle';
     const cs = fosse.novice && C.attente && !E ? C.conseil() : null, col = PH_TEINTE[b.phase];
     const barre = (v, m) => '<div class="barre"><i style="transform:scaleX(' + Math.max(0, v / m).toFixed(3) + ')"></i></div>';
     const init = E && E.type === 'init' ? E.evs[0].jets : null, phaseEv = E && E.type === 'phase' ? E.evs[0] : null;
     // --- la scène ---
     let h = '<div class="scene-vn fosse-vn"><div class="scene-fond ciel-fosse fp' + b.phase + '">' + G.decor('fosse', col) + '<div class="brume"></div>'
-      + '<div class="hud"><div class="pv boss">' + barre(b.pv, b.pvMax) + '<small>' + esc(b.nom) + '</small></div><div class="droite"><div class="pips">' + [1, 2, 3].map(n => '<i class="' + (n < b.phase ? 'fait' : n === b.phase ? 'ici' : '') + '">' + n + '</i>').join('') + '</div><small>tour ' + Math.max(1, fosse.round || C.tour) + '</small></div></div>'
+      + '<div class="hud"><div class="pv boss">' + barre(b.pv, b.pvMax) + '<small>' + esc(b.nom) + '</small>' + etatsHtml(b) + '</div><div class="droite"><div class="pips">' + [1, 2, 3].map(n => '<i class="' + (n < b.phase ? 'fait' : n === b.phase ? 'ici' : '') + '">' + n + '</i>').join('') + '</div><small>tour ' + Math.max(1, fosse.round || C.tour) + '</small></div></div>'
       + '<div class="creature fosse-cr' + (coups.B ? ' touche' : '') + (qui === 'B' ? ' agit' : '') + '"><div class="halo"></div>' + portraitBoss(b.id, col) + (coups.B ? '<span class="flottant">−' + coups.B + '</span>' : '') + '</div>'
       + (C.fin || init ? '' : '<div class="intention-vn' + (a.type === 'charge' ? ' fort' : '') + '"><small>prépare</small><b>' + COUP_F[a.type] + '</b><span>' + (tous ? 'toute l’équipe' : vise != null ? '→ ' + esc(nomF(C.eq[vise])) : '') + '</span></div>')
       + (b.phase > 1 && !init ? '<div class="meca-vn">' + [2, 3].filter(n => b.phase >= n).map(n => '<span>' + FO.MECA[b.meca[n - 1]].nom + '</span>').join('') + '</div>' : '')
