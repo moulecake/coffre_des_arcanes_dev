@@ -229,6 +229,11 @@
     ['Poison', 'poison', 'Perd 1 à 2 PV par tour pendant 3 tours, et ne reçoit que la moitié des soins.'],
     ['Étourdissement', 'foudre, tonnerre, force, masses', 'Son prochain coup se joue avec désavantage.'],
     ['Affaiblissement', 'nécrotique, ombre, froid…', 'Ses coups font 2 dégâts de moins pendant 2 tours (minimum 1).'],
+    ['Arène', 'Joutes, Défis', 'Duel contre le mage d’un autre joueur, piloté par l’Académie selon le style qu’il a choisi. Trois manches, deux gagnantes ; 5 duels par jour. On ne perd jamais rien en défense.'],
+    ['Observer l’adversaire', 'Arène, 1 tour sur 2', 'Son prochain coup apparaît dans un anneau qui se resserre : Épée → Bouclier, Rune → Dissipation, Égide → Brise-garde, Fiole → Entaille. Dans la zone dorée, son coup est contré ; un peu tôt ou tard, +1 à votre prochaine attaque. Après une 1re erreur, chaque raté ajoute 15 % de risque de perdre son tour (60 % au plus).'],
+    ['Insignes', 'monnaie de l’Arène', 'Gagnés à chaque duel et à chaque défense tenue, avec un plafond par semaine selon votre tranche. Ils paient l’entrée de l’Arène et l’espionnage d’un adversaire.'],
+    ['Cote', 'Arène, ligues', 'Monte quand vous gagnez, baisse quand vous perdez (32 points au plus par duel). Bronze, Argent (1 100), Or (1 250), Arcane (1 400). Une seule victoire classée par jour contre le même adversaire.'],
+    ['Tranche', 'Puissance d’Arène', 'Écuyers (0-19), Bretteurs (20-29), Duellistes (30-39), Champions (40-49), Maîtres d’armes (50+). Vos adversaires viennent de votre tranche ; l’entrée et les gains en dépendent.'],
     ['Recharge', '24 h, Île Maudite', 'Au retour de l’Île, l’équipement porté doit se recharger 24 h. Ailleurs, l’Académie le surcharge : il ne s’épuise pas.']
   ];
   function ouvrirAide(onglet, remplace) {
@@ -590,7 +595,7 @@
       + '<div class="effets" style="justify-content:center;margin-top:18px"><span class="tag' + (f.harmo > 3 ? ' ko' : ' or') + '" data-info="Objets harmonisés (H) : 3 au maximum.">harmonisés ' + f.harmo + ' / 3</span><span class="tag">' + (ECOLES[S.ecole] ? '★ ' + ECOLES[S.ecole] : 'sans école') + '</span>' + (window.DjFosse ? '<span class="tag vio" data-info="<b>Puissance</b><br>Résumé de la force de votre Mage (attaque, défense, JdS, PV, traits). Elle ouvre les niveaux de la Fosse et sert au Voile égalisateur.">Puissance ' + DjFosse.puissance(f) + '</span>' : '')
       + [...f.traits].map(t => '<span class="b-trait">' + T(t) + '</span>').join('') + '</div>'
       + '<p class="erreur">' + esc(f.erreurs.join(' · ')) + '</p></div>'
-      + appPane()
+      + appPane() + arenePane()
       + '<div class="pane" id="sets-pane"><h2>Mes équipements</h2><div class="curseur-set" role="tablist">' + CAT_SET.map(([k, l]) => '<button role="tab" data-cs="' + k + '" class="' + (curseurSet === k ? 'on' : '') + '">' + l + ' <small>' + S.sets.filter(s => catsDe(s).includes(k)).length + '</small></button>').join('') + '</div><div class="sets" id="sets">' + (S.sets.map((s, i) => [s, i]).filter(([s]) => catsDe(s).includes(curseurSet)).map(([s, i]) => { const ids = SL.map(k => s.eq[k]).filter(Boolean).concat(s.besace), att = Math.max(0, ...ids.map(recharge));
         return '<button class="set' + (att ? '' : ' ok') + '" data-set="' + i + '">' + setIcone(s) + '<span>' + esc(s.nom) + '<small>' + (att ? '⏳ ' + att + ' h' : 'disponible') + ' · ' + ids.length + ' obj.</small></span></button>'; }).join('') || '<span class="dim sm">' + (curseurSet === 'donjon' ? 'Enregistrez plusieurs équipements pour enchaîner les sorties sur l’Île Maudite.' : 'Aucun équipement rangé dans « ' + CAT_SET.find(c => c[0] === curseurSet)[1] + ' ». Enregistrez celui que vous portez, ou ajoutez cette catégorie à un équipement existant.') + '</span>') + '</div>'
       + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn mini" data-act="set">+ Enregistrer cet équipement</button><button class="btn mini" data-act="vider">Tout retirer' + (nLk ? ' (sauf verrouillés)' : '') + '</button></div></div>'
@@ -612,6 +617,7 @@
           sauver(); rMage(); }, true); return;
       case 'set': enregistrerSet(); return;
       case 'app': choisirApp(a.dataset.t); return;
+      case 'a-style': choisirStyle(); return;
     }
   });
   // ----- verrou PAR EMPLACEMENT : appui long (comme les sorts du Clicker) -----
@@ -1036,11 +1042,11 @@
   function rDefis() {
     const el = $('defis-corps'); if (!el || !DF) return; if (!charge) { el.innerHTML = ''; return; }
     lireAntre(); envoyerAntre();
-    const pane = defisSel === 'antre' ? paneAntre() : defisSel === 'fosse' && FO ? paneFosse() : paneScelle(defisSel);   // AVANT les portes : la fin d'un combat met à jour l'étiquette de la Fosse
+    const pane = defisSel === 'antre' ? paneAntre() : defisSel === 'fosse' && FO ? paneFosse() : defisSel === 'arene' && AR ? paneArene() : paneScelle(defisSel);   // AVANT les portes : la fin d'un combat met à jour l'étiquette de la Fosse
     // porte de l'Antre : elle perd sa couleur du haut vers le bas à mesure que le Fléau est blessé (voile « saturation », une seule transformation)
     const ea = etatA(antre.doc, antre.prec, Date.now(), ctxDefis()), pa = Math.floor(ea.pct * 100);
     const porte = k => '<button class="porte ciel-' + k + (defisSel === k ? ' on' : '') + (k === 'antre' && ea.tombe ? ' terrasse' : '') + '" data-defi="' + k + '">' + G.decor(k, TEINTE_DEFI[k])
-      + (k === 'antre' ? '<i class="usure" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i><i class="usure voile" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i>' + (ea.tombe || !pa ? '' : '<i class="front" style="top:' + (ea.pct * 100).toFixed(1) + '%"></i>') + '<span class="vtag blesse">' + (ea.tombe ? 'terrassé' : pa + ' %') + '</span>' : k === 'fosse' && FO ? '<span class="vtag' + (fosseJour().essais >= FO.ENTREES ? ' fait">entraînement' : '">' + (FO.ENTREES - fosseJour().essais) + ' entrée' + (FO.ENTREES - fosseJour().essais > 1 ? 's' : '')) + '</span>' : '<span class="vtag scel">bientôt</span>')
+      + (k === 'antre' ? '<i class="usure" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i><i class="usure voile" style="transform:scaleY(' + ea.pct.toFixed(3) + ')"></i>' + (ea.tombe || !pa ? '' : '<i class="front" style="top:' + (ea.pct * 100).toFixed(1) + '%"></i>') + '<span class="vtag blesse">' + (ea.tombe ? 'terrassé' : pa + ' %') + '</span>' : k === 'fosse' && FO ? '<span class="vtag' + (fosseJour().essais >= FO.ENTREES ? ' fait">entraînement' : '">' + (FO.ENTREES - fosseJour().essais) + ' entrée' + (FO.ENTREES - fosseJour().essais > 1 ? 's' : '')) + '</span>' : k === 'arene' && AR ? '<span class="vtag">' + (AR.DUELS_JOUR - AR.journee(AE(), DJ.jourCle(Date.now())).n) + ' duels</span>' : '<span class="vtag scel">bientôt</span>')
       + '<b>' + PORTES_DEFIS[k][0] + '</b><span>' + PORTES_DEFIS[k][1] + '</span></button>';
     el.innerHTML = '<div class="portes defis">' + porte('fosse') + porte('antre') + '<div class="sep-joutes" aria-hidden="true"><i></i><span>⟡ Joutes ⟡</span><i></i></div>' + porte('arene') + '</div>'
       + pane;
@@ -1347,6 +1353,7 @@
       if (fosse.etape && fosse.etape.fini) { clearTimeout(fosse.tAuto); finTexte(); } return true; }
     if (e.target.closest('[data-f-mus]')) { Musique.basculer(); e.target.closest('[data-f-mus]').classList.toggle('off', !Musique.voulue()); return true; }
     if (fosse.etape) { if (!e.target.closest('button,a,details')) toucherScene(); return true; }   // n'importe où : 1er toucher = tout le texte, 2e = la suite
+    if (fosse.arene) return clicArene(e);
     if (!C.attente) return !!e.target.closest('.fosse.combat');
     const jouer = act => { fosse.sous = null; fileFosse(C.jouer(act)); };
     const fa = e.target.closest('[data-fa]'); if (fa) { const k = fa.dataset.fa;
@@ -1391,6 +1398,205 @@
       + '<span class="lbl-m">Votre équipe (récapitulatif)</span>' + kiki
       + notesHtml(C)
       + '<button class="cta" data-f-retour style="margin-top:12px">Sortir</button></article>';
+  }
+  // =====================================================================
+  // L'ARÈNE (Défis, phase 3 du PvP, v2.a3.55) — arene.js (DjArene). Duel asynchrone contre la fiche FIGÉE d'un autre joueur, pilotée par l'IA.
+  // Le combat réutilise le séquenceur de la Fosse (fosse = { arene: true, c: Duel, … }) : bulles, Manuel/Auto, musique.
+  // =====================================================================
+  const AR = window.DjArene;
+  const are = { liste: null, lu: 0, enCours: false, err: false, ma: null, garde: false, fantome: null };
+  const saisonA = () => 'S' + ctxDefis().saison;
+  const AE = () => (etat().arene = AR.norm(etat().arene));
+  const pArene = () => AR.puissanceArene(FO.puissance(fiche()), {});   // gravures : phase 4
+  const trancheMoi = () => AR.tranche(pArene());
+  const teinteE = e => e && ECOLE_H[e] != null ? 'hsl(' + ECOLE_H[e] + ',85%,70%)' : '#c4b5fd';
+  const ligueH = c => { const l = AR.LIGUES[AR.ligue(c)]; return '<span class="ligue" style="--lg:' + l.c + '">' + l.nom + '</span>'; };
+  const insIc = c => '<svg class="ins-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 6 V12 Q20 19 12 22 Q4 19 4 12 V6 Z" fill="rgba(10,14,26,.9)" stroke="' + (c || '#c4b5fd') + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 9 L16 15 M16 9 L8 15" stroke="' + (c || '#c4b5fd') + '" stroke-width="1.3" stroke-linecap="round" stroke-opacity=".8"/><circle cx="12" cy="12" r="1.8" fill="#fde68a"/></svg>';
+  // fiche de défense : publiée à chaque visite (le sommet de Puissance d'Arène est gardé, voir DjArene.majDefense)
+  async function majJoute() {
+    if (!monUid() || !AE().style) return;
+    const A = AE(), cur = ficheJoueur(), r = AR.majDefense(A, { p: pArene(), eq: cur.eq, besace: cur.besace, grav: {} }, Date.now()), d = A.def;
+    const o = { nom: String(cur.nom).slice(0, 40), ecole: cur.ecole || '', rang: cur.rang || 1, eq: d.eq, besace: d.besace, grav: d.grav || {}, p: d.p, t: AR.tranche(d.p), cote: A.cote, style: A.style, saison: saisonA(), vu: Date.now(), v: A.st.v, dv: A.st.dv, dd: A.st.dd };
+    if (cur.app) o.app = cur.app;
+    are.garde = r.garde; sauver(); await AR.ecrireJoute(monUid(), o); are.ma = o;
+  }
+  async function chargerArene(force) {
+    if (!AR || are.enCours || !monUid() || !window.getDocs) return; if (!force && Date.now() - are.lu < 60e3) return;
+    are.enCours = true; are.lu = Date.now();
+    try {
+      const A = AE(), s = saisonA(), t = trancheMoi();
+      if (A.style) {
+        const recus = await AR.duelsRecus(monUid(), s), g = AR.agregerDefenses(A, recus.map(d => ({ id: d.id, gagne: !!d.gagne, dD: d.dD })), DF.semaineCle(Date.now()), t);
+        if (g.ins) { etat().ins = (etat().ins || 0) + g.ins; DJ.stat(etat(), 'arene.ins.def', g.ins); }
+        if (g.tenues || g.tombees) { DJ.stat(etat(), 'arene.def.tenue', g.tenues); DJ.stat(etat(), 'arene.def.tombee', g.tombees); sauver();
+          toastCmd('Votre mage a défendu à l’Arène : ' + g.tenues + ' tenue' + (g.tenues > 1 ? 's' : '') + ', ' + g.tombees + ' tombée' + (g.tombees > 1 ? 's' : '') + (g.ins ? ' · +' + g.ins + ' Insignes' : '') + (g.cote ? ' · cote +' + g.cote : '')); }
+        await majJoute();
+      }
+      let L = (await AR.listeJoutes(s, t)).filter(x => x.uid !== monUid());
+      if (L.length < 6) { const tous = (await AR.listeJoutes(s, null)).filter(x => x.uid !== monUid() && !L.some(y => y.uid === x.uid)); L = L.concat(tous.filter(x => Math.abs((x.t || 0) - t) <= 1)); }
+      are.liste = L; are.err = false;
+    } catch (e) { are.err = true; console.warn('[arene] chargement', e && (e.code || e.message)); }
+    finally { are.enCours = false; if (defisSel === 'arene' && !fosse) rDefis(); }
+  }
+  function paneArene() {
+    if (fosse && fosse.arene) return combatArene();
+    chargerArene();
+    const A = AE(), now = Date.now(), jour = DJ.jourCle(now), J = AR.journee(A, jour), p = pArene(), t = trancheMoi(), T0 = AR.TRANCHES[t], S0 = AR.semaine(A, DF.semaineCle(now));
+    let h = '<article class="pane defi-pane arene-p"><div class="antre-hero ciel-arene">' + G.decor('arene', '#c9b8f5') + '<div class="hero-voile"></div>'
+      + '<div class="hero-haut"><span class="badge-boss vio">Joutes de l’Académie</span><span class="hero-jour">' + (AR.DUELS_JOUR - J.n) + ' duel' + (AR.DUELS_JOUR - J.n > 1 ? 's' : '') + ' aujourd’hui</span></div>'
+      + '<div class="a-stats"><div><b>' + p + '</b><small>Puissance d’Arène</small></div><div><b>' + esc(T0.nom) + '</b><small>tranche ' + (t + 1) + '/5</small></div><div><b>' + A.cote + '</b><small>' + ligueH(A.cote) + '</small></div><div><b>' + insIc() + (etat().ins || 0) + '</b><small>Insignes · ' + S0.ins + '/' + T0.plafond + ' sem.</small></div></div></div>';
+    if (!A.style) {
+      h += '<p class="hero-texte">Affrontez le mage d’un autre joueur : l’Académie le pilote selon le style qu’il a choisi. Trois manches, deux gagnantes. Personne ne perd rien en défense.</p>'
+        + '<div class="lbl-m">Comment l’Académie pilotera VOTRE mage quand on vous défiera ?</div><div class="a-styles">' + Object.keys(AR.STYLES).map(k => '<button class="a-style" data-a-style="' + k + '"><b>' + AR.STYLES[k].nom + '</b><small>' + esc(AR.STYLES[k].txt) + '</small></button>').join('') + '</div>'
+        + '<p class="dim sm" style="text-align:center">Modifiable à tout moment dans Mage › Arène.</p></article>';
+      return h;
+    }
+    h += '<div class="infos">' + bulle('défense : ' + AR.STYLES[A.style].nom, 'vio') + bulle('entrée ' + T0.entree.po + ' PO ou ' + T0.entree.ins + ' Insigne' + (T0.entree.ins > 1 ? 's' : ''), 'or', 'po', OR) + bulle('victoire +' + T0.gain.v + ' · défaite +' + T0.gain.d + ' Insignes', '')
+      + (are.garde ? bulle('⚠ votre ancien équipement (plus fort) défend encore', 'ko') : '') + (are.err ? bulle('Arène injoignable : réessayez', 'ko') : '') + '</div>';
+    const L = AR.trier((are.liste || []).concat(are.fantome ? [are.fantome] : []), A, { t, cote: A.cote }, jour, now);
+    h += '<div class="lbl-m">Adversaires · ' + esc(T0.nom) + '</div>';
+    if (!are.liste && !are.fantome) h += '<p class="dim sm" style="text-align:center">' + (are.enCours ? 'Les mages entrent dans l’arène…' : '—') + '</p>';
+    else if (!L.length) h += '<p class="dim sm" style="text-align:center;line-height:1.6">Aucun mage inscrit près de votre tranche pour l’instant. Revenez plus tard : chaque joueur qui choisit son style rejoint les Joutes.</p>';
+    else h += '<div class="a-liste">' + L.slice(0, 12).map(x => { const d = AR.dispo(A, x.uid, jour, now);
+      return '<div class="a-adv' + (d.battu ? ' battu' : '') + (!d.ok ? ' attend' : '') + '" style="--ec:' + teinteE(x.ecole) + '">' + banHtml(x.app, 'ban-c') + '<div class="a-n"><b>' + esc(x.nom) + (x.fantome ? ' <span class="pnj-tag">fantôme MJ</span>' : '') + '</b>' + (x.app && x.app.t ? '<em class="titre-c">' + esc(x.app.t) + '</em>' : '')
+        + '<small>Puissance ' + (x.p || 0) + ' · cote ' + (x.cote || AR.COTE0) + ' · ' + esc(AR.TRANCHES[AR.tranche(x.p || 0)].nom) + (d.battu ? ' · battu aujourd’hui' : '') + '</small></div>'
+        + (d.ok ? '<button class="btn mini pri" data-a-defi="' + esc(x.uid) + '">Défier</button>' : '<span class="a-rev">' + esc(d.raison) + '</span>') + '</div>'; }).join('') + '</div>';
+    h += '<div class="mpied"><button class="btn" data-a-hist>Mes duels de la saison</button><button class="btn" data-a-recharger>Actualiser</button></div></article>';
+    return h;
+  }
+  const advDe = uid => (are.liste || []).concat(are.fantome ? [are.fantome] : []).find(x => x.uid === uid);
+  function defierA(uid, remplace) {
+    const x = advDe(uid); if (!x) return; const A = AE(), now = Date.now(), jour = DJ.jourCle(now), t = trancheMoi(), e = AR.entree(A, jour, t, etat().po, etat().ins || 0), d = AR.dispo(A, uid, jour, now);
+    if (!e.ok) { toastCmd(e.raison); return; } if (!d.ok) { toastCmd('Revanche possible ' + d.raison.replace('revanche ', '')); return; }
+    const f = fiche(); if (f.erreurs.length) { toastCmd('Équipement invalide : ' + f.erreurs[0]); return; }
+    const vu = !!A.espions[uid + '_' + saisonA()] || !!x.fantome, nGrav = Object.keys(x.grav || {}).filter(k => x.grav[k]).length, mp = pArene(), T0 = AR.TRANCHES[t], cA = AR.cote(A.cote, x.cote || AR.COTE0, true), cD = AR.cote(A.cote, x.cote || AR.COTE0, false);
+    const col = (nom, p, c, extra, ecole) => '<div class="a-col" style="--ec:' + teinteE(ecole) + '"><b>' + esc(nom) + '</b><span><em>' + p + '</em> Puissance d’Arène</span><span>' + esc(AR.TRANCHES[AR.tranche(p)].nom) + '</span><span>cote ' + c + ' ' + ligueH(c) + '</span>' + extra + '</div>';
+    ouvrir('Défier ' + x.nom, '<div class="a-vs">' + col('Vous', mp, A.cote, '<span>gravures : 0</span>', ext.ecole) + '<i class="vs">VS</i>'
+      + col(x.nom, x.p || 0, x.cote || AR.COTE0, '<span>gravures : ' + nGrav + '</span><span>style : ' + (vu ? '<b>' + esc((AR.STYLES[x.style] || AR.STYLES.fougueux).nom) + '</b>' : '?') + '</span>', x.ecole) + '</div>'
+      + (vu ? '' : '<button class="btn mini" data-espion style="display:block;margin:8px auto">Espionner · ' + AR.ESPION + ' Insignes<small style="display:block;color:var(--dim)">son style d’IA et le détail de ses gravures</small></button>')
+      + '<div class="infos" style="justify-content:center">' + (d.battu ? bulle('déjà battu aujourd’hui : victoire non classée', 'ko') : bulle('victoire : cote +' + cA.dA + ' · +' + T0.gain.v + ' Insignes', 'ok')) + bulle('défaite : cote ' + cD.dA + ' · +' + T0.gain.d + ' Insignes', '') + bulle('duel ' + (AR.journee(A, jour).n + 1) + '/' + AR.DUELS_JOUR, '') + '</div>'
+      + '<p class="dim sm">Trois manches, deux gagnantes. Le duel se joue d’une traite : quitter la page compte comme une défaite.</p>'
+      + '<div class="mpied"><button class="btn" data-fermer>Annuler</button><button class="btn pri" data-payer="po"' + (e.payePO ? '' : ' disabled') + '>' + e.po + ' PO</button><button class="btn pri" data-payer="ins"' + (e.payeIns ? '' : ' disabled') + '>' + e.ins + ' Insigne' + (e.ins > 1 ? 's' : '') + '</button></div>',
+      { remplace, click: ev => {
+        if (ev.target.closest('[data-espion]')) { if ((etat().ins || 0) < AR.ESPION) { toastCmd('Il vous faut ' + AR.ESPION + ' Insignes.'); return; } etat().ins -= AR.ESPION; A.espions[uid + '_' + saisonA()] = 1; DJ.stat(etat(), 'arene.espion'); sauver(); Son.reussite(); defierA(uid, true); return; }
+        const b = ev.target.closest('[data-payer]'); if (b && !b.disabled) { fermer(); lancerDuel(x, b.dataset.payer); } } });
+  }
+  function lancerDuel(x, pay) {
+    const A = AE(), now = Date.now(), jour = DJ.jourCle(now), t = trancheMoi(), e = AR.entree(A, jour, t, etat().po, etat().ins || 0); if (!e.ok) return;
+    if (pay === 'po') { if (etat().po < e.po) return; etat().po -= e.po; } else { if ((etat().ins || 0) < e.ins) return; etat().ins -= e.ins; }
+    const battu = AR.dispo(A, x.uid, jour, now).battu; AR.journee(A, jour).n++;
+    DJ.stat(etat(), 'arene.entree'); DJ.stat(etat(), 'arene.paye.' + pay, pay === 'po' ? e.po : e.ins); sauver();
+    const fAdv = M.fiche(equipDe(x.eq || {}, x.besace || []), x.rang || 1, x.ecole || null);
+    const D = new AR.Duel({ nom: ext.pseudo || 'Mage', f: fiche(), joueur: true, app: apPub(), ecole: ext.ecole }, { nom: x.nom, f: fAdv, style: x.style, grav: x.grav, app: x.app || null, ecole: x.ecole }, { tranche: t });
+    fosse = { arene: true, c: D, adv: x, jour, t, pay, battu, file: [], sous: null, obs: null, t0: now };
+    Son.coup(); window.scrollTo(0, 0); Musique.tempo(1); Musique.jouer(); fileFosse(D.demarrer());
+  }
+  // ---- le combat ----
+  const ACT_A = { attaquer: ['Attaquer', ''], garde: ['Garde', 'DEF +3 jusqu’à votre prochain tour'], special: ['Attaque spéciale', 'avantage + 1 dé'], potion: ['Élixir', '1 par duel'] };
+  function combatArene() {
+    const C = fosse.c, E = fosse.etape, evs = E ? E.evs : [], x5 = vitesseF === 'x5', moi = C.j[0], adv = C.j[1];
+    if (C.fin && !E) return finArene();
+    const qui = E ? E.qui : C.attente ? 0 : null, coups = {}, soins = {}, contre = evs.some(e => e.contre || (e.t === 'obs' && e.res === 'parfait'));
+    evs.forEach(e => { if (e.t === 'att' && e.touche) coups[e.cib] = (coups[e.cib] || 0) + e.deg; if (e.t === 'soin' && e.v) soins[e.cib] = (soins[e.cib] || 0) + e.v; if (e.t === 'etat' && e.deg) coups[e.cib] = (coups[e.cib] || 0) + e.deg; });
+    const init = E && E.type === 'init' ? E.evs[0].jets : null, phaseEv = E && E.type === 'phase' ? E.evs[0] : null, cM = teinteE(moi.ecole), cA = teinteE(adv.ecole);
+    const barre = (v, m) => '<div class="barre"><i style="transform:scaleX(' + Math.max(0, v / m).toFixed(3) + ')"></i></div>';
+    const pips = j => '<span class="a-pips">' + [0, 1].map(n => '<i class="' + (n < j.manches ? 'ok' : '') + '"></i>').join('') + '</span>';
+    const fl = i => (coups[i] ? '<span class="flottant">−' + coups[i] + '</span>' : '') + (soins[i] ? '<span class="flottant vert">+' + soins[i] + '</span>' : '');
+    let h = '<div class="scene-vn arene-vn"><div class="scene-fond ciel-arene">' + G.decor('arene', '#c9b8f5') + '<div class="brume"></div>'
+      + '<div class="hud"><div class="pv adv">' + barre(adv.pv, adv.pvMax) + '<small>' + esc(nomF(adv)) + ' ' + pips(adv) + '</small>' + etatsHtml(adv) + '</div><div class="droite"><b class="a-manche">Manche ' + Math.max(1, C.manche) + '</b><small>tour ' + Math.max(1, fosse.round || C.tour) + '</small></div></div>'
+      + '<div class="duelliste adv' + (qui === 1 ? ' agit' : '') + (coups[1] ? ' touche' : '') + (adv.garde ? ' garde' : '') + '" style="--ec:' + cA + '"><div class="halo"></div>' + G.MAGE(cA, false) + fl(1) + '</div>'
+      + '<div class="duelliste moi' + (qui === 0 ? ' agit' : '') + (coups[0] ? ' touche' : '') + (moi.garde ? ' garde' : '') + '" style="--ec:' + cM + '"><div class="halo"></div>' + G.MAGE(cM, true) + fl(0) + '</div>'
+      + (contre ? '<div class="a-choc" aria-hidden="true"></div>' : '')
+      + '<div class="pv-moi">' + barre(moi.pv, moi.pvMax) + '<small>Vous ' + pips(moi) + ' · ' + moi.pv + '/' + moi.pvMax + ' PV</small>' + etatsHtml(moi) + '</div>'
+      + (init ? '<div class="debut-ban"><b>Manche ' + Math.max(1, C.manche) + '</b><div class="jets">' + init.slice().sort((x, y) => y.total - x.total).map(j => '<span class="' + (j.k === 0 ? 'moi' : 'boss') + '"><em>' + j.total + '</em>' + esc(j.k === 0 ? 'Vous' : nomF(adv)) + '<small>d20 ' + j.d + (j.bonus ? ' + ' + j.bonus : '') + '</small></span>').join('') + '</div></div>' : '')
+      + (phaseEv ? '<div class="phase-ban"><b>Manche ' + phaseEv.n + '</b><span>' + phaseEv.score[0] + ' – ' + phaseEv.score[1] + '</span><small>La foule retient son souffle.</small></div>' : '')
+      + '</div></div>';
+    const carte = j => '<div class="carte-f' + (j.joueur ? ' moi' : '') + (qui === j.i ? ' agit' : '') + (coups[j.i] ? ' touche' : '') + (soins[j.i] ? ' soigne' : '') + '">' + banHtml(j.app, 'ban-c') + '<b>' + esc(j.joueur ? 'Vous' : nomF(j)) + '</b>' + (j.app && j.app.t ? '<em class="titre-c">' + esc(j.app.t) + '</em>' : '')
+      + barre(j.pv, j.pvMax) + '<small>' + j.pv + '/' + j.pvMax + ' PV · manches ' + j.manches + '</small><span class="etats"><i class="spe' + (j.spe ? ' pret' : '') + '" title="attaque spéciale">✦</i>' + (j.garde ? '<i class="bouclier" title="en garde">⛉</i>' : '') + '<i class="fio" title="élixir">' + j.potion + '</i></span>' + fl(j.i) + '</div>';
+    h += '<div class="equipe-f duo">' + carte(moi) + carte(adv) + '</div>';
+    const plaque = E ? (qui === 1 ? nomF(adv) : qui === 0 ? 'Vous' : E.type === 'phase' ? 'Manche ' + evs[0].n : E.type === 'init' ? 'Initiative' : 'L’Arène') : 'À vous';
+    h += '<div class="ctrl-f"><button class="btn mini vit-f" data-f-vitesse>' + LIB_V[vitesseF] + '</button><button class="btn mini' + (Musique.voulue() ? '' : ' off') + '" data-f-mus aria-label="Couper ou remettre la musique">♫ Musique</button></div>'
+      + '<div class="dialogue-f" data-f-suite><span class="plaque' + (qui === 1 ? ' ko' : '') + '">' + esc(plaque) + '</span><div class="texte">' + (E || C.fin ? '' : (C.observable() ? 'À vous. Vous pouvez d’abord observer votre adversaire.' : 'À vous.')) + '</div>' + (E ? '<div class="suite-f" hidden>▸ toucher pour continuer</div>' : '') + '</div>';
+    if (C.attente && !E && !C.fin) {
+      if (fosse.obs) h += obsHtml();
+      else { const ok = { attaquer: true, garde: true, special: moi.spe, potion: C.possible(moi, 'potion') };
+        h += '<div class="f-actions">' + Object.keys(ACT_A).map(k => '<button class="f-act" data-aa="' + k + '"' + (ok[k] ? '' : ' disabled') + '><b>' + ACT_A[k][0] + '</b><small>' + (k === 'attaquer' ? 'dé ' + moi.f.de : k === 'special' && !moi.spe ? 'se recharge sur un 6 au d6' : k === 'potion' && !moi.potion ? 'déjà bu' : k === 'potion' && moi.pv >= moi.pvMax ? 'PV au maximum' : ACT_A[k][1]) + '</small></button>').join('')
+          + '<button class="f-act ordre large centre obs-b" data-a-obs' + (C.observable() ? '' : ' disabled') + '><b>Observer l’adversaire</b><small>' + (C.lu ? 'déjà observé ce tour' : C.observable() ? 'lisez son prochain coup et parez-le' : 'un tour sur deux') + (C.echecs >= 1 ? ' · risque de perdre son tour ' + Math.min(60, 15 * C.echecs) + ' %' : '') + '</small></button></div>'; }
+    }
+    h += '<details class="journal-f"><summary>Historique</summary>' + C.log.slice(-40).map(l => '<div class="journal-l">' + esc(l) + '</div>').join('') + '</details>';
+    return '<article class="pane defi-pane fosse combat arene' + (x5 ? ' rapide' : '') + '">' + h + '</article>';
+  }
+  // ---- OBSERVER : le pictogramme du coup adverse dans un anneau qui se resserre ; toucher la bonne parade (zone dorée = contre) ----
+  const ZONE = [0.6, 0.76];   // fraction du temps où l'anneau traverse la zone dorée
+  const PARADES = { bouclier: 'Bouclier', dissipation: 'Dissipation', brise: 'Brise-garde', entaille: 'Entaille' };
+  function obsHtml() {
+    const o = fosse.obs, el = Math.round(performance.now() - o.t0), bon = AR.COUPS[o.o.coup].parade, aide = fosse.t === 0, anim = '';
+    return '<div class="obs" style="--od:' + o.dur + 'ms;--odl:-' + el + 'ms"><div class="obs-anneau"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="obs-g"><stop offset=".5" stop-color="#a78bfa" stop-opacity="0"/><stop offset="1" stop-color="#a78bfa" stop-opacity=".25"/></radialGradient></defs><circle cx="50" cy="50" r="47" fill="url(#obs-g)" stroke="#c4b5fd" stroke-opacity=".4"/>'
+      + '<circle cx="50" cy="50" r="' + (47 * (1 - (ZONE[0] + ZONE[1]) / 2)).toFixed(1) + '" fill="none" stroke="#fbbf24" stroke-opacity=".5" stroke-width="' + (47 * (ZONE[1] - ZONE[0])).toFixed(1) + '"/>'
+      + '<circle class="obs-cercle" cx="50" cy="50" r="47" fill="none" stroke="#f5d0fe" stroke-width="2.4"/></svg>'
+      + '<div class="obs-picto">' + G.COUP[o.o.picto]('#f5d0fe') + '</div></div>'
+      + '<p class="obs-indice">' + (o.o.indice ? esc(o.o.indice) : 'Touchez la bonne parade quand l’anneau traverse la zone dorée.') + '</p>'
+      + '<div class="obs-parades">' + Object.keys(PARADES).map(k => '<button class="obs-p' + (aide && k === bon ? ' luit' : '') + '" data-a-par="' + k + '"><i>' + G.PARADE[k]('#e9d5ff') + '</i><b>' + PARADES[k] + '</b></button>').join('') + '</div>'
+      + '<div class="obs-sablier"><i></i></div></div>';
+  }
+  function lancerObs() {
+    const C = fosse.c; if (!C.observable() || fosse.obs) return; const o = C.preparerObservation(), dur = fosse.t === 0 ? 3400 : 2400;
+    fosse.obs = { o, dur, t0: performance.now() }; rDefis(); const ob = document.querySelector('.obs'); if (ob && ob.scrollIntoView) ob.scrollIntoView({ block: 'center', behavior: 'instant' });
+    fosse.obs.t0 = performance.now(); fosse.obs.tm = setTimeout(() => finObs('retard'), dur + 60); const st = document.querySelector('.obs'); if (st) st.style.setProperty('--odl', '0ms');
+  }
+  function parer(k) {
+    const o = fosse.obs; if (!o) return; const f = (performance.now() - o.t0) / o.dur, bon = AR.COUPS[o.o.coup].parade === k;
+    finObs(!bon ? 'rate' : f >= ZONE[0] && f <= ZONE[1] ? 'parfait' : 'bon');
+  }
+  function finObs(res) {
+    const o = fosse && fosse.obs; if (!o) return; clearTimeout(o.tm); fosse.obs = null;
+    (res === 'parfait' ? Son.critique : res === 'bon' ? Son.reussite : Son.echec)(); DJ.stat(etat(), 'arene.obs.' + res);
+    fileFosse(fosse.c.observer(res));
+  }
+  function clicArene(e) {
+    const C = fosse.c; if (!C.attente) return !!e.target.closest('.fosse.combat');
+    const p = e.target.closest('[data-a-par]'); if (p) { parer(p.dataset.aPar); return true; }
+    if (fosse.obs) return true;
+    if (e.target.closest('[data-a-obs]')) { lancerObs(); return true; }
+    const a = e.target.closest('[data-aa]'); if (a && !a.disabled) { fileFosse(C.jouer(a.dataset.aa)); return true; }
+    return false;
+  }
+  function finArene() {
+    const C = fosse.c, win = C.fin === 'victoire', x = fosse.adv;
+    if (!fosse.verse) {
+      const A = AE(), now = Date.now(), classe = !(win && fosse.battu) && !x.fantome, c = AR.cote(A.cote, x.cote || AR.COTE0, win), dA = classe ? c.dA : 0, dD = classe ? c.dD : 0;
+      const ins = x.fantome ? 0 : AR.insignes(A, DF.semaineCle(now), fosse.t, win && classe ? 'v' : 'd'); A.cote = Math.max(0, A.cote + dA); etat().ins = (etat().ins || 0) + ins;
+      const J = AR.journee(A, fosse.jour); if (win) J.battus[x.uid] = 1; else J.rev[x.uid] = now;
+      A.st[win ? 'v' : 'd']++; DJ.stat(etat(), 'arene.fin.' + (win ? 'victoire' : 'defaite')); DJ.stat(etat(), 'arene.tours', C.tour); if (ins) DJ.stat(etat(), 'arene.ins.gain', ins);
+      fosse.verse = { dA, ins, classe }; sauver(); (win ? Son.critique : Son.echec)();
+      if (!x.fantome && (classe || !win)) { const b = C.bilan(), id = AR.idDuel(monUid(), x.uid, fosse.jour, win, now);
+        AR.ecrireDuel(id, { att: monUid(), def: x.uid, jour: fosse.jour, ts: now, gagne: win, dA, dD, insA: ins, t: fosse.t, saison: saisonA(), style: x.style || 'fougueux', manches: b.manches, tours: b.tours, obs: b.obs, potions: b.potions,
+          pAtt: pArene(), pDef: x.p || 0, cA: A.cote - dA, cD: x.cote || AR.COTE0, gravA: 0, gravD: Object.keys(x.grav || {}).length, paye: fosse.pay, deg: b.deg }).catch(er => console.warn('[arene] duel', er && (er.code || er.message))); }
+      if (!x.fantome) majJoute().catch(er => console.warn('[arene] fiche', er && (er.code || er.message)));
+    }
+    const v = fosse.verse, b = C.bilan(), moi = C.j[0], adv = C.j[1], o = b.obs, rates = o.rate + o.retard;
+    return '<article class="pane defi-pane fosse fin arene"><div class="res ' + (win ? 'ok' : 'ko') + '">' + (win ? 'Victoire !' : 'Défaite') + '</div>'
+      + '<p style="line-height:1.6;text-align:center">' + b.manches[0] + ' manche' + (b.manches[0] > 1 ? 's' : '') + ' à ' + b.manches[1] + ' contre ' + esc(x.nom) + ', en ' + C.tour + ' tours.' + (!v.classe && !x.fantome ? ' Déjà battu aujourd’hui : victoire non classée.' : '') + '</p>'
+      + '<div class="infos" style="justify-content:center">' + (v.dA ? bulle('cote ' + (v.dA > 0 ? '+' : '') + v.dA + ' → ' + AE().cote, v.dA > 0 ? 'ok' : 'ko') : '') + (v.ins ? bulle('+' + v.ins + ' Insignes', 'vio') : '') + (x.fantome ? bulle('adversaire fantôme : rien n’est compté', 'cy') : '') + '</div>'
+      + '<table class="kiki"><tr><th></th><th>Dégâts</th><th>Coups</th><th>Touchés</th><th>Gardes</th></tr>' + [moi, adv].map(j => '<tr><td>' + esc(j.joueur ? 'Vous' : nomF(j)) + '</td><td>' + j.kiki.deg + '</td><td>' + j.kiki.coups + '</td><td>' + j.kiki.touches + '</td><td>' + j.kiki.gardes + '</td></tr>').join('') + '</table>'
+      + '<p class="dim sm" style="text-align:center">Observer : ' + o.parfait + ' contre' + (o.parfait > 1 ? 's' : '') + ' · ' + o.bon + ' lecture' + (o.bon > 1 ? 's' : '') + ' · ' + rates + ' ratée' + (rates > 1 ? 's' : '') + (o.perdus ? ' (' + o.perdus + ' tour' + (o.perdus > 1 ? 's' : '') + ' perdu' + (o.perdus > 1 ? 's' : '') + ')' : '') + '</p>'
+      + '<button class="cta" data-f-retour style="margin-top:12px">Sortir</button></article>';
+  }
+  async function histArene() {
+    ouvrir('Mes duels de la saison', '<p class="dim sm">Chargement…</p>');
+    try { const L = (await AR.mesDuels(monUid(), saisonA())).sort((a, b) => b.ts - a.ts), R = (await AR.duelsRecus(monUid(), saisonA())).sort((a, b) => b.ts - a.ts);
+      const ligne = (d, att) => { const ok = att ? d.gagne : !d.gagne; return '<div class="a-h ' + (ok ? 'ok' : 'ko') + '"><b>' + (ok ? 'Victoire' : 'Défaite') + '</b><span>' + (att ? 'attaque' : 'défense') + ' · ' + esc(d.jour) + ' · ' + (d.manches || []).join('–') + '</span><small>' + (att ? 'cote ' + (d.dA > 0 ? '+' : '') + d.dA : d.gagne ? '' : 'cote +' + d.dD) + '</small></div>'; };
+      ouvrir('Mes duels de la saison', '<div class="lbl-m">En attaque (' + L.length + ')</div>' + (L.map(d => ligne(d, true)).join('') || '<p class="dim sm">Aucun duel.</p>') + '<div class="lbl-m">En défense (' + R.length + ')</div>' + (R.map(d => ligne(d, false)).join('') || '<p class="dim sm">Personne ne vous a encore défié.</p>') + '<div class="mpied"><button class="btn" data-fermer>Fermer</button></div>', { remplace: true });
+    } catch (e) { ouvrir('Mes duels de la saison', '<p class="dim sm">Historique injoignable pour l’instant.</p><div class="mpied"><button class="btn" data-fermer>Fermer</button></div>', { remplace: true }); }
+  }
+  // Mage › Arène : style de défense (modifiable à tout moment)
+  function arenePane() {
+    if (!AR) return ''; const A = AE();
+    return '<div class="pane" id="arene-pane"><div class="mage-barre"><h2>Arène</h2><span class="dim sm">cote ' + A.cote + ' · ' + (etat().ins || 0) + ' Insignes</span></div><button class="a-style" data-act="a-style"><b>Style de défense' + (A.style ? ' : ' + AR.STYLES[A.style].nom : '') + '</b><small>' + (A.style ? esc(AR.STYLES[A.style].txt) : 'pas encore inscrit aux Joutes (onglet Défis › L’Arène)') + '</small></button></div>';
+  }
+  function choisirStyle() {
+    const A = AE(); ouvrir('Style de défense', '<p class="dim" style="line-height:1.6">Quand un joueur vous défie, l’Académie pilote votre mage ainsi :</p><div class="a-styles">' + Object.keys(AR.STYLES).map(k => '<button class="a-style' + (A.style === k ? ' on' : '') + '" data-st="' + k + '"><b>' + AR.STYLES[k].nom + '</b><small>' + esc(AR.STYLES[k].txt) + '</small></button>').join('') + '</div>',
+      { click: ev => { const b = ev.target.closest('[data-st]'); if (!b) return; A.style = b.dataset.st; DJ.stat(etat(), 'arene.style.' + A.style); sauver(); fermer(); majJoute().catch(() => {}); rendre(); } });
   }
   // =====================================================================
   // REGISTRE DE LA TOUR + LIVRET D'ACADÉMIE (Défis, phase 3b) — registre.js (DjRegistre)
@@ -1489,8 +1695,14 @@
       + '<div class="infos">' + bulle('trait « ' + T_(fp.trait || '—') + ' »', 'vio') + bulle('Meneur ' + (fp.meneur || 0), '') + bulle('Allié ' + (fp.allie || 0), '') + bulle('engagé ' + (fp.semN || 0) + '× cette semaine', '') + '</div>'
       + '<div class="lv-objets">' + objs.map(o => '<span style="--rc:' + RC[o.rarete] + '" title="' + esc(o.nom) + '">' + img(o) + '</span>').join('') + '</div>'
       + '<div id="lv-inspect" hidden>' + objs.map(o => '<div class="eq-ligne" style="--rc:' + RC[o.rarete] + '">' + img(o) + '<span class="n"><b>' + esc(o.nom) + '</b><span>' + o.rarete + (o.quete.traits.length ? ' · ' + o.quete.traits.map(T).join(', ') : '') + '</span></span></div>').join('') + '</div>'
-      + '<p class="dim sm" style="margin:8px 0 0">Joutes : l’Arène ouvrira bientôt.</p>';
-    const verso = tete('Joutes de l’Académie') + (ap && ap.dc ? '<div class="lv-de"><i>' + G.D20(ap.dc) + '</i><span>dé de duel</span></div>' : '') + '<p class="dim" style="line-height:1.6">L’Arène n’a pas encore ouvert ses portes : cote, victoires et classement apparaîtront ici.</p>';
+      + '<p class="dim sm" style="margin:8px 0 0">Retournez le Livret pour ses Joutes à l’Arène.</p>';
+    const verso = tete('Joutes de l’Académie') + (ap && ap.dc ? '<div class="lv-de"><i>' + G.D20(ap.dc) + '</i><span>dé de duel</span></div>' : '') + '<div id="lv-joutes"><p class="dim sm">Lecture des Joutes…</p></div>';
+    if (AR && fp.uid) setTimeout(() => AR.lireJoute(fp.uid).then(j => { const el = $('lv-joutes'); if (!el) return;
+      if (!j || j.saison !== saisonA()) { el.innerHTML = '<p class="dim" style="line-height:1.6">Pas encore inscrit aux Joutes cette saison.</p>'; return; }
+      const l = AR.LIGUES[AR.ligue(j.cote || 0)], A = opt.moi ? AE() : null;
+      el.innerHTML = '<div class="lv-ligue" style="--lg:' + l.c + '"><b>' + (j.cote || 0) + '</b><span>cote · ligue ' + l.nom + '</span></div><div class="antre-stats"><div><b>' + (A ? A.st.v : '—') + '</b><small>victoires</small></div><div><b>' + (j.dv || 0) + '</b><small>défenses tenues</small></div><div><b>' + (j.p || 0) + '</b><small>Puissance d’Arène</small></div><div><b>' + esc(AR.TRANCHES[AR.tranche(j.p || 0)].nom) + '</b><small>tranche</small></div></div>'
+        + (opt.moi ? '<p class="dim sm">Style de défense : <b>' + esc((AR.STYLES[j.style] || {}).nom || '—') + '</b> (modifiable dans Mage › Arène).</p>' : '');
+    }).catch(() => { const el = $('lv-joutes'); if (el) el.innerHTML = '<p class="dim sm">Joutes injoignables.</p>'; }), 0);
     ouvrir('Livret d’Académie', '<div class="livret" id="livret"><div class="lv-face recto">' + recto + '</div><div class="lv-face verso">' + verso + '</div></div>'
       + '<div class="mpied haut" style="flex-wrap:wrap"><button class="btn" data-lv-tourner>Retourner</button><button class="btn" data-lv-inspect>Inspecter</button>' + (opt.moi ? '' : '<button class="btn" data-lv-fav>' + (fav ? '★ Favori' : '☆ Favori') + '</button>') + '' + (opt.moi ? '<button class="btn" data-lv-partage>Partager</button>' : '') + '' + (opt.slot != null ? '<button class="btn pri" data-lv-engager>Engager</button>' : '') + '</div>', { remplace: !!opt._r,
       click: ev => {
@@ -1531,8 +1743,12 @@
     const nt = e.target.closest('[data-note]'); if (nt && fosse) { const [uid, n] = nt.dataset.note.split('|'); noterF(uid, +n); rDefis(); return; }
     if (e.target.closest('[data-f-mage]')) { changerCat('fosse'); aller('mage'); return; }
     if (e.target.closest('[data-f-entrer]')) { entrerFosse(); return; }
+    const as = e.target.closest('[data-a-style]'); if (as) { AE().style = as.dataset.aStyle; DJ.stat(etat(), 'arene.inscription'); sauver(); Son.reussite(); majJoute().then(() => chargerArene(true)).catch(er => console.warn('[arene] inscription', er && (er.code || er.message))); rDefis(); return; }
+    const ad = e.target.closest('[data-a-defi]'); if (ad) { defierA(ad.dataset.aDefi); return; }
+    if (e.target.closest('[data-a-hist]')) { histArene(); return; }
+    if (e.target.closest('[data-a-recharger]')) { chargerArene(true); return; }
     if (fosse && clicCombat(e)) return;
-    if (e.target.closest('[data-f-retour]')) { const C = fosse && fosse.c, reste = C && notable() ? C.eq.filter(m => m.uid && !fosse.notes[m.uid]) : [];
+    if (e.target.closest('[data-f-retour]')) { const C = fosse && !fosse.arene && fosse.c, reste = C && notable() ? C.eq.filter(m => m.uid && !fosse.notes[m.uid]) : [];
       if (reste.length && !fosse.relance) { fosse.relance = true; const corps = () => '<p style="line-height:1.6">Vos compagnons attendent votre avis ! Chaque note vous rapporte <b>+' + FO.PO_VOTE + ' PO</b>.</p>' + notesHtml(C) + '<div class="mpied"><button class="btn" data-sortir>Sortir sans noter</button><button class="btn pri" data-sortir>Terminé</button></div>';
         ouvrir('Notez vos compagnons', corps(), { click: ev => { const b = ev.target.closest('[data-note]'); if (b) { const [uid, n] = b.dataset.note.split('|'); noterF(uid, +n); $('f-corps').innerHTML = corps(); return; }
           if (ev.target.closest('[data-sortir]')) { fermer(); Musique.arreter(); fosse = null; rDefis(); } } }); return; }
@@ -1565,6 +1781,7 @@
       + '<label class="mj-l">Dés truqués <input type="text" id="mj-des" placeholder="20,1,15" style="width:7em"> ' + b('des', 'Appliquer') + ' <span class="dim sm">' + M.FORCE.length + ' en attente</span></label></div>'
       + '<div class="mj-s"><b>La Fosse</b>' + b('fosseNiv', 'Débloquer tous les niveaux') + b('fosseEnt', 'Remettre les entrées du jour') + '</div>'
       + '<div class="mj-s"><b>L’Antre</b>' + chk('antreTombe', 'Fléau terrassé (pour tester le butin)') + b('antreRecu', 'Rendre le butin réclamable') + '</div>'
+      + '<div class="mj-s"><b>L’Arène</b>' + b('ins', '+50 Insignes') + b('areneJour', 'Remettre les duels du jour') + b('fantome', 'Adversaire fantôme') + '</div>'
       + '<div class="mj-s"><b>Bourse</b>' + b('po', '+1 000 PO') + b('fr', '+10 fragments') + b('appeau', '+1 appeau') + b('recharge', 'Tout recharger') + '</div>'
       + '<div class="mj-s"><b>Divers</b>' + b('bestiaire', 'Tout révéler au Bestiaire') + b('tuto', 'Relancer le tutoriel') + '</div>'
       + '<div class="mj-s"><b>Stats de test</b><p class="dim sm" style="margin:2px 0 6px">2 000 PO, entrées et recharges remises à zéro, butin de l’Antre réclamable, + 100 objets au hasard (≥ 1 par rareté, aucun chromatique, récupérés à la prochaine ouverture du Coffre).</p>' + b('stats', 'Remettre les stats de test', 'pri') + '</div>'
@@ -1574,6 +1791,10 @@
         if (k === 'des') { M.FORCE.length = 0; ($('mj-des').value || '').split(',').map(v => +v.trim()).filter(v => v >= 1 && v <= 20).forEach(v => M.FORCE.push(v)); ok(M.FORCE.length + ' dé(s) truqué(s)'); ouvrirMJ(); return; }
         if (k === 'fosseNiv') { E.defis.fosseMax = 3; ok('tous les niveaux de la Fosse sont débloqués'); return; }
         if (k === 'fosseEnt') { E.defis.fosse = { j: '', essais: 0, gagne: false, ratt: false, niv: -1 }; ok('entrées de la Fosse remises à zéro'); return; }
+        if (k === 'ins') { E.ins = (E.ins || 0) + 50; ok('+50 Insignes'); return; }
+        if (k === 'areneJour') { const A = AE(); A.j = { d: '', n: 0, battus: {}, rev: {} }; ok('duels du jour remis à zéro'); return; }
+        if (k === 'fantome') { const cur = ficheJoueur(); are.fantome = { uid: 'fantome-mj', fantome: true, nom: 'Reflet de ' + cur.nom, ecole: Object.keys(ECOLES)[Math.floor(Math.random() * 8)], rang: cur.rang || 1, eq: cur.eq, besace: cur.besace, grav: {}, p: pArene(), cote: AE().cote, style: Object.keys(AR.STYLES)[Math.floor(Math.random() * 3)], app: cur.app };
+          defisSel = 'arene'; fermer(); ok('un reflet de votre mage attend dans l’Arène (rien n’est compté)'); aller('defis'); return; }
         if (k === 'antreRecu') { DF.sem(E.defis, now).recu = false; ok('butin de l’Antre réclamable'); return; }
         if (k === 'po') { DJ.gagnerPO(E, 1000); ok('+1 000 PO'); return; }
         if (k === 'fr') { DJ.gagnerFragments(E, 10); ok('+10 fragments'); return; }

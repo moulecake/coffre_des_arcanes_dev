@@ -7,7 +7,20 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.54', name: 'Apparence du mage', date: '2026-12-10',
+    v: '2.a3.55', name: 'L’Arène ouvre ses portes', date: '2026-12-10',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '⚔️ Les Joutes de l’Académie', items: [
+        '**L’Arène est ouverte** (Défis) : affrontez le mage d’un autre joueur, piloté par l’Académie. **Trois manches, deux gagnantes.**',
+        '**Choisissez votre style de défense** (Fougueux, Prudent ou Retors) : c’est ainsi que l’Académie pilotera votre mage quand on vous défiera. Modifiable dans Mage › Arène. **On ne perd jamais rien en défense.**',
+        '**Observer l’adversaire** (un tour sur deux) : son prochain coup apparaît dans un anneau qui se resserre. Touchez la bonne parade dans la zone dorée pour le contrer. Attention : trop d’hésitations peuvent vous faire perdre votre tour.',
+        '**Cote et Insignes** : 5 duels par jour, entrée en PO ou en Insignes. Chaque duel rapporte des Insignes (plafond par semaine) ; votre cote monte ou descend selon vos victoires.',
+        '**Livret** : son verso montre désormais votre cote, votre ligue et vos défenses tenues.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.54', fold: true, name: 'Apparence du mage', date: '2026-12-10',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🎨 Apparence', items: [

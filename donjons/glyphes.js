@@ -121,7 +121,35 @@
       + '<circle cx="20" cy="28" r="8.5" fill="url(#' + id + ')" fill-opacity=".45"/><circle cx="20" cy="28" r="7" fill="none" ' + T(c, .45) + '/>'
       + '<text x="20" y="32.5" text-anchor="middle" font-size="12" font-family="serif" fill="#fff" fill-opacity=".92">' + r + '</text></g></svg>';
   };
-  root.QuetesGlyphes = { SLOT, FAM, INCONNU, ICO, D20, FLEAU, ETAT, BANNIERE };
+  // ARÈNE (v2.a3.55) : les 4 coups qu'on peut OBSERVER chez l'adversaire, et les 4 parades qui y répondent
+  const COUP = {
+    epee: c => wrap(c, '<path d="M24 4 L28 9 V30 H20 V9 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M24 8 V28" ' + T(c, .35) + '/><path d="M13 30 H35 L33 34 H15 Z" fill="' + DARK + '" ' + T(c) + '/><rect x="21.5" y="34" width="5" height="7" rx="1.5" fill="' + DARK + '" ' + T(c, .6) + '/><circle cx="24" cy="43" r="2.4" fill="ACC"/>'),
+    rune: c => wrap(c, '<circle cx="24" cy="24" r="17" fill="' + DARK + '" ' + T(c) + '/><circle cx="24" cy="24" r="12.5" fill="none" ' + T(c, .3) + ' stroke-dasharray="1.6 2.4"/><path d="M24 11 V37 M24 17 L32 12 M24 24 L16 19 M24 30 L32 25" ' + T(c) + ' stroke-width="2"/><circle cx="24" cy="24" r="3" fill="ACC"/>'),
+    egide: c => wrap(c, '<path d="M24 5 L39 11 V23 Q39 36 24 43 Q9 36 9 23 V11 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M24 10 L34 14 V23 Q34 32 24 37 Q14 32 14 23 V14 Z" fill="none" ' + T(c, .35) + '/><path d="M24 14 V33 M17 22 H31" ' + T(c, .5) + '/><circle cx="24" cy="22" r="3.2" fill="ACC"/>'),
+    fiole: c => wrap(c, '<path d="M20 5 H28 V9 H26 V16 Q37 20 37 31 Q37 43 24 43 Q11 43 11 31 Q11 20 22 16 V9 H20 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M13.5 30 Q19 27 24 30 Q29 33 34.5 30 Q35 41 24 41 Q13 41 13.5 30 Z" fill="ACC"/><path d="M17 23 Q18 20 21 19" ' + T(c, .45) + '/>')
+  };
+  const PARADE = {
+    bouclier: c => wrap(c, '<circle cx="24" cy="24" r="18" fill="' + DARK + '" ' + T(c) + '/><circle cx="24" cy="24" r="13" fill="none" ' + T(c, .4) + '/><circle cx="24" cy="24" r="5" fill="ACC"/>' + [0, 60, 120, 180, 240, 300].map(a => '<circle cx="24" cy="8.5" r="1.3" fill="' + c + '" fill-opacity=".7" transform="rotate(' + a + ' 24 24)"/>').join('')),
+    dissipation: c => wrap(c, '<circle cx="24" cy="24" r="15" fill="none" ' + T(c, .35) + ' stroke-dasharray="3 3"/><path d="M24 6 L27 21 L42 24 L27 27 L24 42 L21 27 L6 24 L21 21 Z" fill="' + DARK + '" ' + T(c) + '/><circle cx="24" cy="24" r="3.6" fill="ACC"/><path d="M12 12 L16 16 M36 12 L32 16 M12 36 L16 32 M36 36 L32 32" ' + T(c, .55) + '/>'),
+    brise: c => wrap(c, '<path d="M24 5 L39 11 V23 Q39 36 24 43 Q9 36 9 23 V11 Z" fill="' + DARK + '" ' + T(c, .45) + '/><path d="M26 6 L21 18 L28 22 L19 34 L22 42" fill="none" ' + T(c) + ' stroke-width="2.2"/><path d="M33 16 L38 13 M12 30 L7 33" ' + T(c, .6) + '/><circle cx="28" cy="22" r="2.6" fill="ACC"/>'),
+    entaille: c => wrap(c, '<path d="M9 39 L35 9 L39 9 L39 13 L13 43 Z" fill="' + DARK + '" ' + T(c) + '/><path d="M11 41 L37 11" ' + T(c, .35) + '/><path d="M28 30 Q33 33 36 38 M32 27 Q38 29 42 33" ' + T(c, .6) + '/><circle cx="37" cy="11" r="2.4" fill="ACC"/>')
+  };
+  // un mage en duel, au trait : de DOS (le joueur, au premier plan) ou de FACE (l'adversaire). Robe, capuche, bâton et orbe à la couleur de l'école.
+  let nMage = 0;
+  function MAGE(c, dos) {
+    const id = 'mg' + (nMage++), orbe = '<circle cx="' + (dos ? 92 : 28) + '" cy="30" r="9" fill="url(#' + id + 'o)"/><circle class="mg-orbe" cx="' + (dos ? 92 : 28) + '" cy="30" r="3.4" fill="#fff" fill-opacity=".9"/>';
+    const baton = '<path d="M' + (dos ? 92 : 28) + ' 38 L' + (dos ? 88 : 32) + ' 150" stroke="' + c + '" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round"/><path d="M' + (dos ? 86 : 22) + ' 38 Q' + (dos ? 92 : 28) + ' 44 ' + (dos ? 98 : 34) + ' 38" ' + T(c, .6) + ' fill="none"/>';
+    const robe = '<path d="M60 40 Q78 44 82 62 L94 150 Q60 158 26 150 L38 62 Q42 44 60 40 Z" fill="url(#' + id + 'r)" ' + T(c, .7) + '/>';
+    const capuche = dos ? '<path d="M60 10 Q78 12 80 34 Q78 50 60 52 Q42 50 40 34 Q42 12 60 10 Z" fill="' + DARK + '" ' + T(c, .75) + '/><path d="M60 14 Q72 22 70 46" ' + T(c, .3) + ' fill="none"/>'
+      : '<path d="M60 10 Q78 12 80 34 Q78 50 60 52 Q42 50 40 34 Q42 12 60 10 Z" fill="' + DARK + '" ' + T(c, .75) + '/><path d="M48 30 Q60 22 72 30 Q70 46 60 48 Q50 46 48 30 Z" fill="#02030a"/><path d="M53 35 H56 M64 35 H67" stroke="' + c + '" stroke-width="2" stroke-linecap="round" class="mg-yeux"/>';
+    const plis = dos ? '<path d="M60 54 V150 M48 70 L42 148 M72 70 L78 148" ' + T(c, .22) + ' fill="none"/><path d="M44 96 Q60 102 76 96" ' + T(c, .4) + ' fill="none"/>'
+      : '<path d="M60 54 V150" ' + T(c, .25) + ' fill="none"/><path d="M50 60 L60 80 L70 60" ' + T(c, .45) + ' fill="none"/><path d="M44 96 Q60 102 76 96" ' + T(c, .5) + ' fill="none"/><circle cx="60" cy="99" r="2.6" fill="' + c + '" fill-opacity=".8"/>';
+    const bras = dos ? '<path d="M80 62 Q88 70 90 58" ' + T(c, .6) + ' fill="none" stroke-width="5"/>' : '<path d="M40 62 Q32 70 30 58" ' + T(c, .6) + ' fill="none" stroke-width="5"/><path d="M80 62 Q86 84 74 96" ' + T(c, .45) + ' fill="none" stroke-width="4"/>';
+    return '<svg class="mage-svg' + (dos ? ' dos' : ' face') + '" viewBox="0 0 120 160" aria-hidden="true"><defs><radialGradient id="' + id + 'o"><stop offset="0" stop-color="' + c + '" stop-opacity=".95"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>'
+      + '<linearGradient id="' + id + 'r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="' + c + '" stop-opacity=".22"/></linearGradient></defs>'
+      + '<ellipse cx="60" cy="152" rx="40" ry="6" fill="#000" fill-opacity=".45"/>' + baton + robe + plis + bras + capuche + orbe + '</svg>';
+  }
+  root.QuetesGlyphes = { SLOT, FAM, INCONNU, ICO, D20, FLEAU, ETAT, BANNIERE, COUP, PARADE, MAGE };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 // ---------- DÉCORS DE SCÈNE (« visual novel » léger) : une silhouette au trait par lieu, viewBox 400×220 ----------
@@ -205,14 +233,17 @@
     + '<text x="200" y="168" text-anchor="middle" font-size="8" font-family="serif" fill="' + c + '" fill-opacity=".4" letter-spacing="9">ᚠ ᛟ ᛋ ᛋ ᛖ</text>'
     + lanterne(40, 56, '#f97316') + lanterne(360, 56, '#f97316');
   // L'Arène : gradins en arcs, deux bannières (une par camp), sable au centre avec un sceau de duel, lanternes violettes de l'Académie
-  DECOR.arene = c => '<path d="M0 120 Q200 60 400 120 V220 H0 Z" fill="' + D + '" ' + L(c, .45) + '/>'
-    + [0, 1, 2].map(i => '<path d="M' + (10 + i * 14) + ' ' + (128 + i * 14) + ' Q200 ' + (78 + i * 16) + ' ' + (390 - i * 14) + ' ' + (128 + i * 14) + '" ' + L(c, .3 - i * .06) + '/>').join('')
-    + '<ellipse cx="200" cy="190" rx="130" ry="22" fill="#0b0a12" ' + L(c, .45) + '/>'
-    + '<circle cx="200" cy="190" r="16" fill="none" ' + L('#a78bfa', .5) + ' transform="matrix(1 0 0 .32 0 129)"/><path d="M188 194 L212 186 M188 186 L212 194" ' + L('#c4b5fd', .55) + '/>'
-    + '<path d="M90 186 V96 M310 186 V96" ' + L(c, .55) + ' stroke-width="2"/>'
-    + '<path d="M90 98 H118 L112 112 L118 126 H90 Z" fill="' + D + '" ' + L('#22d3ee', .55) + '/><path d="M310 98 H282 L288 112 L282 126 H310 Z" fill="' + D + '" ' + L('#f472b6', .55) + '/>'
-    + '<text x="200" y="74" text-anchor="middle" font-size="8" font-family="serif" fill="' + c + '" fill-opacity=".4" letter-spacing="8">ᛃᛟᚢᛏᛖᛋ</text>'
-    + lanterne(150, 112, '#a78bfa') + lanterne(250, 112, '#a78bfa');
+  DECOR.arene = c => '<path d="M0 118 Q200 56 400 118 V220 H0 Z" fill="' + D + '" ' + L(c, .45) + '/>'
+    + [0, 1, 2].map(i => '<path d="M' + (8 + i * 16) + ' ' + (126 + i * 13) + ' Q200 ' + (72 + i * 15) + ' ' + (392 - i * 16) + ' ' + (126 + i * 13) + '" ' + L(c, .32 - i * .07) + '/>').join('')
+    // la foule : têtes et épaules au trait sur les gradins (quelques-unes s'agitent)
+    + [0, 1].map(r => { let o = ''; for (let k = 0; k < 17; k++) { const t = (k + .5) / 17, x = (8 + r * 16) + t * (384 - r * 32), y = (1 - t) * (1 - t) * (126 + r * 13) + 2 * t * (1 - t) * (72 + r * 15) + t * t * (126 + r * 13) - 5 + ((k * 7 + r * 3) % 3);
+      o += '<g class="' + (((k + r) % 5) === 0 ? 'vn-foule' : '') + '"><circle cx="' + x.toFixed(1) + '" cy="' + (y - 4).toFixed(1) + '" r="2.6" fill="' + D + '" ' + L(c, .38) + '/><path d="M' + (x - 4.5).toFixed(1) + ' ' + (y + 3).toFixed(1) + ' Q' + x.toFixed(1) + ' ' + (y - 2).toFixed(1) + ' ' + (x + 4.5).toFixed(1) + ' ' + (y + 3).toFixed(1) + '" ' + L(c, .3) + '/></g>'; } return o; }).join('')
+    + '<ellipse cx="200" cy="190" rx="150" ry="24" fill="#0b0a12" ' + L(c, .45) + '/><ellipse cx="200" cy="190" rx="110" ry="16" ' + L(c, .2) + ' stroke-dasharray="3 4"/>'
+    + '<g transform="matrix(1 0 0 .3 0 133)"><circle cx="200" cy="190" r="26" fill="#a78bfa" fill-opacity=".06" ' + L('#a78bfa', .5) + '/><circle cx="200" cy="190" r="19" ' + L('#c4b5fd', .35) + ' stroke-dasharray="2 3"/><path d="M186 176 L214 204 M214 176 L186 204" ' + L('#c4b5fd', .55) + '/></g>'
+    + '<path d="M62 190 V92 M338 190 V92" ' + L(c, .55) + ' stroke-width="2"/>'
+    + '<path d="M62 94 H92 L86 110 L92 126 H62 Z" fill="' + D + '" ' + L('#22d3ee', .55) + '/><path d="M338 94 H308 L314 110 L308 126 H338 Z" fill="' + D + '" ' + L('#f472b6', .55) + '/>'
+    + '<text x="200" y="70" text-anchor="middle" font-size="8" font-family="serif" fill="' + c + '" fill-opacity=".4" letter-spacing="8">ᛃᛟᚢᛏᛖᛋ</text>'
+    + lanterne(62, 86, '#a78bfa') + lanterne(338, 86, '#a78bfa') + lanterne(140, 104, '#fbbf24') + lanterne(260, 104, '#fbbf24');
   const decor = (k, c) => '<svg class="vn-decor" viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + (DECOR[k] || DECOR.ile)(c || '#cbd5e1') + '</svg>';
   root.QuetesGlyphes.DECOR = DECOR; root.QuetesGlyphes.decor = decor;
 })(typeof window !== 'undefined' ? window : globalThis);

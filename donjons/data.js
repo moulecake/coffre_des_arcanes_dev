@@ -27,14 +27,15 @@
   function vide(now) {
     return { v: V, ts: now || 0, rev: 0, eq: {}, besace: [], sets: [], lk: {}, po: 0, tp: 0, fioles: 0, appeaux: 0, appeauArme: null, deCouleur: 'neutre',
       best: {}, cd: {}, cdRed: {}, record: 0, jour: { d: '', essais: 0, quotidien: false }, fr: { earned: 0 }, tutoFait: false, st: {},
-      cmd: { j: '', liste: [], relance: 0, s: '', hebdo: null }, defis: { antre: {}, butin: [] }, pano: {}, cat: 'donjon', favoris: [], app: { de: 'neutre', ban: null, titre: null, pos: [] } };   // app : apparences (apparences.js)   // pano/cat : dernier équipement porté par catégorie (Donjon, Fosse, Arène)   // defis : DjDefis (donjons/defis.js, chargé AVANT data.js)
+      cmd: { j: '', liste: [], relance: 0, s: '', hebdo: null }, defis: { antre: {}, butin: [] }, pano: {}, cat: 'donjon', favoris: [], app: { de: 'neutre', ban: null, titre: null, pos: [] }, ins: 0, arene: {} };   // ins : Insignes (Arène) ; arene : DjArene (arene.js)   // app : apparences (apparences.js)   // pano/cat : dernier équipement porté par catégorie (Donjon, Fosse, Arène)   // defis : DjDefis (donjons/defis.js, chargé AVANT data.js)
   }
   // remet d'aplomb un état lu (ancien format, champ manquant, JSON abîmé) sans jamais perdre de progression
   function norm(D) {
     const b = vide(0); if (!D || typeof D !== 'object') return b;
     Object.keys(b).forEach(k => { if (D[k] == null || typeof D[k] !== typeof b[k] || Array.isArray(b[k]) !== Array.isArray(D[k])) D[k] = b[k]; });
     if (!(D.fr.earned >= 0)) D.fr.earned = 0;
-    ['po', 'tp', 'fioles', 'appeaux', 'record'].forEach(k => { D[k] = Math.max(0, Math.floor(+D[k] || 0)); });
+    ['po', 'tp', 'fioles', 'appeaux', 'record', 'ins'].forEach(k => { D[k] = Math.max(0, Math.floor(+D[k] || 0)); });
+    if (root.DjArene) D.arene = root.DjArene.norm(D.arene);
     if (D.sets.length > SETS_MAX) D.sets = D.sets.slice(0, SETS_MAX);
     if (D.besace.length > 3) D.besace = D.besace.slice(0, 3);
     if (!Array.isArray(D.cmd.liste)) D.cmd.liste = [];
@@ -61,7 +62,7 @@
     const delta = (l, c, b) => Math.max(0, c + (l - b));
     if (B) {
       M.fr = { earned: Math.max(C.fr.earned, delta(L.fr.earned, C.fr.earned, B.fr.earned)) };
-      ['po', 'tp', 'fioles', 'appeaux'].forEach(k => { M[k] = delta(L[k], C[k], B[k]); });
+      ['po', 'tp', 'fioles', 'appeaux', 'ins'].forEach(k => { M[k] = delta(L[k], C[k], B[k]); });
       M.best = fusionBest(L.best, C.best);
       Object.keys(M.best).forEach(id => { const l = L.best[id] || {}, c = C.best[id] || {}, b = B.best[id] || {};
         M.best[id].r = Math.max(M.best[id].r, delta(l.r || 0, c.r || 0, b.r || 0)); M.best[id].v = Math.max(M.best[id].v, delta(l.v || 0, c.v || 0, b.v || 0)); });
@@ -78,7 +79,9 @@
       : { d: jl.d, essais: Math.max(jl.essais, jc.essais), quotidien: jl.quotidien || jc.quotidien }) : (jl.d > jc.d ? Object.assign({}, jl) : Object.assign({}, jc));
     M.cmd = fusionCmd(L.cmd, C.cmd, L.ts >= C.ts);
     if (root.DjDefis) M.defis = root.DjDefis.fusion(L.defis, C.defis, B && B.defis);   // Défis : jours joués = union, dégâts additifs, butin = union
-    if (root.DjApparence) M.app = root.DjApparence.fusion(M.app, L.app, C.app);   // apparences possédées : union
+    if (root.DjApparence) M.app = root.DjApparence.fusion(M.app, L.app, C.app);
+    if (!B) M.ins = Math.max(L.ins, C.ins);
+    if (root.DjArene) M.arene = root.DjArene.fusion(L.arene, C.arene, B && B.arene);   // Arène : cote en delta, duels du jour comptés   // apparences possédées : union
     M.ts = Math.max(L.ts, C.ts); M.rev = Math.max(L.rev, C.rev);
     return M;
   }
