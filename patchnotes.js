@@ -7,7 +7,16 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.72', name: 'Ouverture fluide', date: '2026-12-11',
+    v: '2.a3.73', name: 'Patchnote allégé', date: '2026-12-11',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '📜 Les nouveautés en un coup d’œil', h: 'Des titres courts, et le détail derrière « Lire plus ».', items: [
+        'Les anciennes versions sont rangées dans « Versions précédentes ».'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.72', fold: true, name: 'Ouverture fluide', date: '2026-12-11',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '🗝️ Coffre', items: [

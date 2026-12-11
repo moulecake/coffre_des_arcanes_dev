@@ -9,7 +9,7 @@
 // ============================================================
 // Adresse propre : on masque « index.html » dans la barre d'adresse (affichage seulement).
 if (/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
-const CURRENT_VERSION = "2.a3.72";
+const CURRENT_VERSION = "2.a3.73";
 document.querySelectorAll('[id="app-version"]').forEach(e => { e.textContent = CURRENT_VERSION; });   // 2 pieds de page (accueil + app)
 
 // DROP RATES — C:40 | PC:25 | R:20 | TR:8 | L:5 | A:2
@@ -562,22 +562,36 @@ function richText(el, txt) {
   });
 }
 function renderPatchnotes() {
+  // v2.a3.73 : patchnote COMPACT. Une section avec `h` (accroche d'une ligne) montre titre + accroche, et ses détails derrière
+  // un fin « Lire plus » ; sans `h`, les détails restent visibles (anciennes entrées). Les versions précédentes sont rangées
+  // dans un seul repli « Versions précédentes », pour ne pas faire peur avec trop de texte.
   const list = document.getElementById('patch-list'); list.textContent = '';
-  const openI = Math.max(0, PATCHNOTES.findIndex(n => !n.fold));                   // v2.3.1 : « fold: true » = entrée REPLIÉE par défaut (petit correctif) ; on ouvre la 1re entrée non repliée
-  PATCHNOTES.forEach((n, i) => {
-    const d = document.createElement('details'); d.className = 'pv' + (i === 0 ? ' cur' : ''); if (i === openI) d.open = true;
+  const entree = (n, i, ouvert) => {
+    const d = document.createElement('details'); d.className = 'pv' + (i === 0 ? ' cur' : ''); if (ouvert) d.open = true;
     const sm = document.createElement('summary'); sm.append(document.createTextNode('V' + n.v + ' — « ' + n.name + ' »'));
     if (i === 0) { const bd = document.createElement('span'); bd.className = 'pv-badge'; bd.textContent = _patchAuto ? 'NOUVEAU' : 'ACTUELLE'; sm.append(bd); }
     d.append(sm);
     const body = document.createElement('div'); body.className = 'pv-body';
     if (n.gift) { const g = document.createElement('div'); g.className = 'pv-gift'; g.textContent = '🎁 ' + n.gift; body.append(g); }
     n.sections.forEach(sec => {
-      const s = document.createElement('div'), h = document.createElement('h4'), ul = document.createElement('ul'); s.className = 'pv-sec'; h.textContent = sec.t;
+      const s = document.createElement('div'), h = document.createElement('h4'), ul = document.createElement('ul'); s.className = 'pv-sec'; h.textContent = sec.t; s.append(h);
       sec.items.forEach(it => { const li = document.createElement('li'); richText(li, it); ul.append(li); });
-      s.append(h, ul); body.append(s);
+      if (sec.h) {
+        s.classList.add('court'); const p = document.createElement('p'); p.className = 'pv-hook'; richText(p, sec.h); s.append(p);
+        const m = document.createElement('details'); m.className = 'pv-more'; const ms = document.createElement('summary'); ms.textContent = 'Lire plus'; m.append(ms, ul); s.append(m);
+      } else s.append(ul);
+      body.append(s);
     });
-    d.append(body); list.append(d);
-  });
+    d.append(body); return d;
+  };
+  list.append(entree(PATCHNOTES[0], 0, true));
+  if (PATCHNOTES.length > 1) {
+    const old = document.createElement('details'); old.className = 'pv-old';
+    const os = document.createElement('summary'); os.textContent = 'Versions précédentes (' + (PATCHNOTES.length - 1) + ')'; old.append(os);
+    const box = document.createElement('div'); box.className = 'pv-oldlist';
+    PATCHNOTES.slice(1).forEach((n, k) => box.append(entree(n, k + 1, false)));
+    old.append(box); list.append(old);
+  }
 }
 function openPatchnotes(auto) {
   if (!auto) cst('patch');
