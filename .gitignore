@@ -17,3 +17,6 @@ scripts/simulations/
 # Chantier Objets MCC : correspondance ancien -> nouvel objet, lexique des anciens noms, notes de lecture (JAMAIS publiés)
 data/_prive/
 CONCEPTION_QUETES.md
+
+# Notes privées (dashboard) — jamais dans le dépôt
+STATS_REMONTEES.md
