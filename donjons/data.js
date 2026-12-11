@@ -13,12 +13,15 @@
 //    fragments gagnés, rencontres et victoires du Bestiaire) → les gains ET les dépenses des deux appareils s'additionnent (comme le Coffre).
 //    Sans B (premier chargement) : max pour les gains, la version la plus récente pour la bourse.
 //  • MODIFIABLES (équipement, besace, sets, verrous, appeau armé, couleur du dé) : la version la plus RÉCENTE (ts) gagne.
-// Calendrier : SAISON_DEBUT (à fixer au lancement) → chapitre (1 semaine) et jour ; avant cette date, chapitre 1 jour 1.
+// Calendrier (v2.a3.74) : remise HEBDOMADAIRE le MERCREDI à 04:00 UTC (5 h à Paris l'hiver) pour tout (chapitres, Antre, Registre,
+// Commandes de la semaine, plafond d'Insignes) ; le quotidien reste à minuit local. Chapitre 1 long jusqu'à SAISON.ch2, puis 1 chapitre par semaine.
 // ============================================================
 (function (root) {
   'use strict';
   const V = 1;
-  const SAISON = { n: 1, debut: null, chapitres: 4 };   // ★ debut = 'AAAA-MM-JJ' (lundi de lancement de la Saison 1), à fixer au lancement
+  const SAISON = { n: 1, ch2: Date.UTC(2026, 11, 23, 4), chapitres: 4 };   // ★ chapitre 1 (allongé) jusqu'au mercredi 23/12/2026 04:00 UTC ; ch. 2 le 23/12, 3 le 30/12, 4 le 06/01
+  const SEMAINE = 7 * 864e5, ANCRE = Date.UTC(2026, 11, 2, 4);   // un mercredi 04:00 UTC quelconque
+  const debutSemaine = t => ANCRE + Math.floor((t - ANCRE) / SEMAINE) * SEMAINE;
   const PRIX = { fragment: 150, tp: 50, fiole: 15, appeau: 150 };
   const REPAR = { C: 4, PC: 6, R: 10, TR: 18, L: 30, A: 50 };   // PO par objet pour accélérer la recharge (÷2 ; ÷3 = ×1,8)
   const RECHARGE_MS = 24 * 3600e3, ESSAIS_ENTRAINEMENT = 3, SETS_MAX = 8;
@@ -88,12 +91,11 @@
   }
   // ---- journée, calendrier, recharges ----
   function journee(D, now) { const d = jourCle(now); if (D.jour.d !== d) D.jour = { d, essais: 0, quotidien: false }; return D.jour; }
-  function calendrier(now) {
-    if (!SAISON.debut) return { saison: SAISON.n, chapitre: 1, jour: 1, avant: true };
-    const j = Math.floor((new Date(jourCle(now)) - new Date(SAISON.debut)) / 864e5);
-    if (j < 0) return { saison: SAISON.n, chapitre: 1, jour: 1, avant: true };
-    const c = Math.floor(j / 7) + 1;
-    return { saison: SAISON.n, chapitre: Math.min(SAISON.chapitres, c), jour: c > SAISON.chapitres ? 7 : j % 7 + 1, fini: c > SAISON.chapitres };
+  function calendrier(now) {   // jour = 1 (mercredi) … 7 (mardi) ; fin = heure du prochain chapitre ; après le dernier chapitre on y reste (fini)
+    const jour = Math.floor((now - debutSemaine(now)) / 864e5) + 1;
+    if (now < SAISON.ch2) return { saison: SAISON.n, chapitre: 1, jour, long: true, fin: SAISON.ch2 };
+    const c = Math.floor((now - SAISON.ch2) / SEMAINE) + 2;
+    return { saison: SAISON.n, chapitre: Math.min(SAISON.chapitres, c), jour, fini: c > SAISON.chapitres, fin: c > SAISON.chapitres ? null : SAISON.ch2 + (c - 1) * SEMAINE };
   }
   const fins = (D, id, now) => (D.cd[id] || []).filter(t => t > now);
   const enRecharge = (D, id, now) => fins(D, id, now).length;                                         // copies épuisées en ce moment
@@ -131,7 +133,7 @@
   // ============================================================
   // COMMANDES DE L'ACADÉMIE (D5, 2026-12-01) — PAS des « quêtes » (ce mot est réservé à une future catégorie à part entière) :
   // en RP, les maîtres des Tours de l'Académie affichent chaque jour leurs commandes au tableau ; les mages les remplissent en donjon.
-  // 3 commandes par jour (minuit local) + 1 commande de la semaine (lundi) ; 1 relance gratuite par jour ; au plus 1 commande liée au Grimoire.
+  // 3 commandes par jour (minuit local) + 1 commande de la semaine (mercredi 04:00 UTC) ; 1 relance gratuite par jour ; au plus 1 commande liée au Grimoire.
   // Récompenses : PO (jour) ; fragments de clé (semaine). Liste tirée au hasard, mais REPRODUCTIBLE (graine = compte + date) : même liste sur tous les appareils.
   // ============================================================
   const TOURS = { betes: 'Tour des Bêtes', cartes: 'Tour des Cartes', ruines: 'Tour des Ruines', ecole: 'Tour de ton école', intendance: 'Intendance' };
@@ -154,7 +156,7 @@
   };
   const graine = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
   const entre = (r, [a, b], pas) => { const v = a + r() * (b - a); return pas ? Math.max(pas, Math.round(v / pas) * pas) : Math.round(v); };
-  function semaineCle(t) { const d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return jourCle(d.getTime()); }   // lundi (local)
+  const semaineCle = t => new Date(debutSemaine(t)).toISOString().slice(0, 10);   // v2.a3.74 : date (UTC) du mercredi qui ouvre la semaine
   const possible = (k, ctx) => { const b = CMD[k].besoin; return !b || (b === 'ecole' && !!ctx.ecole) || (b === 'clicker' && ctx.cast != null) || (b === 'familles' && ctx.familles && ctx.familles.length); };
   function tirerCommande(r, k, ctx, id) {
     const T = CMD[k], c = { id, type: k, n: entre(r, T.n, k === 'butin' ? 10 : 0), po: entre(r, T.po, 5), prog: 0, rendu: false };
@@ -214,7 +216,7 @@
     return M;
   }
 
-  const api = { V, SAISON, PRIX, REPAR, RECHARGE_MS, ESSAIS_ENTRAINEMENT, SETS_MAX, jourCle, vide, norm, fusion, journee, calendrier, resteMs, prochaineMs, enRecharge, mettreEnRecharge, accelerer,
+  const api = { V, SAISON, PRIX, REPAR, RECHARGE_MS, ESSAIS_ENTRAINEMENT, SETS_MAX, jourCle, debutSemaine, vide, norm, fusion, journee, calendrier, resteMs, prochaineMs, enRecharge, mettreEnRecharge, accelerer,
     gagnerFragments, gagnerPO, acheter, rencontre, victoire, stat, corps, lire,
     TOURS, CMD, HEBDO, semaineCle, commandes, texteCmd, tourCmd, cmdEvent, cmdRendre, cmdRelancer, fusionCmd };
   root.DjData = api;

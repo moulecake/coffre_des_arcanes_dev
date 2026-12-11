@@ -41,9 +41,11 @@
     [.85, 'Il chancelle !'], [1, 'Terrassé ! L’Académie a gagné.']];
 
   const jourCle = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-  function lundi(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); }   // lundi 00:00 local
-  const semaineCle = t => jourCle(lundi(t) + 12 * H);
-  const jourDeSemaine = t => Math.min(7, Math.floor((t - lundi(t)) / J) + 1);   // 1 = lundi … 7 = dimanche
+  // v2.a3.74 : la semaine s'ouvre le MERCREDI à 04:00 UTC (nom « lundi » gardé pour ne rien casser ailleurs)
+  const ANCRE = Date.UTC(2026, 11, 2, 4), SEM = 7 * J;
+  const lundi = t => ANCRE + Math.floor((t - ANCRE) / SEM) * SEM;
+  const semaineCle = t => new Date(lundi(t)).toISOString().slice(0, 10);
+  const jourDeSemaine = t => Math.min(7, Math.floor((t - lundi(t)) / J) + 1);   // 1 = mercredi … 7 = mardi
   const graine = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
 
   // ---- état du joueur : D.defis = { antre: { 'AAAA-MM-JJ' (lundi): S }, butin: [{ k, id }] } ----
@@ -110,7 +112,7 @@
     let pct, chute = null;
     if (destin) {
       const s = total / (total + ANTRE.K);                        // 0 → 1 quand la communauté frappe fort
-      chute = t0 + 5 * J + (14 - 6 * s) * H;                      // 6e jour, entre 8 h et 14 h
+      chute = t0 + 5 * J + (9 - 6 * s) * H;                       // 6e jour (lundi), entre 07 h et 13 h UTC (8 h-14 h à Paris)
       pct = now >= chute ? 1 : Math.min(0.97, Math.pow(Math.max(0, now - t0) / (chute - t0), 1.1) * (0.92 + 0.16 * s));
     } else {
       const pv = Math.max(ANTRE.PV_MIN, Math.round(ANTRE.ratio * Math.max(0, prec || 0)));

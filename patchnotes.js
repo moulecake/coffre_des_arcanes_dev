@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.73', name: 'Patchnote allégé', date: '2026-12-11',
+    v: '2.a3.74', name: 'Le rythme du mercredi', date: '2026-12-11',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: '📅 Nouveau calendrier des Donjons', h: 'Tout se renouvelle le mercredi à 5 h (heure de Paris).', items: [
+        '**Chapitres, Fléau de l’Antre, Registre, Commandes de la semaine** : remise à zéro chaque mercredi à 5 h.',
+        '**Chapitre 1** : allongé jusqu’au mercredi 23 décembre.',
+        'Le quotidien (Fosse, essais, commandes du jour) se renouvelle toujours à minuit.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.73', fold: true, name: 'Patchnote allégé', date: '2026-12-11',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '📜 Les nouveautés en un coup d’œil', h: 'Des titres courts, et le détail derrière « Lire plus ».', items: [

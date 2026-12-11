@@ -1199,7 +1199,7 @@
     const now = Date.now(), ctx = ctxDefis(), e = etatA(antre.doc, antre.prec, now, ctx), F = e.fleau, c = DF.conditions(etat().defis, now, ctx), s = DF.sem(etat().defis, now);
     const pct = Math.floor(e.pct * 100), aujourd = s.dj[DJ.jourCle(now)] || 0, attente = Math.max(0, s.deg - s.env), j = n => Math.min(n, 7) + '/' + c.exige;
     let action = '';
-    if (c.recu) action = '<p class="antre-recu">Butin de la semaine reçu. Un nouveau Fléau se lèvera lundi.</p>';
+    if (c.recu) action = '<p class="antre-recu">Butin de la semaine reçu. Un nouveau Fléau se lèvera mercredi.</p>';
     else if (e.tombe && c.participe) action = '<button class="cta" data-antre-recl>Réclamer le butin</button>';
     else if (e.tombe) action = '<p class="dim sm">Le Fléau est tombé sans vous cette fois : jouez le Quotidien, la Fosse ou l’Île Maudite pour prendre part au prochain.</p>';
     const ill = !c.destin && !c.recu && (c.q < 7 || c.f < 7) ? DF.prixIllusion(etat().defis, now) : 0;
