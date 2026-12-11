@@ -20,3 +20,17 @@ CONCEPTION_QUETES.md
 
 # Notes privées (dashboard) — jamais dans le dépôt
 STATS_REMONTEES.md
+
+# v2.a3.74 : le dépôt ne contient QUE le site. Tout le reste reste sur le PC (outils, notes, règles, fichiers du push Live).
+.claude/
+.github/
+scripts/
+CLAUDE.md
+MEMOIRE.md
+PTU.md
+GUIDE_LIVE.md
+firestore.rules
+manifest_LIVE.json
+patchnotes_LIVE.js
+data/lexique-noms.json
+/data.js
