@@ -694,3 +694,22 @@ html.perf-lite .vsg,html.perf-lite .ac-ringrot,html.perf-lite .acad-halo,html.pe
 .ac-sc{position:relative}.ac-scb{position:absolute;top:6px;right:6px;padding:1px 7px;border-radius:999px;font:700 9px Inter,sans-serif;font-style:normal;letter-spacing:.04em;color:#fde68a;background:rgba(0,0,0,.45);border:1px solid hsl(var(--h) 70% 60% / .7)}.ac-scb.b2{color:#c4b5fd}
 @media(max-width:700px){.ac-scb{font-size:0;width:9px;height:9px;padding:0;top:5px;right:5px;background:#fde68a}.ac-scb.b2{background:#c4b5fd}}
 .ac-sc.dim{opacity:.55}.ac-sc.dim.on,.ac-sc.dim:hover{opacity:1;filter:none}
+
+/* ---- v2.a3.75 : auxiliaires et paliers achetés ---- */
+.bld-t{margin:6px 2px 0;font:700 11px Cinzel,serif;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+.bldw{display:flex;flex-direction:column;gap:4px}.bldw[hidden]{display:none}
+.bpr{display:flex;align-items:center;gap:8px;padding:0 4px 0 46px;min-height:22px}
+.bpc{display:flex;gap:3px;flex:none}
+.bpc i{font:600 8.5px Inter,sans-serif;font-style:normal;width:21px;height:16px;display:grid;place-items:center;border-radius:4px;color:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);transition:background .3s,color .3s,border-color .3s}
+.voile .bpc i.on{color:#ede9fe;border-color:rgba(167,139,250,.6);background:linear-gradient(180deg,rgba(139,92,246,.45),rgba(91,33,182,.35))}
+.grimoire .bpc i.on{color:#fff7d6;border-color:rgba(212,175,55,.6);background:linear-gradient(180deg,rgba(212,175,55,.4),rgba(146,104,22,.3))}
+.bpc i.dispo{cursor:pointer;color:#fde68a;border-color:rgba(253,230,138,.7);animation:bpPulse 1.8s ease-in-out infinite}
+@keyframes bpPulse{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.12);opacity:1}}
+.bpb{margin-left:auto;min-width:0;padding:3px 9px;border-radius:7px;font:600 10.5px Inter,sans-serif;color:var(--dim);background:transparent;border:1px solid rgba(255,255,255,.08);cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bpb .eu{font-size:.9em}
+.bpb.cher{color:#fcd34d;border-color:rgba(253,230,138,.25)}
+.bpb.go{cursor:pointer;color:#fde68a;border-color:rgba(253,230,138,.6);background:rgba(212,175,55,.12)}
+.bpb.go:hover{background:rgba(212,175,55,.22)}
+html.perf-lite .bpc i.dispo{animation:none;transform:scale(1.08)}
+@media(prefers-reduced-motion:reduce){.bpc i.dispo{animation:none}}
+@media(max-width:420px){.bpr{flex-wrap:wrap;padding-left:8px}.bpb{margin-left:0}}

@@ -16,7 +16,7 @@ window.Academy = (() => {
   const TAG = { evo: "La flamme obéit à qui ose la nommer.", enc: "Les volontés plient devant la tienne.", ill: "Ce que tu montres n'est jamais ce qui est.", nec: "La mort n'est qu'un outil de plus.", abj: "Rien ne passe sans ton accord.", div: "Tu as déjà lu la fin de l'histoire.", tra: "Tout devient ce que tu désires.", con: "Les portes s'ouvrent quand tu appelles." };
   const SPE = {   // bonus RÉELS de la spécialité (valeurs = clicker/effects.js, §11)
     evo1: "Projectile Magique : 15 impulsions au lieu de 10, recharge 15 s, et le critique s'applique", evo2: "Orbe Lumineux : 45 s d'Éther et 30 clics au lieu de 30 s et 20", evo3: "Boule de Feu Arcanique : 14 s à 14 impulsions/s, recharge 70 s", evo4: "Météore de l'Académie : dès 70 clics, ×2 pendant 20 s",
-    enc1: "Charme-Personne : −15 % de coût, aussi sur les bâtiments d'Éther", enc2: "Suggestion : +25 % de vitesse des Scribes", enc3: "Domination d'Esprit : 40 s, recharge 95 s", enc4: "Mot de Pouvoir : Obéissance : ×1,3 de Sagesse",
+    enc1: "Charme-Personne : −15 % de coût, aussi sur les auxiliaires du Voile", enc2: "Suggestion : +25 % de vitesse des Scribes", enc3: "Domination d'Esprit : 40 s, recharge 95 s", enc4: "Mot de Pouvoir : Obéissance : ×1,3 de Sagesse",
     ill1: "Lumières Dansantes : +12 % de pages rares", ill2: "Image Miroir : ×7, avec 2 charges", ill3: "Mot de Divertissement : +8 s de durée", ill4: "Voile d'Illusion Majeure : ×15, durée +50 %",
     nec1: "Faucheur de Tome : ×1,10 de Sagesse", nec2: "Invocation de Squelette Scribe : 4 % de tes pages/s", nec3: "Transmutation Vitale : ne consomme que 5 % de la Sagesse", nec4: "Encre Cramoisie : Page Nécrotique ×7",
     abj1: "Bouclier d'Éther : +2 clics/s au Voile et au Grimoire", abj2: "Glyphe de Warding : hors ligne plafonné à 12 h", abj3: "Disjonction de Mordenkainen : recharge 40 s et 5 s d'immunité", abj4: "Sanctuaire Absolu : −22 % de recharge",
@@ -136,7 +136,7 @@ window.Academy = (() => {
     ov: ["Avoir déclenché une surchauffe", "Frappe le Voile trop vite, au-delà de sa limite de clics par seconde, jusqu'à la surchauffe. C'est le meilleur moyen d'apprendre à la maîtriser."]
   };
   const ctext = (c, n) => c.id === "eth" ? [fE(c.need) + " d'Éther cumulé", "Total d'Éther gagné depuis le début : " + fE(c.need) + ". Touche le compteur d'Éther pour voir la valeur exacte."] :
-    c.id === "sg" ? [fN(c.need) + " Sagesse cumulées", "Total de Sagesse gagnée depuis le début : " + fN(c.need) + ". Les pages lues et tes bâtiments la produisent."] : CT[c.id === "fill" ? "fill" + n : c.id];
+    c.id === "sg" ? [fN(c.need) + " Sagesse cumulées", "Total de Sagesse gagnée depuis le début : " + fN(c.need) + ". Les pages lues et tes auxiliaires la produisent."] : CT[c.id === "fill" ? "fill" + n : c.id];
   // Recommencer à zéro (v2.a3.27) : fenêtre d'explication + appui maintenu 3 s → core.js resetAllProgress()
   const openRst = () => { $("acRst").hidden = false; }, closeRst = () => { $("acRst").hidden = true; };
   const exam = () => {

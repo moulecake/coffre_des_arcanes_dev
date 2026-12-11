@@ -196,7 +196,7 @@ const DEV = (() => { const k = CHANNEL.lsk("ck-dev"); try { let d = localStorage
 function decideBase(L, R, foreign) {
   if (!R || foreign || !L || !L.uid) return Prog.decide(L, R, foreign);   // compte étranger, jamais synchronisé ici, ou pas de cloud : règle d'origine
   if ((L.rz || 0) !== (R.rz || 0)) return (R.rz || 0) > (L.rz || 0) ? "cloud" : "local";
-  const bs = X => Object.values(X.b || {}).reduce((a, v) => a + (v || 0), 0), cloudNeuf = (R.seen || 0) >= (L.seen || 0);
+  const bs = X => Object.values(X.b || {}).reduce((a, v) => a + (v || 0), 0) + Object.values(X.bp || {}).reduce((a, v) => a + (v || 0), 0), cloudNeuf = (R.seen || 0) >= (L.seen || 0);
   const nw = cloudNeuf ? R : L, vx = cloudNeuf ? L : R;
   if (bs(vx) > bs(nw)) return cloudNeuf ? "local" : "cloud";
   return cloudNeuf ? "cloud" : "local";
@@ -604,7 +604,9 @@ const LEX = [
   ["Impulsion", "Clic automatique (Pylône, Familier, certains sorts). Une impulsion vaut un clic, mais ne chauffe pas."],
   ["Effort", "Tout appui qui compte pour tes fragments : clic, sort lancé, achat, page… 5 minutes d'effort = 1 fragment (9 par jour au plus)."],
   ["Action", "Lancer d'un sort actif. Changer ton équipement juste après une action déclenche la Taxe."],
-  ["Éther", "Ressource du Voile, en volume : nL, µL, mL, L, kL, ML… Le Voile et ses bâtiments en produisent."],
+  ["Éther", "Ressource du Voile, en volume : nL, µL, mL, L, kL, ML… Le Voile et ses auxiliaires en produisent."],
+  ["Auxiliaire", "Ce qui produit pour toi, même quand tu ne cliques pas : runes, pylônes, lutins, bougies, homoncules… Chacun coûte 15 % de plus que le précédent."],
+  ["Palier", "Amélioration d'un auxiliaire, à ACHETER une fois atteint (10, 25, 50, 100 : effet ×2 ; 150, 200, 250, 300 : effet ×1,5). Il faut le palier précédent. On peut continuer à monter l'auxiliaire sans l'acheter."],
   ["Sagesse", "Ressource du Grimoire. Elle paie les cours. Grands nombres : K (mille), M (million), Md (milliard), Bn (billion), Bi (billiard), T (trillion)."],
   ["Page", "Le Grimoire se lit page après page. La Page Dorée multiplie la Sagesse par 12 (8 s), la Page Nécrotique par 4 (10 s)."],
   ["Surchauffe", "Trop de clics par seconde et le Voile se bloque : pause égale à la limite en secondes. Le Grimoire, lui, sombre dans le chaos."],
@@ -619,7 +621,7 @@ const LEX = [
   ["Passif / Actif", "Un sort passif agit en permanence tant qu'il est équipé. Un sort actif se lance au toucher, puis se recharge."],
   ["Recharge", "Temps d'attente avant de relancer un sort actif. L'ombre qui tourne sur la case en donne l'avancement."],
   ["Fragment", "5 fragments = 1 clé du Coffre. L'effort en donne, et le flux passif d'Éther distille aussi des micro-fragments."],
-  ["Hors ligne", "Quand tu es absent, tes bâtiments continuent de produire, dans la limite de 8 heures."]
+  ["Hors ligne", "Quand tu es absent, tes auxiliaires continuent de produire, dans la limite de 8 heures."]
 ];
 // Mots clés soulignés en pointillé dans les descriptions de sorts : un appui ouvre une mini-bulle de définition (§14)
 const KW = [[/impulsions?/, "Impulsion"], [/effort/, "Effort"], [/taxe(?: d'adaptation)?/, "Taxe"], [/surchauffe/, "Surchauffe"], [/page (?:dorée|nécrotique)/, "Page"], [/hors ligne/, "Hors ligne"], [/recharge/, "Recharge"]];
@@ -661,7 +663,7 @@ addEventListener("DOMContentLoaded", () => {
   const closeIntro = () => { S.introSeen = $("introNo").checked; save(); cloudSave(true); $("intro").hidden = true; };
   $("introGo").onclick = closeIntro; $("help").onclick = showIntro; addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("intro").hidden) closeIntro(); });
   // La célébration en attente (pli de l'Académie) s'affiche EN PREMIER ; l'accueil vient ensuite.
-  setTimeout(() => whenAway(() => { if (SP_MIGRATED) { toast("Apprentissage des sorts remis à zéro — Sagesse, Éther et bâtiments conservés"); save(); cloudSave(true); } Academy.setAfter(() => Hud.showAway(() => { if (!S.introSeen) setTimeout(showIntro, 300); })); Academy.celebrate(); }), 400);
+  setTimeout(() => whenAway(() => { if (SP_MIGRATED) { toast("Apprentissage des sorts remis à zéro — Sagesse, Éther et auxiliaires conservés"); save(); cloudSave(true); } Academy.setAfter(() => Hud.showAway(() => { if (!S.introSeen) setTimeout(showIntro, 300); })); Academy.celebrate(); }), 400);
   // EFFORT : tout appui sur la page (achats, sorts, decks, onglets…) compte, sauf aide/son/retour. Capture + passif = aucun coût perceptible.
   addEventListener("pointerdown", ev => { const t = ev.target; if (!t || !t.closest || t.closest("#intro,#help,#snd,a.back,#eth,#sg,#eth2,#sg2,#ethps,#sgps,#numtip,#acW")) return; const n = Date.now(); if ((t.closest("#orb") && n < hot) || (t.closest("#tome") && n < hotG)) return; Spells.effort(); }, { capture: true, passive: true });   // (pas d'effort crédité pendant une pause de surchauffe)
   // Retour natif (◁) : ferme la fenêtre du dessus (nav.js) — mêmes actions que leurs boutons de fermeture

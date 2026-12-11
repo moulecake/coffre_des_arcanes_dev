@@ -7,7 +7,19 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.74', name: 'Le rythme du mercredi', date: '2026-12-11',
+    v: '2.a3.75', name: 'Les paliers des auxiliaires', date: '2026-12-11',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: 'Grimoire', h: 'Des paliers à acheter', items: [
+        '**Auxiliaires** : les « bâtiments » du Voile et du Grimoire s\'appellent désormais les auxiliaires.',
+        '**Paliers achetés** : sous chaque auxiliaire, une ligne de 8 paliers (10, 25, 50, 100 : effet ×2 ; 150, 200, 250, 300 : effet ×1,5). Un palier atteint se met à pulser : il faut l\'acheter pour profiter de son effet. Le précédent est obligatoire.',
+        '**Aucune perte** : les paliers 10 à 100 déjà atteints sont offerts.',
+        '**On continue de monter** : acheter des auxiliaires reste possible sans acheter le palier.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.74', fold: true, name: 'Le rythme du mercredi', date: '2026-12-11',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: '📅 Nouveau calendrier des Donjons', h: 'Tout se renouvelle le mercredi à 5 h (heure de Paris).', items: [
