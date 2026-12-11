@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.75', name: 'Les paliers des auxiliaires', date: '2026-12-11',
+    v: '2.a3.76', name: 'La visite de l\'Archimage', date: '2026-12-11',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: 'Grimoire', h: 'Une visite guidée, enfin !', items: [
+        '**Archimage Blanchefleur** : à votre prochaine visite du Voile & du Grimoire, elle vous fait le tour : Voile, surchauffe, Grimoire, auxiliaires et paliers, sorts, fragments, Académie, examens, écoles, decks et gains de personnalisation.',
+        '**À revoir** : bouton « ? » › « Revoir la visite guidée ».',
+        '**Paliers mieux expliqués** : le bouton montre l\'effet actuel → après achat (les paliers se cumulent), et le Lexique détaille le calcul.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.75', fold: true, name: 'Les paliers des auxiliaires', date: '2026-12-11',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: 'Grimoire', h: 'Des paliers à acheter', items: [

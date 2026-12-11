@@ -606,7 +606,7 @@ const LEX = [
   ["Action", "Lancer d'un sort actif. Changer ton équipement juste après une action déclenche la Taxe."],
   ["Éther", "Ressource du Voile, en volume : nL, µL, mL, L, kL, ML… Le Voile et ses auxiliaires en produisent."],
   ["Auxiliaire", "Ce qui produit pour toi, même quand tu ne cliques pas : runes, pylônes, lutins, bougies, homoncules… Chacun coûte 15 % de plus que le précédent."],
-  ["Palier", "Amélioration d'un auxiliaire, à ACHETER une fois atteint (10, 25, 50, 100 : effet ×2 ; 150, 200, 250, 300 : effet ×1,5). Il faut le palier précédent. On peut continuer à monter l'auxiliaire sans l'acheter."],
+  ["Palier", "Amélioration d'un auxiliaire, à ACHETER une fois atteint : la case qui pulse sous l'auxiliaire. Paliers 10, 25, 50, 100 : ×2 chacun ; 150, 200, 250, 300 : ×1,5 chacun. C'est CUMULATIF : chaque palier multiplie le précédent (10 + 25 = ×4, jusqu'à 100 = ×16, jusqu'à 300 = ×81). Il multiplie tout ce que produit CET auxiliaire (ex. Lutin Scribe ×16 : 16 fois plus de pages par lutin). Le bouton montre l'effet actuel → après achat, et son prix. Il faut le palier précédent ; on peut continuer à acheter des auxiliaires sans acheter le palier."],
   ["Sagesse", "Ressource du Grimoire. Elle paie les cours. Grands nombres : K (mille), M (million), Md (milliard), Bn (billion), Bi (billiard), T (trillion)."],
   ["Page", "Le Grimoire se lit page après page. La Page Dorée multiplie la Sagesse par 12 (8 s), la Page Nécrotique par 4 (10 s)."],
   ["Surchauffe", "Trop de clics par seconde et le Voile se bloque : pause égale à la limite en secondes. Le Grimoire, lui, sombre dans le chaos."],
@@ -661,11 +661,11 @@ addEventListener("DOMContentLoaded", () => {
   // Fenêtre d'accueil : s'affiche tant que « Ne plus afficher » n'est pas coché (S.introSeen, synchronisé avec le compte) ; bouton « ? » pour la relire
   const showIntro = () => { introTab("A"); $("introNo").checked = !!S.introSeen; $("intro").hidden = false; $("introGo").focus(); };
   const closeIntro = () => { S.introSeen = $("introNo").checked; save(); cloudSave(true); $("intro").hidden = true; };
-  $("introGo").onclick = closeIntro; $("help").onclick = showIntro; addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("intro").hidden) closeIntro(); });
+  $("introGo").onclick = closeIntro; $("help").onclick = showIntro; { const tv = $("introTuto"); if (tv) tv.onclick = () => { $("intro").hidden = true; Tuto.lancer(); }; } addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("intro").hidden) closeIntro(); });
   // La célébration en attente (pli de l'Académie) s'affiche EN PREMIER ; l'accueil vient ensuite.
-  setTimeout(() => whenAway(() => { if (SP_MIGRATED) { toast("Apprentissage des sorts remis à zéro — Sagesse, Éther et auxiliaires conservés"); save(); cloudSave(true); } Academy.setAfter(() => Hud.showAway(() => { if (!S.introSeen) setTimeout(showIntro, 300); })); Academy.celebrate(); }), 400);
+  setTimeout(() => whenAway(() => { if (SP_MIGRATED) { toast("Apprentissage des sorts remis à zéro — Sagesse, Éther et auxiliaires conservés"); save(); cloudSave(true); } Academy.setAfter(() => Hud.showAway(() => { if (!Tuto.fait()) setTimeout(() => Tuto.lancer(() => { S.introSeen = true; save(); cloudSave(true); }), 400); else if (!S.introSeen) setTimeout(showIntro, 300); })); Academy.celebrate(); }), 400);
   // EFFORT : tout appui sur la page (achats, sorts, decks, onglets…) compte, sauf aide/son/retour. Capture + passif = aucun coût perceptible.
-  addEventListener("pointerdown", ev => { const t = ev.target; if (!t || !t.closest || t.closest("#intro,#help,#snd,a.back,#eth,#sg,#eth2,#sg2,#ethps,#sgps,#numtip,#acW")) return; const n = Date.now(); if ((t.closest("#orb") && n < hot) || (t.closest("#tome") && n < hotG)) return; Spells.effort(); }, { capture: true, passive: true });   // (pas d'effort crédité pendant une pause de surchauffe)
+  addEventListener("pointerdown", ev => { const t = ev.target; if (!t || !t.closest || t.closest("#intro,#tutoG,#help,#snd,a.back,#eth,#sg,#eth2,#sg2,#ethps,#sgps,#numtip,#acW")) return; const n = Date.now(); if ((t.closest("#orb") && n < hot) || (t.closest("#tome") && n < hotG)) return; Spells.effort(); }, { capture: true, passive: true });   // (pas d'effort crédité pendant une pause de surchauffe)
   // Retour natif (◁) : ferme la fenêtre du dessus (nav.js) — mêmes actions que leurs boutons de fermeture
   if (typeof Nav !== "undefined") {
     Nav.add("intro", { open: () => !$("intro").hidden, close: closeIntro });

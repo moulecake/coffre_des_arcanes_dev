@@ -713,3 +713,22 @@ html.perf-lite .vsg,html.perf-lite .ac-ringrot,html.perf-lite .acad-halo,html.pe
 html.perf-lite .bpc i.dispo{animation:none;transform:scale(1.08)}
 @media(prefers-reduced-motion:reduce){.bpc i.dispo{animation:none}}
 @media(max-width:420px){.bpr{flex-wrap:wrap;padding-left:8px}.bpb{margin-left:0}}
+
+/* ---- v2.a3.76 : visite guidée (Archimage Blanchefleur) ---- */
+.tutoG{position:fixed;inset:0;z-index:9000;display:none}
+.tutoG.on{display:block}
+.tutoG .trou{position:absolute;border-radius:14px;box-shadow:0 0 0 9999px rgba(3,4,12,.78),0 0 0 2px rgba(212,175,55,.85),0 0 26px 4px rgba(167,139,250,.4);transition:left .3s cubic-bezier(.3,.8,.3,1),top .3s cubic-bezier(.3,.8,.3,1),width .3s cubic-bezier(.3,.8,.3,1),height .3s cubic-bezier(.3,.8,.3,1);pointer-events:none}
+.tutoG .bulle{position:absolute;max-width:calc(100vw - 24px);padding:13px 15px 11px;border-radius:14px;background:linear-gradient(180deg,rgba(30,24,52,.97),rgba(16,12,30,.97));border:1px solid rgba(212,175,55,.5);box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);font:13px/1.55 Inter,sans-serif;color:#e9e6f5;transition:left .3s cubic-bezier(.3,.8,.3,1),top .3s cubic-bezier(.3,.8,.3,1);animation:tgIn .35s ease-out}
+@keyframes tgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tutoG .bulle b.qui{display:flex;align-items:center;gap:6px;font:900 11px Cinzel,serif;letter-spacing:.12em;color:var(--or,#d4af37);margin-bottom:6px;text-transform:uppercase}
+.tutoG .tg-lys{width:18px;height:18px;flex:none;filter:drop-shadow(0 0 4px rgba(241,236,255,.35))}
+.tutoG .tg-t b{color:#fde68a;font-weight:700}
+.tutoG .tg-ctrl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px}
+.tutoG .tg-ctrl small{font-size:10.5px;color:var(--dim,#9a94b8);letter-spacing:.08em}
+.tutoG .tg-ctrl button{padding:4px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:transparent;font:600 11px Inter,sans-serif;color:var(--dim,#9a94b8);cursor:pointer}
+.tutoG .tg-ctrl button:disabled{opacity:.3;cursor:default}
+.tutoG .tg-ctrl .suiv{border-color:rgba(212,175,55,.55);color:#fde68a;background:rgba(212,175,55,.1)}
+.tutoG .tg-skip{display:block;margin:8px auto 0;padding:2px 6px;border:0;background:none;font:500 10.5px Inter,sans-serif;color:rgba(154,148,184,.7);text-decoration:underline;cursor:pointer}
+.intro-tuto{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin:10px 0 0;padding:8px 10px;border-radius:10px;border:1px solid rgba(212,175,55,.35);background:rgba(212,175,55,.06);font:600 12px Inter,sans-serif;color:#fde68a;cursor:pointer}
+.intro-tuto:hover{background:rgba(212,175,55,.14)}
+@media(prefers-reduced-motion:reduce){.tutoG .trou,.tutoG .bulle{transition:none;animation:none}}

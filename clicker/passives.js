@@ -60,11 +60,12 @@ const Passives = (() => {
     // v2.a3.75 : ligne des paliers (cases allumées = achetés ; case qui pulse = atteinte, à acheter) + bouton du prochain palier
     { const r = document.getElementById("r_" + b.id), k = nb(b.id), f = v => b.s === "G" ? fN(v) + " Sg" : fEh(v);
       const etat = T.map((t, i) => i < k ? "on" : i === k && n >= t ? "dispo" : "").join(",");
-      if (r.dataset.e !== etat) { r.dataset.e = etat; r.querySelectorAll("i[data-k]").forEach((x, i) => { const v = etat.split(",")[i]; x.className = v; x.title = "Palier " + T[i] + " : effet ×" + String(MUL(i)).replace(".", ",") + (v === "on" ? " (acheté)" : ""); }); }
+      if (r.dataset.e !== etat) { r.dataset.e = etat; r.querySelectorAll("i[data-k]").forEach((x, i) => { const v = etat.split(",")[i]; x.className = v; x.title = "Palier " + T[i] + " : multiplie (×" + String(MUL(i)).replace(".", ",") + ") l'effet de cet auxiliaire" + (v === "on" ? " (acheté)" : v === "dispo" ? " — touche pour l'acheter" : ""); }); }
       const bt = r.querySelector(".bpb"); let t, cls = "", dis = true;
-      if (k >= T.length) t = "Tous les paliers acquis";
-      else if (n < T[k]) t = "Palier " + T[k] + " · ×" + String(MUL(k)).replace(".", ",") + " · à " + T[k] + " exemplaires";
-      else { const pc = tierCost(b, k), ok = S[b.s === "G" ? "sg" : "eth"] >= pc; t = "Palier " + T[k] + " : effet ×" + String(MUL(k)).replace(".", ",") + " · " + f(pc); cls = ok ? "go" : "cher"; dis = !ok; }
+      const tot = x => String(Math.round(x * 100) / 100).replace(".", ","), now = tm(b.id), nxt = k < T.length ? now * MUL(k) : now;   // effet CUMULÉ : chaque palier multiplie le précédent
+      if (k >= T.length) t = "Tous les paliers acquis · effet total ×" + tot(now);
+      else if (n < T[k]) t = "Palier " + T[k] + " (à " + T[k] + " exemplaires) · effet ×" + tot(now) + " → ×" + tot(nxt);
+      else { const pc = tierCost(b, k), ok = S[b.s === "G" ? "sg" : "eth"] >= pc; t = "Palier " + T[k] + " : effet ×" + tot(now) + " → ×" + tot(nxt) + " · " + f(pc); cls = ok ? "go" : "cher"; dis = !ok; }
       if (bt.dataset.h !== t + cls) { bt.dataset.h = t + cls; bt.innerHTML = t; bt.className = "bpb " + cls; } if (bt.disabled !== dis) bt.disabled = dis; }   // v2.a3.39 PERF : n'écrit que si le texte change (évitait 60 recalculs de mise en page/s)
     // v2.3.1 : réduction de prix VISIBLE (Charme-Personne, Portail Mineur, Mot de Pouvoir…) : ancien prix barré + badge « −N % ». Avant : seul le prix réduit, sans aucun repère.
     // Ancienne ligne (rollback) : { const px = d.querySelector(".px"), t = b.s === "G" ? fN(c) + " Sg" : fEh(c); if (px.dataset.h !== t) { px.dataset.h = t; px.innerHTML = t; } }
