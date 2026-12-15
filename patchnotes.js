@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.77', name: 'Les retouches du lancement', date: '2026-12-15',
+    v: '2.a3.78', name: 'Les visites guidées', date: '2026-12-15',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: 'Donjons', h: 'Visites guidées', items: [
+        '**Visite de l\'Académie** : un mauvais bouton ne bloque plus l\'essai guidé, seul l\'élément demandé répond.',
+        '**Visite de l\'Arène** : Maître Brannoc vous accueille bien à votre première venue, même si l\'autre visite n\'est pas finie.',
+        '**Registre de la Tour** : l\'inscription marche aussi pour les mages sans école.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.77', fold: true, name: 'Les retouches du lancement', date: '2026-12-15',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: 'Téléphone', h: 'Testé sur un vrai appareil', items: [
