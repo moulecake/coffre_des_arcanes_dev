@@ -13,7 +13,8 @@ const PATCHNOTES = [
       { t: 'Donjons', h: 'Visites guidées', items: [
         '**Visite de l\'Académie** : un mauvais bouton ne bloque plus l\'essai guidé, seul l\'élément demandé répond.',
         '**Visite de l\'Arène** : Maître Brannoc vous accueille bien à votre première venue, même si l\'autre visite n\'est pas finie.',
-        '**Registre de la Tour** : l\'inscription marche pour tous les mages, avec ou sans école, même très équipés.'
+        '**Registre de la Tour** : l\'inscription marche pour tous les mages, avec ou sans école, même très équipés.',
+        '**Vos choix** : une seule fenêtre pour la mesure d’audience et, à part, l’accord pour que l’Académie cite votre pseudo dans ses annonces (Menu › Options).'
       ] }
     ]
   },
