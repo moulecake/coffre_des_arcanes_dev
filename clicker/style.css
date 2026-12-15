@@ -49,7 +49,7 @@ h2{font:900 15px Cinzel,serif;letter-spacing:2px;text-align:center}
 @media (prefers-reduced-motion:reduce){.px .pxc{animation:none}}
 .fl{position:absolute;pointer-events:none;font:700 14px Cinzel,serif;animation:up .9s forwards;text-shadow:0 0 8px #000}
 @keyframes up{to{transform:translateY(-55px);opacity:0}}
-#toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,90px);padding:10px 20px;border-radius:10px;background:var(--glass);border:1px solid var(--bd);backdrop-filter:blur(20px);transition:transform .3s;z-index:9}
+#toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,calc(100% + 30px));padding:10px 20px;border-radius:10px;background:var(--glass);border:1px solid var(--bd);backdrop-filter:blur(20px);transition:transform .3s;z-index:9}
 #toast.show{transform:translate(-50%,0)}
 @media(max-width:800px){.duo{grid-template-columns:1fr}.res{width:100%}.chip{flex:1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -732,3 +732,13 @@ html.perf-lite .bpc i.dispo{animation:none;transform:scale(1.08)}
 .intro-tuto{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin:10px 0 0;padding:8px 10px;border-radius:10px;border:1px solid rgba(212,175,55,.35);background:rgba(212,175,55,.06);font:600 12px Inter,sans-serif;color:#fde68a;cursor:pointer}
 .intro-tuto:hover{background:rgba(212,175,55,.14)}
 @media(prefers-reduced-motion:reduce){.tutoG .trou,.tutoG .bulle{transition:none;animation:none}}
+
+/* ---- v2.a3.77 : la ligne des paliers ne fait plus déborder la page (longs prix) : le bouton passe dessous si besoin ---- */
+.duo>.pane,.bldw{min-width:0}
+.bpr{flex-wrap:wrap;min-width:0}
+.bpc{max-width:100%;flex-wrap:wrap}
+.bpb{max-width:100%;white-space:normal;text-align:right}
+@media(max-width:480px){.bpr{padding-left:8px}.bpb{margin-left:0;text-align:left}}
+/* ---- Essais sur téléphone réel (384 px) : plus de débordement de 3 px (dessin #tent) ; les 3 boutons restent sur la ligne du retour ---- */
+html,body{overflow-x:clip}
+@media(max-width:480px){.topl{gap:6px}.topl .back{gap:6px;padding:4px 12px 4px 8px}}

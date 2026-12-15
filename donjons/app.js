@@ -28,7 +28,7 @@
   const NOMS_SET = ['Équipement du flambeur', 'Tenue d’illusionniste', 'Attirail du chasseur de vase', 'Panoplie du veilleur de phare', 'Harnais du docker', 'Mise du contrebandier', 'Atours du diplomate', 'Barda de l’explorateur', 'Tenue de la dernière chance', 'Équipement du pilleur de ziggourat', 'Garde-robe du bretteur', 'Fourbi du curieux'];
   // SAISONS du Livre des Monstres : 1 couleur par saison, une variation par chapitre (règle à garder pour les saisons suivantes).
   // TEST : les saisons 2 et 3 sont FACTICES (scellées) pour essayer la navigation ; à effacer à la fin du test.
-  const SAISONS = [{ n: 1, nom: 'Porto-Libré et l’Île Maudite', h: 190, ouverte: true }, { n: 2, nom: '???', h: 285, ouverte: false, test: true }, { n: 3, nom: '???', h: 135, ouverte: false, test: true }];
+  const SAISONS = [{ n: 1, nom: 'Porto-Libré et l’Île Maudite', h: 190, ouverte: true }, { n: 2, nom: '???', h: 285, ouverte: false }, { n: 3, nom: '???', h: 135, ouverte: false }];
   const coulChap = (h, c) => 'hsl(' + (h + [0, 16, -16, 30][(c - 1) % 4]) + ' 72% ' + [64, 58, 70, 54][(c - 1) % 4] + '%)';
   const coulSaison = h => 'hsl(' + h + ' 70% 62%)';
 

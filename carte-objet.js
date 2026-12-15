@@ -147,7 +147,8 @@ const CarteObjet = (() => {
   // v2.a3.66 : inclinaison par la GRAVITÉ (accéléromètre) : marche téléphone à plat, debout (portrait) ou couché (paysage).
   // Les angles bêta/gamma de l'orientation deviennent instables quand le téléphone est tenu debout (blocage de cardan).
   // Repère de départ = la position de la main, qui se recentre doucement : seules les inclinaisons comptent.
-  const IOS_M = !!(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function');
+  // Vrai iPhone/iPad seulement : Chrome Android récent expose aussi requestPermission (sans iPhone : pas de toucher requis, axes non inversés).
+  const IOS_M = (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && !!(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function');
   function motion(e) {
     const a = e.accelerationIncludingGravity; if (!a || a.x == null || a.y == null || a.z == null) return;
     let x = a.x, y = a.y, z = a.z; if (IOS_M) { x = -x; y = -y; z = -z; }                     // iPhone : axes inversés par rapport à Android
@@ -172,7 +173,7 @@ const CarteObjet = (() => {
     if (!tl.card || calme()) { tl.card = null; return; }
     tl.card.classList.add('co-tilt');
     ov.addEventListener('pointermove', souris); ov.addEventListener('pointerleave', sortie);
-    if (matchMedia('(pointer: coarse)').matches) { if (IOS_M || (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')) ov.addEventListener('pointerdown', demanderGyro, { once: true }); else demanderGyro(); }
+    if (matchMedia('(pointer: coarse)').matches) { if (IOS_M) ov.addEventListener('pointerdown', demanderGyro, { once: true }); else demanderGyro(); }
   }
   function debrancherInclinaison() {
     ov.removeEventListener('pointermove', souris); ov.removeEventListener('pointerleave', sortie); ov.removeEventListener('pointerdown', demanderGyro);

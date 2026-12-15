@@ -7,7 +7,18 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.76', name: 'La visite de l\'Archimage', date: '2026-12-11',
+    v: '2.a3.77', name: 'Les retouches du lancement', date: '2026-12-15',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: 'Téléphone', h: 'Testé sur un vrai appareil', items: [
+        '**Inclinaison des cartes** : elle marche de nouveau, et dans le bon sens, sur les versions récentes de Chrome Android.',
+        '**Grimoire** : plus de débordement de l\'écran, boutons du haut sur une seule ligne, messages du bas bien cachés.',
+        '**Fausse alerte retirée** : « Apprentissage des sorts remis à zéro » ne s\'affiche plus quand rien n\'est perdu.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.76', fold: true, name: 'La visite de l\'Archimage', date: '2026-12-11',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: 'Grimoire', h: 'Une visite guidée, enfin !', items: [

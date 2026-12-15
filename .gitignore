@@ -34,3 +34,8 @@ manifest_LIVE.json
 patchnotes_LIVE.js
 data/lexique-noms.json
 /data.js
+
+# Notes privées (ne jamais pousser)
+archives/
+GUIDE-CLAUDE.md
+COACH-CLAUDE-CODE.md
