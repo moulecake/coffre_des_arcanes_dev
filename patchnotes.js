@@ -7,7 +7,19 @@
 // ============================================================
 const PATCHNOTES = [
   {
-    v: '2.a3.79', name: 'Les visites guidées', date: '2026-12-15',
+    v: '2.a3.80', name: 'Un seul coffre, plusieurs appareils', date: '2026-12-16',
+    gift: 'Cadeau de mise à jour : 3 clés offertes !',
+    sections: [
+      { t: 'Ordinateur et téléphone', h: 'La même partie, partout', items: [
+        '**Clés** : une même recharge ne compte plus deux fois quand vous changez d\'appareil, et une clé gagnée n\'est plus perdue.',
+        '**Éther, Sagesse et micro-fragments** : les gains de chaque appareil s\'additionnent au lieu de s\'écraser.',
+        '**Ouverture puis fermeture rapide** : le coffre ouvert est compté une seule fois.',
+        '**Hors connexion** : vous jouez normalement, tout se remet d\'accord au retour du réseau.'
+      ] }
+    ]
+  },
+  {
+    v: '2.a3.79', fold: true, name: 'Les visites guidées', date: '2026-12-15',
     gift: 'Cadeau de mise à jour : 3 clés offertes !',
     sections: [
       { t: 'Donjons', h: 'Visites guidées', items: [
